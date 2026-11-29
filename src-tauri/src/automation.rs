@@ -261,26 +261,20 @@ fn time_in_range_str(chosen: &str, start: &str, end: &str) -> bool {
     in_range(s, e, c)
 }
 
-fn random_time_in_range(start: &str, end: &str) -> Option<String> {
+fn deterministic_time_in_range(preset_id: &str, tanggal: &str, start: &str, end: &str) -> Option<String> {
     let s = parse_hhmm(start)?;
     let e = parse_hhmm(end)?;
     let sm = s.hour() * 60 + s.minute();
     let em = e.hour() * 60 + e.minute();
-    let mut rng = rand::thread_rng();
-    let pick = if sm <= em {
-        rng.gen_range(sm..=em)
-    } else {
-        // crosses midnight: pick in [sm, 1439] union [0, em]
-        let len1 = 1440 - sm;
-        let len2 = em + 1;
-        let total = len1 + len2;
-        let r = rng.gen_range(0..total);
-        if r < len1 {
-            sm + r
-        } else {
-            r - len1
-        }
-    };
+    let durasi = (em as i32 - sm as i32 + 1440).rem_euclid(1440) as u32;
+    // FNV-1a 32-bit, sama dengan frontend (presetOtomatisasi.waktuAcakPreset)
+    let seed = format!("{}:{}", preset_id, tanggal);
+    let mut hash: u32 = 2166136261;
+    for b in seed.as_bytes() {
+        hash ^= *b as u32;
+        hash = hash.wrapping_mul(16777619);
+    }
+    let pick = (sm + (hash % (durasi + 1))) % 1440;
     Some(format!("{:02}:{:02}", pick / 60, pick % 60))
 }
 
@@ -618,20 +612,17 @@ async fn submit_bkd(
         let mut need_save = false;
         {
             let mut st = mgr.state.write().await;
-            let invalid = st
-                .runtime
-                .random_times
-                .get(&rand_key)
-                .map(|t| !time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai))
-                .unwrap_or(false);
-            if invalid {
-                st.runtime.random_times.remove(&rand_key);
-            }
-            if !st.runtime.random_times.contains_key(&rand_key) {
-                if let Some(t) = random_time_in_range(&preset.jam_mulai, &preset.jam_selesai) {
-                    st.runtime.random_times.insert(rand_key.clone(), t);
+            let expected = deterministic_time_in_range(&preset.id, &tanggal, &preset.jam_mulai, &preset.jam_selesai);
+            let current = st.runtime.random_times.get(&rand_key).cloned();
+            let valid = current.as_ref().map(|t| time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai)).unwrap_or(false);
+            if let Some(exp) = expected {
+                if !valid || current.as_deref() != Some(exp.as_str()) {
+                    st.runtime.random_times.insert(rand_key.clone(), exp);
                     need_save = true;
                 }
+            } else if current.is_some() {
+                st.runtime.random_times.remove(&rand_key);
+                need_save = true;
             }
         }
         if need_save {
@@ -924,20 +915,17 @@ async fn submit_ponorogo_unified(
         let mut need_save = false;
         {
             let mut st = mgr.state.write().await;
-            let invalid = st
-                .runtime
-                .random_times
-                .get(&rand_key)
-                .map(|t| !time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai))
-                .unwrap_or(false);
-            if invalid {
-                st.runtime.random_times.remove(&rand_key);
-            }
-            if !st.runtime.random_times.contains_key(&rand_key) {
-                if let Some(t) = random_time_in_range(&preset.jam_mulai, &preset.jam_selesai) {
-                    st.runtime.random_times.insert(rand_key.clone(), t);
+            let expected = deterministic_time_in_range(&preset.id, &tanggal, &preset.jam_mulai, &preset.jam_selesai);
+            let current = st.runtime.random_times.get(&rand_key).cloned();
+            let valid = current.as_ref().map(|t| time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai)).unwrap_or(false);
+            if let Some(exp) = expected {
+                if !valid || current.as_deref() != Some(exp.as_str()) {
+                    st.runtime.random_times.insert(rand_key.clone(), exp);
                     need_save = true;
                 }
+            } else if current.is_some() {
+                st.runtime.random_times.remove(&rand_key);
+                need_save = true;
             }
         }
         if need_save {
