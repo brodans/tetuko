@@ -542,6 +542,33 @@ async fn bkd_verify_checked_in(
     false
 }
 
+fn profile_label(profile: &ProfileAutomation) -> String {
+    let id = profile.profile_id.to_ascii_lowercase();
+    if id.contains("ponorogo") { return "Ponorogo".to_string(); }
+    if id.contains("madiun") { return "Madiun".to_string(); }
+    if id.contains("jatim") { return "Jatim".to_string(); }
+    if profile.profile_id.trim().is_empty() { "Presensi".to_string() } else { profile.profile_id.clone() }
+}
+
+fn preset_tipe_label(tipe: &str) -> &'static str {
+    match tipe.to_ascii_lowercase().as_str() {
+        "pulang" => "Pulang",
+        "custom" | "siang" => "Siang",
+        _ => "Masuk",
+    }
+}
+
+fn notif_body(profile: &ProfileAutomation, preset_name: &str, tipe: &str, msg: &str) -> String {
+    let pl = profile_label(profile);
+    let tl = preset_tipe_label(tipe);
+    let user = profile.username.trim();
+    if user.is_empty() {
+        format!("[{}] {} ({}) — {}", pl, preset_name, tl, msg)
+    } else {
+        format!("[{}] {} • {} ({}) — {}", pl, user, preset_name, tl, msg)
+    }
+}
+
 async fn send_notification(app: &AppHandle, title: &str, body: &str) {
     let payload = json!({"title": title, "body": body, "app": "TETUKO"});
     let _ = app.emit("tetuko://automation-notify", payload);
@@ -680,7 +707,7 @@ async fn submit_bkd(
         send_notification(
             app,
             "ℹ️ Presensi Otomatis Dilewati",
-            &format!("{} — {}", preset.nama, msg),
+            &notif_body(profile, &preset.nama, &preset.tipe, &msg),
         )
         .await;
         return (true, msg, None);
@@ -722,7 +749,7 @@ async fn submit_bkd(
         send_notification(
             app,
             "⚠️ Presensi Otomatis Gagal",
-            &format!("{} — {}", preset.nama, msg),
+            &notif_body(profile, &preset.nama, &preset.tipe, &msg),
         )
         .await;
         return (false, msg, None);
@@ -850,7 +877,7 @@ async fn submit_bkd(
         "⚠️ Presensi Otomatis Gagal"
     };
     if should_notify {
-        send_notification(app, title, &format!("{} — {}", preset.nama, msg)).await;
+        send_notification(app, title, &notif_body(profile, &preset.nama, &preset.tipe, &msg)).await;
     }
     let _ = app.emit(
         "tetuko://automation-executed",
@@ -967,7 +994,7 @@ async fn submit_ponorogo_unified(
         send_notification(
             app,
             "ℹ️ Presensi Otomatis Dilewati",
-            &format!("{} — {}", preset.nama, msg),
+            &notif_body(profile, &preset.nama, &preset.tipe, &msg),
         )
         .await;
         return (true, msg);
@@ -1323,7 +1350,7 @@ async fn submit_ponorogo_unified(
         "⚠️ Presensi Otomatis Gagal"
     };
     if should_notify {
-        send_notification(app, title, &format!("{} — {}", preset.nama, msg)).await;
+        send_notification(app, title, &notif_body(profile, &preset.nama, &preset.tipe, &msg)).await;
     }
     let _ = app.emit(
         "tetuko://automation-executed",

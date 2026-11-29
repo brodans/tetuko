@@ -34,7 +34,6 @@ import {
 import { bacaTitik } from '../lib/lokasiTersimpan';
 import { getServerProfile, SERVER_PROFILES } from '../lib/serverProfiles';
 import { AUTOMATION_AVAILABLE } from '../lib/deployMode';
-import { kirimNotifikasiNative } from '../lib/notifikasi';
 import { loadAppAuthSession } from '../lib/appAuthSession';
 import { loadAllServerCreds } from '../lib/loginCredsStore';
 import { loadNativeSessionContext, saveNativeSessionContext } from '../lib/nativeSessionContextStore';
@@ -125,11 +124,8 @@ function GlobalPresetSchedulerInner() {
         const { listen } = await import('@tauri-apps/api/event');
         if (cancelled) return;
 
-        const u1 = await listen<any>('tetuko://automation-notify', async (ev) => {
-          const p = ev?.payload || {};
-          const title = String(p.title || 'TETUKO');
-          const body = String(p.body || '');
-          try { await kirimNotifikasiNative(title, body); } catch {}
+        const u1 = await listen<any>('tetuko://automation-notify', async (_ev) => {
+          // Notifikasi native sudah dikirim oleh Rust backend; hindari duplikat di Tauri.
         });
         unsubs.push(u1);
 
