@@ -50,8 +50,50 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
   const [state, dispatch] = useReducer(authReducer, { status: 'IDLE', username: '', pin: '', attempts: 0, cooldownUntil: null, errorMessage: null });
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [credentialFocused, setCredentialFocused] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const authInFlight = useRef(false);
   const autoLoginTried = useRef(false);
+  const loginViewportRef = useRef<HTMLDivElement>(null);
+
+  const handleCredentialBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof HTMLInputElement && (next.id === 'login-username' || next.id === 'login-password')) return;
+    setCredentialFocused(false);
+  };
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    let fullViewportHeight = viewport?.height ?? window.innerHeight;
+    let orientationFrame = 0;
+    const updateLoginViewport = () => {
+      const container = loginViewportRef.current;
+      if (!container) return;
+      const offsetTop = viewport?.offsetTop ?? 0;
+      const viewportHeight = viewport?.height ?? window.innerHeight;
+      container.style.top = `${offsetTop}px`;
+      container.style.height = `${viewportHeight}px`;
+      setKeyboardVisible(viewportHeight < fullViewportHeight - 120 || offsetTop > 24);
+    };
+    const resetViewportBaseline = () => {
+      orientationFrame = window.requestAnimationFrame(() => {
+        fullViewportHeight = viewport?.height ?? window.innerHeight;
+        updateLoginViewport();
+      });
+    };
+    updateLoginViewport();
+    viewport?.addEventListener('resize', updateLoginViewport);
+    viewport?.addEventListener('scroll', updateLoginViewport);
+    window.addEventListener('resize', updateLoginViewport);
+    window.addEventListener('orientationchange', resetViewportBaseline);
+    return () => {
+      viewport?.removeEventListener('resize', updateLoginViewport);
+      viewport?.removeEventListener('scroll', updateLoginViewport);
+      window.removeEventListener('resize', updateLoginViewport);
+      window.removeEventListener('orientationchange', resetViewportBaseline);
+      window.cancelAnimationFrame(orientationFrame);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -181,18 +223,26 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
   const canSubmit = !isLocked && !isAuthing && sanitizeUsername(state.username).length > 0 && sanitizePassword(state.pin).length > 0;
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-8 font-sans bg-slate-200 dark:bg-[#0a0f1c] overflow-hidden" style={isTauriRuntime() ? { paddingTop: 'max(1rem, calc(var(--poni-atas, env(safe-area-inset-top, 0px)) + 1rem))', paddingBottom: 'max(1rem, calc(var(--poni-bawah, env(safe-area-inset-bottom, 0px)) + 1rem))' } : undefined}>
+    <div
+      ref={loginViewportRef}
+      className="fixed inset-x-0 top-0 z-40 h-[100dvh] flex items-center [justify-content:safe_center] p-4 sm:p-8 font-sans transition-colors duration-500 bg-slate-200 dark:bg-[#0a0f1c] overflow-x-hidden overflow-y-auto"
+      style={{
+        paddingTop: 'max(1rem, var(--poni-atas, env(safe-area-inset-top, 0px)))',
+        paddingBottom: 'max(1rem, var(--poni-bawah, env(safe-area-inset-bottom, 0px)))',
+        boxSizing: 'border-box',
+      }}
+    >
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000014_1px,transparent_1px),linear-gradient(to_bottom,#00000014_1px,transparent_1px)] bg-[size:24px_24px] dark:bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)]" />
       </div>
 
-      <div className="absolute right-6 z-20" style={isTauriRuntime() ? { top: 'max(1.5rem, calc(var(--poni-atas, env(safe-area-inset-top, 0px)) + 1.5rem))' } : undefined}>
+      <div className="absolute right-6 z-20" style={{ top: 'calc(1.5rem + var(--poni-atas, env(safe-area-inset-top, 0px)))' }}>
         <button onClick={toggleDarkMode} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" aria-label="Toggle tema">
           {isDarkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-indigo-500" />}
         </button>
       </div>
 
-      <div className="relative z-10 w-full max-w-[26rem] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-xl shadow-slate-300/50 dark:shadow-none overflow-hidden">
+      <div className={`relative z-10 w-full max-w-[26rem] ${credentialFocused && keyboardVisible ? 'translate-y-2' : ''} sm:translate-y-0 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-xl shadow-slate-300/50 dark:shadow-none overflow-hidden`}>
         <div className="px-8 pt-10 pb-6 text-center relative">
           <div className="inline-flex items-center justify-center w-20 h-20 mb-6">
             <div className="flex items-center justify-center w-full h-full bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 overflow-hidden">
@@ -228,7 +278,7 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
                 <label htmlFor="login-username" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider ml-1">ID Pengguna</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500"><User className="h-5 w-5" /></div>
-                  <input id="login-username" type="text" value={state.username} disabled={isLocked || isAuthing} onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })} className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-950/50 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50" placeholder="Masukkan ID Anda" autoComplete="username" />
+                  <input id="login-username" type="text" value={state.username} disabled={isLocked || isAuthing} onFocus={() => setCredentialFocused(true)} onBlur={handleCredentialBlur} onChange={e => dispatch({ type: 'SET_USERNAME', payload: e.target.value })} className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-950/50 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50" placeholder="Masukkan ID Anda" autoComplete="username" />
                 </div>
               </div>
 
@@ -239,7 +289,7 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
                 </div>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500"><Lock className="h-5 w-5" /></div>
-                  <input id="login-password" type={showPin ? 'text' : 'password'} value={state.pin} disabled={isLocked || isAuthing} onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })} className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 dark:bg-slate-950/50 border border-slate-300 dark:border-slate-700 rounded-xl text-base font-mono tracking-widest text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50" placeholder={isLocked ? 'TERKUNCI' : '••••••••'} autoComplete="current-password" />
+                  <input id="login-password" type={showPin ? 'text' : 'password'} value={state.pin} disabled={isLocked || isAuthing} onFocus={() => setCredentialFocused(true)} onBlur={handleCredentialBlur} onChange={e => dispatch({ type: 'SET_PIN', payload: e.target.value })} className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 dark:bg-slate-950/50 border border-slate-300 dark:border-slate-700 rounded-xl text-base font-mono tracking-widest text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50" placeholder={isLocked ? 'TERKUNCI' : '••••••••'} autoComplete="current-password" />
                   <div className="absolute inset-y-0 right-1 flex items-center pr-2">
                     <button type="button" onClick={() => setShowPin(!showPin)} disabled={isLocked || isAuthing} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition-all"><span className="sr-only">toggle</span>{showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
                   </div>

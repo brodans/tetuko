@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './lib/devTraffic'; // pasang instrumentasi fetch global sedini mungkin agar semua request tercatat
 import App from './App';
 import './index.css';
+import { initializeAppStorage } from './lib/appStorage';
 
 // Recovery: clear session and show login screen
 try {
@@ -63,8 +64,11 @@ if (typeof window !== 'undefined') {
   });
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+initializeAppStorage().finally(() => {
+  root.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+});
