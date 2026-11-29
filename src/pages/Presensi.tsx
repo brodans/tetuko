@@ -63,6 +63,7 @@ import { usePegawaiSearch } from '../hooks/usePegawaiSearch';
 import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
 import { loadDataLokasi } from '../data/data_lokasi';
 import { isProbablyImageFile, sniffImageKind, decodeImageUniversal, scaleCanvasMaxSide } from '../lib/universalImage';
+import { findExifApp1, normalizeOrientation, patchExifDimensions, dataUrlToBytes, bytesToDataUrl, insertExifApp1 } from '../lib/exif';
 
 
 /**
@@ -1167,15 +1168,26 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMsg: string): Pr
   ]);
 }
 
-  const encodePresensi = (canvas: HTMLCanvasElement) => {
+  const encodePresensi = (canvas: HTMLCanvasElement, exifSegment: Uint8Array | null) => {
     const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
     if (dataUrl.length < 100) {
-      // "data:," → encoder kanvas gagal.
       setFileInfo('❌ Gagal memproses foto.');
       return;
     }
-    const byteLength = Math.round((dataUrl.length * 3) / 4);
-    setBase64Image(dataUrl);
+    let finalUrl = dataUrl;
+    if (exifSegment) {
+      try {
+        const segment = exifSegment.slice();
+        normalizeOrientation(segment);
+        patchExifDimensions(segment, canvas.width, canvas.height);
+        finalUrl = bytesToDataUrl(insertExifApp1(dataUrlToBytes(dataUrl), segment), 'image/jpeg');
+      } catch (err) {
+        console.warn('Gagal menyisipkan EXIF, pakai foto tanpa EXIF:', err);
+        finalUrl = dataUrl; // fallback: tetap bisa tanpa EXIF
+      }
+    }
+    const byteLength = Math.round((finalUrl.length * 3) / 4);
+    setBase64Image(finalUrl);
     setFileInfo(`${canvas.width}×${canvas.height} px · ${(byteLength / 1024).toFixed(1)} KB`);
   };
 
@@ -1191,6 +1203,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMsg: string): Pr
           setFileInfo('❌ File gambar tidak dikenali.');
           return;
         }
+        // Baca EXIF sumber (kamera/galeri) agar metadata/orientasi tetap benar seperti j4dum4n
+        let exifSegment: Uint8Array | null = null;
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          exifSegment = findExifApp1(bytes);
+        } catch { /* tanpa EXIF tetap lanjut */ }
+
         const source = await withTimeout(
           decodeImageUniversal(file, kind),
           45_000,
@@ -1202,7 +1221,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMsg: string): Pr
           return;
         }
         const canvas = scaleCanvasMaxSide(source, PRESENSI_LONG_SIDE).canvas;
-        encodePresensi(canvas);
+        encodePresensi(canvas, exifSegment);
       } catch (err: any) {
         console.error('Gagal memproses foto:', err);
         setFileInfo(`❌ ${err?.message || 'Foto tidak bisa dibaca.'}`);

@@ -35,23 +35,31 @@ export interface StockFotoManagerProps {
 async function processFoto(file: File): Promise<{ dataUrl: string; w: number; h: number; sizeOri: number; err?: string }> {
   const sizeOri = file.size;
   if (!isProbablyImageFile(file)) return { dataUrl: '', w: 0, h: 0, sizeOri, err: 'Format file tidak didukung.' };
-  try {
-    let kind = await sniffImageKind(file);
-    let srcFile: File | Blob = file;
-    // Hapus EXIF/metadata sejak awal agar tidak gagal saat decode dan hasil bersih tanpa EXIF
-    if (kind === 'jpeg') {
-      try {
-        const cleanBlob = await stripJpegExif(file);
-        srcFile = new File([cleanBlob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
-        kind = 'jpeg';
-      } catch { /* fallback ke file asli */ }
-    }
-    const decoded = await decodeImageUniversal(srcFile as File, kind);
+
+  const processDecoded = (decoded: HTMLCanvasElement) => {
     const scaled = scaleCanvasMaxSide(decoded, LONG_SIDE);
     const dataUrl = canvasToJpeg(scaled.canvas, 0.92);
     return { dataUrl, w: scaled.w, h: scaled.h, sizeOri };
-  } catch (e: any) {
-    return { dataUrl: '', w: 0, h: 0, sizeOri, err: e?.message || 'Gagal memproses foto.' };
+  };
+
+  const kind = await sniffImageKind(file);
+  // 1) Coba proses normal dulu (EXIF/orientasi tetap dipertahankan oleh decoder browser)
+  try {
+    const decoded = await decodeImageUniversal(file, kind);
+    return processDecoded(decoded);
+  } catch (firstErr) {
+    // 2) Jika gagal (sering karena EXIF/metadata bermasalah), hapus EXIF lalu proses ulang
+    if (kind === 'jpeg') {
+      try {
+        const cleanBlob = await stripJpegExif(file);
+        const cleanFile = new File([cleanBlob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+        const decoded = await decodeImageUniversal(cleanFile, 'jpeg');
+        return processDecoded(decoded);
+      } catch (e2: any) {
+        return { dataUrl: '', w: 0, h: 0, sizeOri, err: e2?.message || (firstErr as any)?.message || 'Gagal memproses foto.' };
+      }
+    }
+    return { dataUrl: '', w: 0, h: 0, sizeOri, err: (firstErr as any)?.message || 'Gagal memproses foto.' };
   }
 }
 

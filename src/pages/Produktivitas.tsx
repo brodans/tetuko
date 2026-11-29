@@ -14,6 +14,7 @@ import { loadPegawaiDatabase, toPegawaiSearchList } from '../lib/pegawaiData';
 import {
   isProbablyImageFile, sniffImageKind, decodeImageUniversal, scaleCanvasMaxSide,
 } from '../lib/universalImage';
+import { findExifApp1, normalizeOrientation, stripExifThumbnail, patchExifDimensions, dataUrlToBytes, bytesToDataUrl, insertExifApp1 } from '../lib/exif';
 
 // ─────────────────────────────────────────────
 // Types
@@ -168,13 +169,28 @@ async function processPhotoFileAsync(
       onError('❌ File gambar tidak dikenali.');
       return;
     }
+    // Ambil EXIF sumber (kamera/galeri) agar metadata/orientasi tetap benar
+    let exifSegment: Uint8Array | null = null;
+    try {
+      exifSegment = findExifApp1(new Uint8Array(await file.arrayBuffer()));
+    } catch { /* tanpa EXIF tetap lanjut */ }
+
     const decoded = await decodeImageUniversal(file, kind);
 
-    // Decode handles orientation; omit source metadata from the upload JPEG.
     const build = (src: HTMLCanvasElement, quality: number): string | null => {
       const dataUrl = src.toDataURL('image/jpeg', quality);
       if (dataUrl.length < 100) return null; // "data:," → encode gagal
-      return dataUrl;
+      if (!exifSegment) return dataUrl;
+      try {
+        const segment = exifSegment.slice();
+        normalizeOrientation(segment);
+        stripExifThumbnail(segment);
+        patchExifDimensions(segment, src.width, src.height);
+        return bytesToDataUrl(insertExifApp1(dataUrlToBytes(dataUrl), segment), 'image/jpeg');
+      } catch (err) {
+        console.warn('Gagal menyisipkan EXIF, pakai foto tanpa EXIF:', err);
+        return dataUrl; // fallback tetap bisa
+      }
     };
 
     let target = scaleCanvasMaxSide(decoded, MAX_PRODUCTIVITY_PHOTO_SIDE).canvas;
