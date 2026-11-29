@@ -5,7 +5,7 @@ import type { AppUserSafe, AppUserPermissions } from '../lib/appUserManager';
 import { createAdminAppUser, saveAppAuthSession } from '../lib/appAuthSession';
 import { APP_LOGO } from '../lib/appIdentity';
 import { isTauriRuntime } from '../lib/nativeAutomation';
-import { loadRememberedAppLogin, saveRememberedAppLogin, clearRememberedAppLogin } from '../lib/rememberAppLogin';
+import { loadRememberedAppLogin, saveRememberedAppLogin } from '../lib/rememberAppLogin';
 
 interface Props {
   onLogin: () => void;
@@ -50,7 +50,6 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
   const [state, dispatch] = useReducer(authReducer, { status: 'IDLE', username: '', pin: '', attempts: 0, cooldownUntil: null, errorMessage: null });
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
-  const rememberMe = isTauriRuntime();
   const authInFlight = useRef(false);
   const autoLoginTried = useRef(false);
 
@@ -139,11 +138,7 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
       if (authenticated && loginUser) {
         try { localStorage.setItem(LS_ATTEMPTS, '0'); localStorage.removeItem(LS_COOLDOWN); } catch {}
         if (isTauriRuntime()) {
-          if (rememberMe) {
-            saveRememberedAppLogin({ username: uname, password: pass });
-          } else {
-            clearRememberedAppLogin();
-          }
+          saveRememberedAppLogin({ username: uname, password: pass });
         }
         saveAppAuthSession({ user: loginUser, role: loginUser.role, permissions: loginPerms });
         dispatch({ type: 'AUTH_SUCCESS' });
