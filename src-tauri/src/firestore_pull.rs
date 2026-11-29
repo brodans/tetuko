@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct NativeFirestoreSyncConfig {
@@ -23,11 +23,11 @@ fn default_interval() -> u64 {
     120
 }
 
-pub fn config_path(app_data_dir: &PathBuf) -> PathBuf {
+pub fn config_path(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join("native_firestore_sync.json")
 }
 
-pub fn load_config(app_data_dir: &PathBuf) -> Option<NativeFirestoreSyncConfig> {
+pub fn load_config(app_data_dir: &Path) -> Option<NativeFirestoreSyncConfig> {
     let path = config_path(app_data_dir);
     let text = std::fs::read_to_string(path).ok()?;
     let cfg = serde_json::from_str::<NativeFirestoreSyncConfig>(&text).ok()?;
@@ -64,11 +64,8 @@ pub fn decrypt_payload(encrypted_str: &str, key: &str) -> Option<serde_json::Val
         let c = ch as u32;
         let k = key_chars[i % key_chars.len()] as u32;
         let unshifted = (c + 65536 - (k % 65536)) % 65536;
-        if let Some(u) = char::from_u32(unshifted) {
-            out.push(u);
-        } else {
-            return None;
-        }
+        let u = char::from_u32(unshifted)?;
+        out.push(u);
     }
     serde_json::from_str(&out).ok()
 }

@@ -1439,7 +1439,7 @@ pub fn run() {
             set_autostart_enabled
         ])
         .setup(|app| {
-            let mgr = Arc::new(automation::AutomationManager::new(&app.handle()));
+            let mgr = Arc::new(automation::AutomationManager::new(app.handle()));
             app.manage(mgr.clone());
             automation::start_background(app.handle().clone(), mgr);
             tauri::async_runtime::spawn(async {

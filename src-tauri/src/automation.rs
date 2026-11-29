@@ -488,15 +488,11 @@ async fn bkd_checktype_recorded(
     };
 
     let target = preset_checktype_label(&preset.tipe).to_ascii_lowercase();
-    let rows = if let Some(arr) = v.as_array() {
-        Some(arr.clone())
-    } else if let Some(arr) = v.get("result").and_then(|x| x.as_array()) {
-        Some(arr.clone())
-    } else if let Some(arr) = v.get("data").and_then(|x| x.as_array()) {
-        Some(arr.clone())
-    } else {
-        None
-    };
+    let rows = v
+        .as_array()
+        .cloned()
+        .or_else(|| v.get("result").and_then(|x| x.as_array()).cloned())
+        .or_else(|| v.get("data").and_then(|x| x.as_array()).cloned());
 
     if let Some(rows) = rows {
         for row in rows {
