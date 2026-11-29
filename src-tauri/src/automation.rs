@@ -1,3 +1,4 @@
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use chrono::{Datelike, Duration, NaiveDate, NaiveTime, Timelike, Utc};
 use rand::seq::SliceRandom;
 use rand::Rng;
@@ -292,15 +293,108 @@ fn check_type_for(tipe: &str) -> i32 {
     }
 }
 
+fn friendly_reqwest_error(e: &reqwest::Error) -> String {
+    if e.is_timeout() {
+        return "Koneksi timeout - server tidak merespons. Periksa internet atau coba lagi.".to_string();
+    }
+    if e.is_connect() {
+        return "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.".to_string();
+    }
+    if e.is_request() {
+        return "Gagal mengirim permintaan ke server. Periksa koneksi internet.".to_string();
+    }
+    let s = e.to_string().to_lowercase();
+    if s.contains("dns") || s.contains("resolve") || s.contains("name or service not known") || s.contains("failed to lookup") {
+        return "Gagal menemukan server (DNS). Periksa koneksi internet.".to_string();
+    }
+    if s.contains("ssl") || s.contains("tls") || s.contains("certificate") {
+        return "Masalah keamanan koneksi (SSL/TLS). Coba lagi atau periksa jaringan.".to_string();
+    }
+    format!("Gagal menghubungi server: {}", e)
+}
+
+fn strip_jpeg_exif_bytes(bytes: &[u8]) -> Vec<u8> {
+    // Hapus semua segmen APP1..APP15 (termasuk EXIF/XMP) agar foto "apa adanya" tanpa metadata.
+    if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
+        return bytes.to_vec();
+    }
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    out.extend_from_slice(&[0xFF, 0xD8]);
+    let mut i = 2usize;
+    while i < bytes.len() {
+        if bytes[i] != 0xFF {
+            // Data korup/tidak terduga: salin sisa apa adanya agar foto tidak hilang
+            out.extend_from_slice(&bytes[i..]);
+            return out;
+        }
+        // Lewati filler 0xFF
+        while i < bytes.len() && bytes[i] == 0xFF { i += 1; }
+        if i >= bytes.len() { break; }
+        let marker = bytes[i];
+        i += 1;
+        if marker == 0xD9 { // EOI
+            out.extend_from_slice(&[0xFF, 0xD9]);
+            return out;
+        }
+        if marker == 0xDA { // SOS: salin header SOS + sisa stream
+            if i + 2 > bytes.len() { out.extend_from_slice(&[0xFF, 0xDA]); out.extend_from_slice(&bytes[i..]); return out; }
+            let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+            if i + seg_len > bytes.len() { out.extend_from_slice(&[0xFF, 0xDA]); out.extend_from_slice(&bytes[i..]); return out; }
+            out.extend_from_slice(&[0xFF, 0xDA]);
+            out.extend_from_slice(&bytes[i..i + seg_len]);
+            i += seg_len;
+            out.extend_from_slice(&bytes[i..]);
+            return out;
+        }
+        // Marker tanpa panjang (RST0..RST7, TEM, dll)
+        if marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
+            out.extend_from_slice(&[0xFF, marker]);
+            continue;
+        }
+        if i + 2 > bytes.len() { break; }
+        let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+        if seg_len < 2 || i + seg_len > bytes.len() {
+            // panjang tidak valid: salin sisa agar aman
+            out.extend_from_slice(&[0xFF, marker]);
+            out.extend_from_slice(&bytes[i..]);
+            return out;
+        }
+        let is_app = (0xE1..=0xEF).contains(&marker); // APP1..APP15 (EXIF, XMP, dll)
+        if !is_app {
+            out.extend_from_slice(&[0xFF, marker]);
+            out.extend_from_slice(&bytes[i..i + seg_len]);
+        }
+        i += seg_len;
+    }
+    out
+}
+
+fn strip_exif_from_base64_jpeg(b64: &str) -> String {
+    let compact: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
+    let decoded = match BASE64.decode(compact.as_bytes()) {
+        Ok(b) => b,
+        Err(_) => return b64.to_string(),
+    };
+    let cleaned = strip_jpeg_exif_bytes(&decoded);
+    BASE64.encode(cleaned)
+}
+
 fn strip_data_url(data_url: &str) -> (String, String) {
     if let Some(idx) = data_url.find(",") {
         if data_url.starts_with("data:") {
             let meta = &data_url[5..idx];
             let mime = meta.split(';').next().unwrap_or("image/jpeg").to_string();
-            return (data_url[idx + 1..].to_string(), mime);
+            let b64 = data_url[idx + 1..].to_string();
+            let cleaned = if mime.eq_ignore_ascii_case("image/jpeg") || mime.eq_ignore_ascii_case("image/jpg") {
+                strip_exif_from_base64_jpeg(&b64)
+            } else {
+                b64
+            };
+            return (cleaned, mime);
         }
     }
-    (data_url.to_string(), "image/jpeg".to_string())
+    // raw base64 tanpa prefix data: anggap jpeg dan bersihkan exif
+    (strip_exif_from_base64_jpeg(data_url), "image/jpeg".to_string())
 }
 
 fn get_str(map: &serde_json::Map<String, Value>, keys: &[&str]) -> String {
@@ -1201,12 +1295,17 @@ async fn submit_ponorogo_unified(
                 )
             }
         }
-        Err(e) => (false, format!("Gagal menghubungi server Ponorogo: {}", e)),
+        Err(e) => (false, friendly_reqwest_error(&e)),
     };
 
-    // Post-verify: pastikan benar-benar tercatat di server
+    // Post-verify: untuk mode BKD gunakan verifikasi RPC; untuk Ponorogo-absensi
+    // jangan membalikkan sukses menjadi gagal karena endpoint verifikasi BKD tidak berlaku.
     if ok {
-        if bkd_verify_checked_in(mgr, profile, preset, &tanggal).await {
+        if profile.mode == "ponorogo-absensi" {
+            if msg.trim().is_empty() || msg == "Respons submit diterima" {
+                msg = "Presensi berhasil dikirim ke server.".to_string();
+            }
+        } else if bkd_verify_checked_in(mgr, profile, preset, &tanggal).await {
             if msg.trim().is_empty() || msg == "Respons submit diterima" {
                 msg = "Presensi berhasil dan tervalidasi di server.".to_string();
             }
