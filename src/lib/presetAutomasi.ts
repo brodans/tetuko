@@ -154,10 +154,20 @@ function mapUnifiedToLegacy(p: PresetOtomatisasi): PresetAutomasi {
 
 async function syncLegacyPresetsToUnified(username: string, presets: PresetAutomasi[]): Promise<void> {
   try {
-    const mapped = presets.map(mapLegacyToUnified);
     const existing = await bacaUnifiedPresets(username, PONOROGO_PROFILE_ID).catch(() => [] as PresetOtomatisasi[]);
-    // Pertahankan preset unified non-legacy milik ponorogo yang tidak konflik ID? 
-    // Strategi: gabung - preset legacy menjadi sumber untuk ID-nya, tapi jangan hapus preset unified lain yang punya ID berbeda.
+    const existingById = new Map(existing.map(p => [p.id, p]));
+    const mapped = presets.map(p => {
+      const ex = existingById.get(p.id);
+      const base = mapLegacyToUnified(p);
+      // Pertahankan field unified yang tidak ada di legacy (lokasiIds/workcodeId) bila diisi dari ServerHub
+      if (ex) {
+        if (Array.isArray(ex.lokasiIds) && ex.lokasiIds.length > 0) base.lokasiIds = ex.lokasiIds;
+        if (ex.workcodeId) base.workcodeId = ex.workcodeId;
+        // jika tipe custom di unified, pertahankan
+        if (ex.tipe === 'custom') base.tipe = 'custom';
+      }
+      return base;
+    });
     const legacyIds = new Set(mapped.map(p => p.id));
     const kept = existing.filter(p => !legacyIds.has(p.id));
     await simpanUnifiedPresets(username, [...kept, ...mapped], PONOROGO_PROFILE_ID);
