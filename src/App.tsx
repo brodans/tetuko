@@ -26,6 +26,7 @@ import { navigateTo, pageToPath, pathToRoute, slugToPageId, defaultPageForProfil
 import { tandaiKeluarServer } from './lib/serverAutoLogin';
 import { rpcLogout } from './lib/apiCalls';
 import { loadAppAuthSession, clearAppAuthSession, touchAppAuthSession } from './lib/appAuthSession';
+import { clearRememberedAppLogin } from './lib/rememberAppLogin';
 import { isMenuAllowed, isProfileAllowed } from './lib/appUserManager';
 
 type PageModule = { default: React.ComponentType };
@@ -498,6 +499,7 @@ function AppRouter({ isDarkMode, toggleDarkMode }: { isDarkMode: boolean; toggle
 
   const handleAppLogout = useCallback(() => {
     try { clearAppAuthSession(); } catch {}
+    try { clearRememberedAppLogin(); } catch {}
     try { logout(); } catch {}
     setAppAuthed(false);
     navigateTo('/masuk', true);

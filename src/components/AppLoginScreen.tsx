@@ -5,7 +5,7 @@ import type { AppUserSafe, AppUserPermissions } from '../lib/appUserManager';
 import { createAdminAppUser, saveAppAuthSession } from '../lib/appAuthSession';
 import { APP_LOGO } from '../lib/appIdentity';
 import { isTauriRuntime } from '../lib/nativeAutomation';
-import { loadRememberedAppLogin, saveRememberedAppLogin, clearRememberedAppLogin, hasRememberedAppLogin } from '../lib/rememberAppLogin';
+import { loadRememberedAppLogin, saveRememberedAppLogin, clearRememberedAppLogin } from '../lib/rememberAppLogin';
 
 interface Props {
   onLogin: () => void;
@@ -50,8 +50,9 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
   const [state, dispatch] = useReducer(authReducer, { status: 'IDLE', username: '', pin: '', attempts: 0, cooldownUntil: null, errorMessage: null });
   const [showPin, setShowPin] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
-  const [rememberMe, setRememberMe] = useState(() => isTauriRuntime() && hasRememberedAppLogin());
+  const rememberMe = isTauriRuntime();
   const authInFlight = useRef(false);
+  const autoLoginTried = useRef(false);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -59,7 +60,6 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
     if (remembered) {
       dispatch({ type: 'SET_USERNAME', payload: remembered.username });
       dispatch({ type: 'SET_PIN', payload: remembered.password });
-      setRememberMe(true);
     }
   }, []);
 
@@ -93,15 +93,15 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
 
   const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-  const handleAuthentication = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleAuthentication = async (e?: React.FormEvent, creds?: { username: string; password: string }) => {
+    if (e && typeof (e as any).preventDefault === 'function') e.preventDefault();
     if (authInFlight.current) return;
     if (state.status === 'LOCKED' || state.cooldownUntil) {
       dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, errorMsg: `Akses ditolak. Tunggu ${fmtTime(timeLeft)}.` } });
       return;
     }
-    const uname = sanitizeUsername(state.username);
-    const pass = sanitizePassword(state.pin);
+    const uname = sanitizeUsername(creds?.username ?? state.username);
+    const pass = sanitizePassword(creds?.password ?? state.pin);
     if (!uname || !pass) { dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, errorMsg: 'ID pengguna dan kata sandi wajib diisi.' } }); return; }
 
     authInFlight.current = true;
@@ -159,6 +159,15 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
       authInFlight.current = false;
     }
   };
+
+  useEffect(() => {
+    if (!isTauriRuntime() || autoLoginTried.current) return;
+    const remembered = loadRememberedAppLogin();
+    if (!remembered?.username || !remembered?.password) return;
+    autoLoginTried.current = true;
+    void handleAuthentication(undefined, remembered);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isLocked = state.status === 'LOCKED';
   const isAuthing = state.status === 'AUTHENTICATING';
@@ -231,18 +240,7 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
               </div>
             </div>
 
-            {isTauriRuntime() && (
-              <label className="flex items-center gap-2.5 select-none cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  disabled={isLocked || isAuthing}
-                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500/30 focus:ring-2 cursor-pointer disabled:opacity-50"
-                />
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200 transition-colors">Ingat login di perangkat ini</span>
-              </label>
-            )}
+
 
             <button type="submit" disabled={!canSubmit} className={`w-full flex justify-center items-center gap-2 py-3.5 px-6 rounded-xl text-sm font-bold text-white transition-colors ${isAuthing ? 'bg-indigo-500 cursor-wait' : isLocked || !canSubmit ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}>
               {isAuthing ? (<><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Memverifikasi...</span></>) : isLocked ? (<><Lock className="w-5 h-5" /><span>Akses Tertutup</span></>) : (<><span>Masuk ke Sistem</span><LogIn className="w-5 h-5" /></>)}

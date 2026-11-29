@@ -313,8 +313,8 @@ function GlobalPresetSchedulerInner() {
   useEffect(() => {
     if (!tauri) return;
     let cancelled = false;
-    void syncAllToNative();
-    // sinkronisasi berkala agar perubahan lokal/konfigurasi tersalin ke native state (mandiri di background)
+    // Tunda sync awal agar startup Android/Linux tetap lancar, lalu sync berkala
+    const first = setTimeout(() => { if (!cancelled) void syncAllToNative(); }, 4000);
     const iv = setInterval(() => { if (!cancelled) void syncAllToNative(); }, 60000);
     const onUpd = () => { if (!cancelled) void syncAllToNative(); };
     window.addEventListener('presensi-automasi-updated', onUpd);
@@ -322,6 +322,7 @@ function GlobalPresetSchedulerInner() {
     window.addEventListener('storage', onUpd);
     return () => {
       cancelled = true;
+      clearTimeout(first);
       clearInterval(iv);
       window.removeEventListener('presensi-automasi-updated', onUpd);
       window.removeEventListener('presensi-preset-updated', onUpd);
