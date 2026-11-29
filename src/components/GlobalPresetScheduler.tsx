@@ -6,15 +6,17 @@
  * - Tidak menjalankan eksekusi preset di JavaScript (backend automasi preset = Rust).
  */
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { useServerContext } from '../hooks/useServerContext';
 import {
   bacaSemuaPreset,
   bacaSemuaStockFoto,
   tulisLog as tulisLogOtomatisasi,
+  waktuAcakPreset,
   type PresetOtomatisasi,
 } from '../lib/presetOtomatisasi';
+import { getTodayWIB } from '../lib/dateFormatter';
 import {
   bacaSemuaPreset as bacaLegacyPresets,
   bacaSemuaStockFoto as bacaLegacyStockFoto,
@@ -67,6 +69,7 @@ function GlobalPresetSchedulerInner() {
   const username = pegawai?.nip || loginForm.username || '';
   const [presets, setPresets] = useState<PresetOtomatisasi[]>([]);
   const [penjadwalAktif, setPenjadwalAktif] = useState<boolean>(() => getPenjadwalAktifStorage());
+  const fgDetailRef = useRef<string>('Scheduler presensi berjalan di latar belakang');
 
   // Muat preset dari IndexedDB
   const muatPreset = useCallback(async () => {
@@ -182,7 +185,7 @@ function GlobalPresetSchedulerInner() {
       requestAndroidBatteryOptimization();
       startAndroidForegroundService(
         'TETUKO Automasi Aktif',
-        'Scheduler presensi berjalan di latar belakang',
+        fgDetailRef.current,
       );
     } else {
       stopAndroidForegroundService();
@@ -299,6 +302,46 @@ function GlobalPresetSchedulerInner() {
           scheduler_enabled: penjadwalAktif,
           username,
         };
+      }
+
+      // Update detail notifikasi foreground Android agar jelas preset aktif apa saja
+      if (isAndroidTetuko()) {
+        try {
+          const today = getTodayWIB();
+          const hari = new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCDay();
+          const parts: string[] = [];
+          const seenProfiles = new Set<string>();
+          for (const [k, p] of Object.entries(profilesPayload)) {
+            if (k.includes('::')) continue; // skip compat key
+            const pid = String((p as any).profile_id || k);
+            if (seenProfiles.has(pid)) continue;
+            seenProfiles.add(pid);
+            const meta = getServerProfile(pid as any);
+            const label = meta?.label || pid;
+            const unified = Array.isArray((p as any).unified_presets) ? (p as any).unified_presets : [];
+            const legacy = Array.isArray((p as any).legacy_ponorogo_presets) ? (p as any).legacy_ponorogo_presets : [];
+            const times: string[] = [];
+            for (const pr of unified) {
+              if (!pr?.aktif) continue;
+              if (!Array.isArray(pr.hariAktif) || !pr.hariAktif.includes(hari)) continue;
+              const t = waktuAcakPreset(String(pr.id), today, String(pr.jamMulai || ''), String(pr.jamSelesai || ''));
+              if (t) times.push(t);
+            }
+            for (const pr of legacy) {
+              if (!pr?.aktif) continue;
+              if (!Array.isArray(pr.hariAktif) || !pr.hariAktif.includes(hari)) continue;
+              const t = waktuAcakPreset(String(pr.id), today, String(pr.jamMulai || ''), String(pr.jamSelesai || ''));
+              if (t) times.push(t);
+            }
+            const uniq = Array.from(new Set(times)).sort();
+            if (uniq.length > 0) parts.push(`${label} ${uniq.join(', ')}`);
+          }
+          const detail = parts.length > 0
+            ? `Aktif: ${parts.join(' • ')}`
+            : 'Scheduler presensi berjalan di latar belakang';
+          fgDetailRef.current = detail;
+          if (penjadwalAktif) startAndroidForegroundService('TETUKO Automasi Aktif', detail);
+        } catch {}
       }
 
       if (Object.keys(profilesPayload).length > 0) {
