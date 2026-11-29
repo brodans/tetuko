@@ -32,6 +32,13 @@ export interface StockFotoManagerProps {
   onChanged?: () => void;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, msg: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(msg)), ms)),
+  ]);
+}
+
 async function processFoto(file: File): Promise<{ dataUrl: string; w: number; h: number; sizeOri: number; err?: string }> {
   const sizeOri = file.size;
   if (!isProbablyImageFile(file)) return { dataUrl: '', w: 0, h: 0, sizeOri, err: 'Format file tidak didukung.' };
@@ -93,7 +100,7 @@ export default function StockFotoManager({
     for (let i = 0; i < arr.length; i++) {
       const file = arr[i];
       try {
-        const r = await processFoto(file);
+        const r = await withTimeout(processFoto(file), 30000, 'Waktu proses foto habis. Coba foto lain.');
         if (!r.dataUrl) { errs.push(`${file.name}: ${r.err || 'Gagal'}`); }
         else {
           const nama = file.name.replace(/\.[^.]+$/, '').slice(0, 60) || `Foto ${Date.now()}`;

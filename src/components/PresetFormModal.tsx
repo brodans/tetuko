@@ -225,7 +225,8 @@ export default function PresetFormModal({
           </Field>
         )}
 
-        <Field label={requiresPhoto ? 'Lokasi (opsional)' : 'Pool Lokasi'} hint={`${form.lokasiIds.length} dipilih / maks ${MAKS_LOKASI}${requiresPhoto ? ' (koordinat akan ikut jika dipilih)' : ''}`} required={!requiresPhoto}>
+        {!requiresPhoto && (
+        <Field label="Pool Lokasi" hint={`${form.lokasiIds.length} dipilih / maks ${MAKS_LOKASI}`} required>
           <div className="relative mb-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             <Input placeholder="Cari nama/kode lokasi..." value={cariLokasi} onChange={e => setCariLokasi(e.target.value)} className="pl-9 text-sm" />
@@ -275,6 +276,7 @@ export default function PresetFormModal({
             )}
           </div>
         </Field>
+        )}
       </div>
     </Modal>
   );
