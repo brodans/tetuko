@@ -96,6 +96,14 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
   const handleAuthentication = async (e?: React.FormEvent, creds?: { username: string; password: string }) => {
     if (e && typeof (e as any).preventDefault === 'function') e.preventDefault();
     if (authInFlight.current) return;
+    try {
+      const savedCooldown = parseInt(localStorage.getItem(LS_COOLDOWN) || '0', 10);
+      if (savedCooldown && savedCooldown > Date.now()) {
+        const rem = Math.ceil((savedCooldown - Date.now()) / 1000);
+        dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, cooldownUntil: savedCooldown, errorMsg: `Akses ditolak. Tunggu ${fmtTime(rem)}.` } });
+        return;
+      }
+    } catch {}
     if (state.status === 'LOCKED' || state.cooldownUntil) {
       dispatch({ type: 'AUTH_FAILED', payload: { attempts: state.attempts, errorMsg: `Akses ditolak. Tunggu ${fmtTime(timeLeft)}.` } });
       return;
@@ -162,6 +170,10 @@ export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: 
 
   useEffect(() => {
     if (!isTauriRuntime() || autoLoginTried.current) return;
+    try {
+      const savedCooldown = parseInt(localStorage.getItem(LS_COOLDOWN) || '0', 10);
+      if (savedCooldown && savedCooldown > Date.now()) return; // hormati lockout
+    } catch {}
     const remembered = loadRememberedAppLogin();
     if (!remembered?.username || !remembered?.password) return;
     autoLoginTried.current = true;
