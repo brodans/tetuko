@@ -31,9 +31,9 @@ function TipeBadge({ tipe }: { tipe: PresetOtomatisasi['tipe'] }) {
 }
 
 function KartuPreset({
-  preset, workcodeNama, lokasiCount, fotoCount, logTerakhir, onToggle, onEdit, onHapus,
+  preset, workcodeNama, lokasiCount, fotoCount, logTerakhir, requiresPhoto, onToggle, onEdit, onHapus,
 }: {
-  preset: PresetOtomatisasi; workcodeNama: string; lokasiCount: number; fotoCount: number; logTerakhir: string | null;
+  preset: PresetOtomatisasi; workcodeNama: string; lokasiCount: number; fotoCount: number; logTerakhir: string | null; requiresPhoto: boolean;
   onToggle: () => void; onEdit: () => void; onHapus: () => void;
 }) {
   return (
@@ -49,7 +49,7 @@ function KartuPreset({
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1"><Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-xs text-slate-600 dark:text-slate-300">{preset.jamMulai} – {preset.jamSelesai}</span></div>
-        <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1"><MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-xs text-slate-600 dark:text-slate-300">{lokasiCount} lokasi</span></div>
+        {!requiresPhoto && <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1"><MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-xs text-slate-600 dark:text-slate-300">{lokasiCount} lokasi</span></div>}
         {fotoCount > 0 && <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1"><ImageIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="text-xs text-slate-600 dark:text-slate-300">{fotoCount} foto</span></div>}
         {workcodeNama ? <div className="col-span-2"><span className="text-[11px] text-slate-400 dark:text-slate-500">Workcode: {workcodeNama}</span></div> : null}
       </div>
@@ -241,6 +241,7 @@ export default function PagePresetOtomatisasi() {
               lokasiCount={(preset.lokasiIds || []).length}
               fotoCount={(preset.stockFotoIds || []).length}
               logTerakhir={logTerakhirPreset(preset.id)}
+              requiresPhoto={requiresPhoto}
               onToggle={() => void handleToggleAktif(preset.id)}
               onEdit={() => bukaModal(preset)}
               onHapus={() => setHapusTarget(preset)}
