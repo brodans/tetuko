@@ -132,6 +132,10 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
           const username = String(cred?.nip || '').trim();
           if (!username) return { username: '', unified: [], unifiedLogs: [], error: 'Kredensial tidak valid.' } as AccountEntry;
           try {
+            // Untuk Ponorogo, baca legacy juga agar merge/sinkron ke unified terjadi
+            if (profileId === 'ponorogo') {
+              try { const { bacaSemuaPreset: bacaLegacy } = await import('../lib/presetAutomasi'); await bacaLegacy(username); } catch {}
+            }
             const [u, ul] = await Promise.all([
               bacaSemuaPreset(username, profileId).catch(() => [] as PresetOtomatisasi[]),
               bacaLogHarian(username, today, profileId).catch(() => [] as LogEksekusi[]),
@@ -221,7 +225,7 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
     const { profileId, username, preset } = unifiedEdit;
     if (preset) await perbaruiPresetUnified(username, preset.id, data, profileId);
     else await tambahPresetUnified(username, data, profileId);
-    try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); } catch {}
+    try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); window.dispatchEvent(new Event('presensi-preset-updated')); } catch {}
     setUnifiedEdit(null);
     await loadAll();
   };
@@ -407,8 +411,8 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                           <button type="button" disabled={!!busyKey} onClick={() => void openUnifiedModal(selectedProfileEntry.profileId, selectedAccount.username, preset)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"><Pencil className="w-3.5 h-3.5" /> Edit</button>
-                          <button type="button" disabled={!!busyKey} onClick={() => void act(kToggle, async () => { await toggleAktifPreset(selectedAccount.username, preset.id, selectedProfileEntry.profileId); try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); } catch {} })} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border ${preset.aktif ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/40' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'} disabled:opacity-50`}>{busyKey === kToggle ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : preset.aktif ? <PowerOff className="w-3.5 h-3.5" /> : <Power className="w-3.5 h-3.5" />} {preset.aktif ? 'Off' : 'On'}</button>
-                          <button type="button" disabled={!!busyKey} onClick={() => { if (!confirm(`Hapus preset "${preset.nama}"?`)) return; void act(kDel, async () => { await hapusPreset(selectedAccount.username, preset.id, selectedProfileEntry.profileId); try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); } catch {} }); }} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 disabled:opacity-50">{busyKey === kDel ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />} Hapus</button>
+                          <button type="button" disabled={!!busyKey} onClick={() => void act(kToggle, async () => { await toggleAktifPreset(selectedAccount.username, preset.id, selectedProfileEntry.profileId); try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); window.dispatchEvent(new Event('presensi-preset-updated')); } catch {} })} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border ${preset.aktif ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/40' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'} disabled:opacity-50`}>{busyKey === kToggle ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : preset.aktif ? <PowerOff className="w-3.5 h-3.5" /> : <Power className="w-3.5 h-3.5" />} {preset.aktif ? 'Off' : 'On'}</button>
+                          <button type="button" disabled={!!busyKey} onClick={() => { if (!confirm(`Hapus preset "${preset.nama}"?`)) return; void act(kDel, async () => { await hapusPreset(selectedAccount.username, preset.id, selectedProfileEntry.profileId); if (selectedProfileEntry.profileId === 'ponorogo') { try { const { hapusPreset: hapusLegacy } = await import('../lib/presetAutomasi'); await hapusLegacy(selectedAccount.username, preset.id); } catch {} } try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); window.dispatchEvent(new Event('presensi-preset-updated')); } catch {} }); }} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 disabled:opacity-50">{busyKey === kDel ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />} Hapus</button>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5 text-slate-400 shrink-0" /><HariBadges hariAktif={preset.hariAktif as number[]} labelMap={LABEL_HARI as any} /></div>

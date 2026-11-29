@@ -15,6 +15,11 @@ import {
   tulisLog as tulisLogOtomatisasi,
   type PresetOtomatisasi,
 } from '../lib/presetOtomatisasi';
+import {
+  bacaSemuaPreset as bacaLegacyPresets,
+  bacaSemuaStockFoto as bacaLegacyStockFoto,
+  tulisLog as tulisLogLegacy,
+} from '../lib/presetAutomasi';
 import { bacaStorage, tulisStorage } from '../lib/storageAman';
 import { isTauriRuntime, syncNativeAutomation, setNativeScheduler } from '../lib/nativeAutomation';
 import {
@@ -129,18 +134,26 @@ function GlobalPresetSchedulerInner() {
           const p = ev?.payload || {};
           try {
             if (p?.profile_id && p?.username && p?.preset_id && p?.tanggal) {
-              await tulisLogOtomatisasi(String(p.username), {
+              const profileId = String(p.profile_id);
+              const usernameLog = String(p.username);
+              const tanggal = String(p.tanggal);
+              const logEntry = {
                 presetId: String(p.preset_id),
-                tanggal: String(p.tanggal),
+                tanggal,
                 eksekusiPada: Number(p.eksekusi_pada || Date.now()),
                 berhasil: !!p.ok || !!p.success,
                 pesan: p.message ? String(p.message) : undefined,
                 lokasiDipilih: p.lokasi_dipilih ? String(p.lokasi_dipilih) : undefined,
                 fotoDipilih: p.foto_dipilih ? String(p.foto_dipilih) : undefined,
-              } as any, String(p.profile_id));
+              } as any;
+              await tulisLogOtomatisasi(usernameLog, logEntry, profileId);
+              if (profileId === 'ponorogo') {
+                try { await tulisLogLegacy(usernameLog, tanggal, logEntry); } catch {}
+              }
             }
           } catch {}
           try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); } catch {}
+          try { window.dispatchEvent(new Event('presensi-preset-updated')); } catch {}
           void muatPreset();
         });
         unsubs.push(u2);
@@ -184,14 +197,16 @@ function GlobalPresetSchedulerInner() {
       const appSession = loadAppAuthSession();
       const accountKey = (appSession?.user?.username || (appSession?.role === 'admin' ? 'admin' : 'user')).toLowerCase();
       const allUnifiedStock = await bacaSemuaStockFoto().catch(() => [] as any[]);
+      const allLegacyStock = await bacaLegacyStockFoto().catch(() => [] as any[]);
 
-      const buildUnifiedStock = (presetList: PresetOtomatisasi[]) => {
-        const ids = new Set<string>();
+      const buildUnifiedStock = (presetList: PresetOtomatisasi[], extraIds: Set<string> = new Set()) => {
+        const ids = new Set<string>(extraIds);
         for (const p of presetList) for (const id of (p.stockFotoIds || [])) ids.add(String(id));
         if (ids.size === 0) return [];
-        return (allUnifiedStock as any[])
-          .filter((f: any) => ids.has(String(f.id)))
-          .map((f: any) => ({ id: String(f.id), nama: String(f.nama || ''), dataUrl: String(f.dataUrl || '') }));
+        const byId = new Map<string, any>();
+        for (const f of allUnifiedStock as any[]) if (ids.has(String(f.id))) byId.set(String(f.id), { id: String(f.id), nama: String(f.nama || ''), dataUrl: String(f.dataUrl || '') });
+        for (const f of allLegacyStock as any[]) if (ids.has(String(f.id)) && !byId.has(String(f.id))) byId.set(String(f.id), { id: String(f.id), nama: String(f.nama || ''), dataUrl: String(f.dataUrl || '') });
+        return Array.from(byId.values());
       };
 
       const profilesPayload: Record<string, any> = {};
@@ -234,7 +249,12 @@ function GlobalPresetSchedulerInner() {
               }
             : undefined;
 
-          const unifiedStockMapped = buildUnifiedStock(unified);
+          const legacyPonorogo = profileMeta.mode === 'ponorogo-absensi'
+            ? await bacaLegacyPresets(uname).catch(() => [] as any[])
+            : [];
+          const legacyStockIds = new Set<string>();
+          for (const lp of legacyPonorogo as any[]) for (const id of (lp.stockFotoIds || [])) legacyStockIds.add(String(id));
+          const unifiedStockMapped = buildUnifiedStock(unified, legacyStockIds);
           const stockMap = new Map<string, any>();
           for (const f of unifiedStockMapped) stockMap.set(String(f.id), f);
           profilesPayload[key] = {
@@ -252,7 +272,16 @@ function GlobalPresetSchedulerInner() {
               id: String(l.id), nama: String(l.nama || ''), latitude: Number(l.latitude), longitude: Number(l.longitude),
             })),
             stock_photos: Array.from(stockMap.values()),
-            legacy_ponorogo_presets: [],
+            legacy_ponorogo_presets: (legacyPonorogo as any[]).map((p: any) => ({
+              id: String(p.id),
+              nama: String(p.nama || ''),
+              tipe: p.tipe === 'pulang' ? 'pulang' : 'masuk',
+              jamMulai: String(p.jamMulai || '07:00'),
+              jamSelesai: String(p.jamSelesai || '09:00'),
+              hariAktif: Array.isArray(p.hariAktif) ? p.hariAktif : [1,2,3,4,5],
+              stockFotoIds: Array.isArray(p.stockFotoIds) ? p.stockFotoIds.map(String) : [],
+              aktif: !!p.aktif,
+            })),
           };
         }
       }

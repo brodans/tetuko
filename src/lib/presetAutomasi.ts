@@ -14,6 +14,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { appStorage } from './appStorage';
+import {
+  bacaSemuaPreset as bacaUnifiedPresets,
+  simpanSemuaPreset as simpanUnifiedPresets,
+  bacaSemuaStockFoto as bacaUnifiedStockFoto,
+  hapusStockFoto as hapusUnifiedStockFoto,
+  type PresetOtomatisasi,
+  type StockFoto as UnifiedStockFoto,
+} from './presetOtomatisasi';
 
 export type HariKerja = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Minggu … 6 = Sabtu
 
@@ -107,6 +115,103 @@ function kunciAkun(username: string): string {
   return username.replace(/[/\\.#$[\]]/g, '_').slice(0, 64).toLowerCase();
 }
 
+// ─── Sinkronisasi ke unified store (profil ponorogo) ──────────────────────────
+// Agar preset Ponorogo yang diatur di halaman Automasi juga tampil/sinkron di
+// Server Hub dan scheduler native (yang membaca presetOtomatisasi scoped profile).
+const PONOROGO_PROFILE_ID = 'ponorogo';
+
+function mapLegacyToUnified(p: PresetAutomasi): PresetOtomatisasi {
+  return {
+    id: p.id,
+    nama: p.nama,
+    tipe: p.tipe === 'pulang' ? 'pulang' : 'datang',
+    lokasiIds: [],
+    workcodeId: '',
+    stockFotoIds: Array.isArray(p.stockFotoIds) ? [...p.stockFotoIds] : [],
+    jamMulai: p.jamMulai,
+    jamSelesai: p.jamSelesai,
+    hariAktif: Array.isArray(p.hariAktif) ? [...p.hariAktif] : [1, 2, 3, 4, 5],
+    aktif: !!p.aktif,
+    dibuatPada: Number(p.dibuatPada || Date.now()),
+    diperbarui: Number(p.diperbarui || Date.now()),
+  };
+}
+
+function mapUnifiedToLegacy(p: PresetOtomatisasi): PresetAutomasi {
+  return {
+    id: p.id,
+    nama: p.nama,
+    tipe: p.tipe === 'pulang' ? 'pulang' : 'masuk',
+    jamMulai: p.jamMulai || '07:00',
+    jamSelesai: p.jamSelesai || '09:00',
+    hariAktif: (Array.isArray(p.hariAktif) ? p.hariAktif : [1, 2, 3, 4, 5]) as HariKerja[],
+    stockFotoIds: Array.isArray(p.stockFotoIds) ? [...p.stockFotoIds] : [],
+    aktif: !!p.aktif,
+    dibuatPada: Number(p.dibuatPada || Date.now()),
+    diperbarui: Number(p.diperbarui || Date.now()),
+  };
+}
+
+async function syncLegacyPresetsToUnified(username: string, presets: PresetAutomasi[]): Promise<void> {
+  try {
+    const mapped = presets.map(mapLegacyToUnified);
+    const existing = await bacaUnifiedPresets(username, PONOROGO_PROFILE_ID).catch(() => [] as PresetOtomatisasi[]);
+    // Pertahankan preset unified non-legacy milik ponorogo yang tidak konflik ID? 
+    // Strategi: gabung - preset legacy menjadi sumber untuk ID-nya, tapi jangan hapus preset unified lain yang punya ID berbeda.
+    const legacyIds = new Set(mapped.map(p => p.id));
+    const kept = existing.filter(p => !legacyIds.has(p.id));
+    await simpanUnifiedPresets(username, [...kept, ...mapped], PONOROGO_PROFILE_ID);
+  } catch (e) {
+    console.warn('[presetAutomasi] gagal sinkron ke unified:', e);
+  }
+}
+
+async function syncLegacyStockToUnified(): Promise<void> {
+  try {
+    const [legacy, unified] = await Promise.all([
+      bacaSemuaStockFoto().catch(() => [] as StockFoto[]),
+      bacaUnifiedStockFoto().catch(() => [] as UnifiedStockFoto[]),
+    ]);
+    const unifiedIds = new Set(unified.map(f => f.id));
+    for (const f of legacy) {
+      if (unifiedIds.has(f.id)) continue;
+      try {
+        await tambahUnifiedStockFotoWithId(f);
+      } catch { /* ignore per-item */ }
+    }
+  } catch (e) {
+    console.warn('[presetAutomasi] gagal sinkron stock foto ke unified:', e);
+  }
+}
+
+async function tambahUnifiedStockFotoWithId(f: StockFoto): Promise<void> {
+  // tulis langsung ke store unified dengan ID yang sama agar referensi preset tetap valid
+  const DB_NAME_U = 'presensi-automasi';
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME_U, 2);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains('preset-akun')) d.createObjectStore('preset-akun', { keyPath: 'akun' });
+      if (!d.objectStoreNames.contains('preset-log')) d.createObjectStore('preset-log', { keyPath: 'kunci' });
+      if (!d.objectStoreNames.contains('stock-foto')) d.createObjectStore('stock-foto', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('foto-queue')) d.createObjectStore('foto-queue', { keyPath: 'kunci' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const foto: UnifiedStockFoto = {
+    id: f.id, nama: f.nama, dataUrl: f.dataUrl, ukuranAsli: f.ukuranAsli,
+    lebarPx: f.lebarPx, tinggiPx: f.tinggiPx, dibuatPada: f.dibuatPada,
+  };
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('stock-foto', 'readwrite');
+    tx.objectStore('stock-foto').put(foto);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CRUD: Preset
 // ─────────────────────────────────────────────────────────────────────────────
@@ -117,7 +222,41 @@ export async function bacaSemuaPreset(username: string): Promise<PresetAutomasi[
   const tx = db.transaction(STORE_PRESET, 'readonly');
   const store = tx.objectStore(STORE_PRESET);
   const row = await reqResult<{ akun: string; presets: PresetAutomasi[] } | undefined>(store.get(akun));
-  return row?.presets ?? [];
+  const legacy = row?.presets ?? [];
+
+  // Merge dua arah dengan unified (profil ponorogo) agar Server Hub <-> Automasi sinkron
+  try {
+    const unified = await bacaUnifiedPresets(username, PONOROGO_PROFILE_ID);
+    if (unified.length > 0 || legacy.length > 0) {
+      const byId = new Map<string, PresetAutomasi>();
+      for (const p of legacy) byId.set(p.id, p);
+      let changed = false;
+      for (const up of unified) {
+        const lp = mapUnifiedToLegacy(up);
+        const existing = byId.get(lp.id);
+        if (!existing) { byId.set(lp.id, lp); changed = true; }
+        else if ((lp.diperbarui || 0) > (existing.diperbarui || 0)) { byId.set(lp.id, lp); changed = true; }
+      }
+      // Juga dorong legacy yang belum ada di unified
+      const unifiedIds = new Set(unified.map(p => p.id));
+      for (const p of legacy) { if (!unifiedIds.has(p.id)) changed = true; }
+      const merged = Array.from(byId.values()).sort((a, b) => (a.dibuatPada || 0) - (b.dibuatPada || 0));
+      if (changed) {
+        // tulis balik ke legacy DB tanpa memicu loop berat; sync ke unified juga
+        const db2 = await bukaDatabase();
+        const tx2 = db2.transaction(STORE_PRESET, 'readwrite');
+        tx2.objectStore(STORE_PRESET).put({ akun, presets: merged });
+        await new Promise<void>((res, rej) => { tx2.oncomplete = () => res(); tx2.onerror = () => rej(tx2.error); });
+        await syncLegacyPresetsToUnified(username, merged);
+      }
+      // sync stock photos juga (best effort)
+      syncLegacyStockToUnified().catch(() => {});
+      return merged;
+    }
+  } catch (e) {
+    console.warn('[presetAutomasi] merge unified gagal, pakai legacy:', e);
+  }
+  return legacy;
 }
 
 export async function simpanSemuaPreset(username: string, presets: PresetAutomasi[]): Promise<void> {
@@ -125,7 +264,9 @@ export async function simpanSemuaPreset(username: string, presets: PresetAutomas
   const db = await bukaDatabase();
   const tx = db.transaction(STORE_PRESET, 'readwrite');
   tx.objectStore(STORE_PRESET).put({ akun, presets });
-  return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  await new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  // Sinkron ke unified store agar Server Hub / native scheduler melihat perubahan
+  await syncLegacyPresetsToUnified(username, presets);
 }
 
 export async function tambahPreset(
@@ -172,7 +313,31 @@ export const MAX_STOCK_FOTO = 20;
 export async function bacaSemuaStockFoto(): Promise<StockFoto[]> {
   const db = await bukaDatabase();
   const tx = db.transaction(STORE_FOTO, 'readonly');
-  return reqResult<StockFoto[]>(tx.objectStore(STORE_FOTO).getAll());
+  const legacy = await reqResult<StockFoto[]>(tx.objectStore(STORE_FOTO).getAll());
+  try {
+    const unified = await bacaUnifiedStockFoto().catch(() => [] as UnifiedStockFoto[]);
+    if (unified.length === 0) return legacy;
+    const byId = new Map<string, StockFoto>();
+    for (const f of legacy) byId.set(f.id, f);
+    let changed = false;
+    for (const uf of unified) {
+      if (!byId.has(uf.id)) {
+        byId.set(uf.id, { id: uf.id, nama: uf.nama, dataUrl: uf.dataUrl, ukuranAsli: uf.ukuranAsli, lebarPx: uf.lebarPx, tinggiPx: uf.tinggiPx, dibuatPada: uf.dibuatPada });
+        changed = true;
+      }
+    }
+    if (changed) {
+      // tulis balik ke legacy agar konsisten
+      const db2 = await bukaDatabase();
+      const tx2 = db2.transaction(STORE_FOTO, 'readwrite');
+      const store2 = tx2.objectStore(STORE_FOTO);
+      for (const f of byId.values()) { if (!legacy.find(l => l.id === f.id)) store2.put(f); }
+      await new Promise<void>((res, rej) => { tx2.oncomplete = () => res(); tx2.onerror = () => rej(tx2.error); });
+    }
+    return Array.from(byId.values());
+  } catch {
+    return legacy;
+  }
 }
 
 export async function tambahStockFoto(
@@ -196,6 +361,8 @@ export async function tambahStockFoto(
   const tx2 = db.transaction(STORE_FOTO, 'readwrite');
   tx2.objectStore(STORE_FOTO).put(foto);
   await new Promise<void>((res, rej) => { tx2.oncomplete = () => res(); tx2.onerror = () => rej(tx2.error); });
+  // Sinkron ke unified stock foto agar Server Hub/PresetOtomatisasi juga melihatnya
+  try { await tambahUnifiedStockFotoWithId(foto); } catch (e) { console.warn('[presetAutomasi] sync foto ke unified gagal:', e); }
   return foto;
 }
 
@@ -203,7 +370,8 @@ export async function hapusStockFoto(id: string): Promise<void> {
   const db = await bukaDatabase();
   const tx = db.transaction(STORE_FOTO, 'readwrite');
   tx.objectStore(STORE_FOTO).delete(id);
-  return new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  await new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  try { await hapusUnifiedStockFoto(id); } catch (e) { console.warn('[presetAutomasi] sync hapus foto ke unified gagal:', e); }
 }
 
 export async function bacaStockFotoById(id: string): Promise<StockFoto | undefined> {
