@@ -500,24 +500,21 @@ async fn bkd_checktype_recorded(
 
     if let Some(rows) = rows {
         for row in rows {
-            let ct = row
-                .get("checktype")
-                .and_then(|x| x.as_str())
-                .unwrap_or("")
+            let ct_raw = row.get("checktype")
+                .or_else(|| row.get("check_type"))
+                .or_else(|| row.get("jenis"))
+                .or_else(|| row.get("tipe_absen"))
+                .or_else(|| row.get("type"));
+            let ct = ct_raw
+                .and_then(|x| x.as_str().map(|s| s.to_string()).or_else(|| x.as_i64().map(|n| n.to_string())).or_else(|| x.as_u64().map(|n| n.to_string())))
+                .unwrap_or_default()
                 .to_ascii_lowercase();
-            if ct.contains(&target) {
-                return true;
-            }
+            if ct.is_empty() { continue; }
+            if ct.contains(&target) { return true; }
             // fallback umum: jika ada teks yang jelas mengindikasikan jenis sudah ada
-            if target == "datang" && (ct.contains("masuk") || ct == "0") {
-                return true;
-            }
-            if target == "pulang" && ct == "3" {
-                return true;
-            }
-            if target == "siang" && (ct == "2" || ct.contains("custom")) {
-                return true;
-            }
+            if target == "datang" && (ct.contains("masuk") || ct == "0" || ct == "in") { return true; }
+            if target == "pulang" && (ct == "3" || ct == "1" || ct.contains("keluar") || ct == "out") { return true; }
+            if target == "siang" && (ct == "2" || ct.contains("custom") || ct.contains("siang")) { return true; }
         }
     }
     false
@@ -770,7 +767,7 @@ async fn submit_bkd(
         .send()
         .await;
 
-    let (mut ok, mut msg) = match resp {
+    let (ok, mut msg) = match resp {
         Ok(r) => {
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
@@ -813,31 +810,18 @@ async fn submit_bkd(
         Err(e) => (false, format!("Gagal menghubungi gateway: {}", e)),
     };
 
-    // Validasi ke server: presensi dianggap berhasil hanya jika tercatat di history_absen
+    // Validasi ke server: coba verifikasi history, tapi jangan membalik sukses submit menjadi gagal
+    // hanya karena history belum terindeks/format respons berbeda.
     if ok {
         if bkd_verify_checked_in(mgr, profile, preset, &tanggal).await {
             msg = "Presensi berhasil dan tervalidasi di server.".to_string();
+        } else if msg.trim().is_empty() || msg == "Respons submit diterima" {
+            msg = "Presensi berhasil dikirim ke server (verifikasi history tertunda).".to_string();
         } else {
-            ok = false;
-            let lower = msg.to_ascii_lowercase();
-            if lower.contains("rentang")
-                || lower.contains("belum masuk")
-                || lower.contains("di luar")
-                || lower.contains("diluar")
-                || lower.contains("waktu")
-            {
-                // pertahankan pesan server yang relevan
-            } else if msg.trim().is_empty() || msg == "Respons submit diterima" {
-                msg = "Presensi tidak terkonfirmasi di server (belum tercatat / di luar rentang waktu server).".to_string();
-            } else {
-                msg = format!(
-                    "{} (belum terkonfirmasi/tercatat di server, kemungkinan di luar rentang waktu).",
-                    msg
-                );
-            }
+            msg = format!("{} (terkirim, verifikasi history tertunda).", msg);
         }
     } else if msg.trim().is_empty() {
-        msg = "Presensi gagal / tidak masuk rentang waktu server.".to_string();
+        msg = "Presensi gagal dikirim ke server. Periksa koneksi atau rentang waktu server.".to_string();
     }
 
     // write log
