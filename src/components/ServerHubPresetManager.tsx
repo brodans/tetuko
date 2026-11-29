@@ -21,7 +21,7 @@ import {
   type StockFoto,
 } from '../lib/presetOtomatisasi';
 import { bacaSemuaPreset as bacaLegacyPresets, hapusPreset as hapusLegacyPreset } from '../lib/presetAutomasi';
-import { bacaTitik, type TitikAbsen } from '../lib/lokasiTersimpan';
+import { bacaTitik, tambahTitik, type TitikAbsen } from '../lib/lokasiTersimpan';
 import { getPenjadwalAktifStorage, setPenjadwalAktifStorage } from './GlobalPresetScheduler';
 import { kirimNotifikasiNative } from '../lib/notifikasi';
 import PresetFormModal from './PresetFormModal';
@@ -405,7 +405,7 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {preset.jamMulai}-{preset.jamSelesai}</span>
-                            <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {(preset.lokasiIds || []).length} lokasi</span>
+                            {selectedProfileEntry.profileId !== 'ponorogo' && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {(preset.lokasiIds || []).length} lokasi</span>}
                             {(preset.stockFotoIds || []).length > 0 && <span className="inline-flex items-center gap-1"><Camera className="w-3.5 h-3.5" /> {(preset.stockFotoIds || []).length} foto</span>}
                             {preset.workcodeId ? <span>WC: {preset.workcodeId}</span> : null}
                           </div>
@@ -443,6 +443,11 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
         stockFotos={formStockUnified}
         onTambahFoto={onTambahFotoUnified}
         onHapusFoto={onHapusFotoUnified}
+        onTambahLokasi={!unifiedEditProfile?.requiresPhotoPreset && unifiedEdit ? async (data) => {
+          const created = await tambahTitik(unifiedEdit.username, { nama: data.nama, latitude: data.latitude, longitude: data.longitude, dipakai: false });
+          setFormLocations(prev => [created, ...prev]);
+          return created;
+        } : undefined}
       />
 
     </div>

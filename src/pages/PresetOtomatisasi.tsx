@@ -21,7 +21,7 @@ import { getTodayWIB } from '../lib/dateFormatter';
 import { rpcGetWorkCode } from '../lib/apiCalls';
 import { useAppContext } from '../context/AppContext';
 import type { WorkCodeView } from '../lib/viewModels';
-import { bacaTitik, type TitikAbsen } from '../lib/lokasiTersimpan';
+import { bacaTitik, tambahTitik, type TitikAbsen } from '../lib/lokasiTersimpan';
 import { getPenjadwalAktifStorage, setPenjadwalAktifStorage, notifyPresetUpdated } from '../components/GlobalPresetScheduler';
 
 function TipeBadge({ tipe }: { tipe: PresetOtomatisasi['tipe'] }) {
@@ -261,6 +261,11 @@ export default function PagePresetOtomatisasi() {
         stockFotos={stockFotos}
         onTambahFoto={handleTambahFoto}
         onHapusFoto={handleHapusFoto}
+        onTambahLokasi={!requiresPhoto ? async (data) => {
+          const created = await tambahTitik(username, { nama: data.nama, latitude: data.latitude, longitude: data.longitude, dipakai: false });
+          setLokasiTersimpan(prev => [created, ...prev]);
+          return created;
+        } : undefined}
       />
 
       <ConfirmDialog

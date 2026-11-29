@@ -207,15 +207,15 @@ export default function LokasiAbsen() {
     }
 
     try {
-      const entry = await tambahTitik(username, {
+      const created = await tambahTitik(username, {
         nama: draf.nama.trim() || `Titik ${milikSaya.length + 1}`,
         latitude,
         longitude,
         dipakai: false,
       });
-      setMilikSaya(entry);
+      setMilikSaya(prev => [created, ...prev]);
       setDraf(null);
-      setTerpilih(null);
+      setTerpilih(created.id);
       toast.success('Titik disimpan di perangkat ini.');
     } catch {
       toast.error('Titik gagal disimpan ke penyimpanan perangkat.');

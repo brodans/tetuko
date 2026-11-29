@@ -219,19 +219,20 @@ export async function simpanTitik(username: string, items: TitikAbsen[], profile
   return trimmed;
 }
 
-/** Tambahkan titik baru ke awal daftar. */
+/** Tambahkan titik baru ke awal daftar. Mengembalikan titik yang dibuat. */
 export async function tambahTitik(
   username: string,
   titik: Omit<TitikAbsen, 'id' | 'dibuatPada'>,
   profileId?: string
-): Promise<TitikAbsen[]> {
+): Promise<TitikAbsen> {
   if (!username) namaKosong();
   const entry: TitikAbsen = {
     ...titik,
     id: `lokal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     dibuatPada: Date.now(),
   };
-  return simpanTitik(username, [entry, ...(await bacaTitik(username, profileId))], profileId);
+  await simpanTitik(username, [entry, ...(await bacaTitik(username, profileId))], profileId);
+  return entry;
 }
 
 /** Hapus satu titik milik `username`. */

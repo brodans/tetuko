@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, MapPin, Zap } from 'lucide-react';
+import { Search, MapPin, Zap, Plus } from 'lucide-react';
 import { Modal } from './ui/Modal';
 import { Field, Input, ActionButton } from './ui/Surface';
 import Dropdown from './ui/Dropdown';
 import TimePicker from './ui/TimePicker';
 import StockFotoManager from './ui/StockFotoManager';
+import PetaAbsen, { type TitikPeta } from './ui/PetaAbsen';
 import type { PresetOtomatisasi, TipePreset, HariKerja, StockFoto } from '../lib/presetOtomatisasi';
 import { LABEL_HARI, URUTAN_HARI } from '../lib/presetOtomatisasi';
 import type { TitikAbsen } from '../lib/lokasiTersimpan';
@@ -22,6 +23,7 @@ export interface PresetFormModalProps {
   stockFotos?: StockFoto[];
   onTambahFoto?: (data: Omit<StockFoto, 'id' | 'dibuatPada'>) => Promise<StockFoto | null | void>;
   onHapusFoto?: (id: string) => Promise<void>;
+  onTambahLokasi?: (data: { nama: string; latitude: number; longitude: number }) => Promise<TitikAbsen | null | void>;
 }
 
 interface FormState {
@@ -68,11 +70,18 @@ export default function PresetFormModal({
   stockFotos = [],
   onTambahFoto,
   onHapusFoto,
+  onTambahLokasi,
 }: PresetFormModalProps) {
   const modeEdit = preset != null;
   const [form, setForm] = useState<FormState>(FORM_KOSONG);
   const [cariLokasi, setCariLokasi] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [addLokOpen, setAddLokOpen] = useState(false);
+  const [addLokNama, setAddLokNama] = useState('');
+  const [addLokLat, setAddLokLat] = useState('');
+  const [addLokLng, setAddLokLng] = useState('');
+  const [addLokBusy, setAddLokBusy] = useState(false);
+  const [addLokErr, setAddLokErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!buka) return;
@@ -93,6 +102,11 @@ export default function PresetFormModal({
     }
     setCariLokasi('');
     setError(null);
+    setAddLokOpen(false);
+    setAddLokNama('');
+    setAddLokLat('');
+    setAddLokLng('');
+    setAddLokErr(null);
   }, [buka, preset]);
 
   const set = <K extends keyof FormState>(key: K, val: FormState[K]) => setForm(prev => ({ ...prev, [key]: val }));
@@ -121,6 +135,33 @@ export default function PresetFormModal({
 
   const opsiWorkcode = useMemo(() => workcodes.map(w => ({ value: String(w.id), label: w.nama })), [workcodes]);
 
+  const handleTambahLokasi = async () => {
+    if (!onTambahLokasi) return;
+    const nama = addLokNama.trim();
+    const lat = Number(addLokLat);
+    const lng = Number(addLokLng);
+    if (!nama) { setAddLokErr('Nama lokasi wajib diisi.'); return; }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) { setAddLokErr('Pilih titik di peta atau isi koordinat dengan benar.'); return; }
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) { setAddLokErr('Koordinat tidak valid.'); return; }
+    setAddLokBusy(true);
+    setAddLokErr(null);
+    try {
+      const created = await onTambahLokasi({ nama, latitude: lat, longitude: lng });
+      const newId = created && typeof (created as any).id === 'string' ? String((created as any).id) : null;
+      if (newId) {
+        setForm(prev => prev.lokasiIds.includes(newId) || prev.lokasiIds.length >= MAKS_LOKASI ? prev : { ...prev, lokasiIds: [...prev.lokasiIds, newId] });
+      }
+      setAddLokOpen(false);
+      setAddLokNama('');
+      setAddLokLat('');
+      setAddLokLng('');
+    } catch (e: any) {
+      setAddLokErr(e?.message || 'Gagal menambah lokasi.');
+    } finally {
+      setAddLokBusy(false);
+    }
+  };
+
   const handleSimpan = () => {
     if (!form.nama.trim()) { setError('Nama preset wajib diisi.'); return; }
     if (requiresWorkCode && !form.workcodeId) { setError('Workcode wajib dipilih untuk server ini.'); return; }
@@ -145,7 +186,12 @@ export default function PresetFormModal({
     });
   };
 
+  const addLokTitik: TitikPeta[] = (addLokLat && addLokLng && Number.isFinite(Number(addLokLat)) && Number.isFinite(Number(addLokLng)))
+    ? [{ id: '__draft__', nama: addLokNama || 'Titik Baru', latitude: Number(addLokLat), longitude: Number(addLokLng), radius: 0, dariServer: false, aktif: true }]
+    : [];
+
   return (
+    <>
     <Modal
       open={buka}
       onClose={onTutup}
@@ -236,6 +282,11 @@ export default function PresetFormModal({
               {form.lokasiIds.length > 0 ? `${form.lokasiIds.length} lokasi dipilih` : 'Belum ada lokasi dipilih'}
             </span>
             <div className="flex items-center gap-2">
+              {onTambahLokasi && (
+                <button type="button" onClick={() => { setAddLokErr(null); setAddLokOpen(true); }} className="text-[11px] text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium inline-flex items-center gap-1">
+                  <Plus className="w-3 h-3" /> Tambah Lokasi
+                </button>
+              )}
               {lokasiFiltrat.length > 0 && form.lokasiIds.length < MAKS_LOKASI && (
                 <button
                   type="button"
@@ -255,7 +306,14 @@ export default function PresetFormModal({
           </div>
           <div className="max-h-44 overflow-y-auto custom-scrollbar rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700/60">
             {lokasiFiltrat.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-400">{cariLokasi ? 'Tidak ada lokasi yang cocok.' : 'Belum ada lokasi tersimpan di perangkat.'}</p>
+              <div className="py-6 text-center text-xs text-slate-400 space-y-2">
+                <p>{cariLokasi ? 'Tidak ada lokasi yang cocok.' : 'Belum ada lokasi tersimpan di perangkat.'}</p>
+                {!cariLokasi && onTambahLokasi && (
+                  <button type="button" onClick={() => { setAddLokErr(null); setAddLokOpen(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">
+                    <Plus className="w-3.5 h-3.5" /> Tambah Lokasi
+                  </button>
+                )}
+              </div>
             ) : (
               lokasiFiltrat.map(lokasi => {
                 const dipilih = form.lokasiIds.includes(lokasi.id);
@@ -279,5 +337,46 @@ export default function PresetFormModal({
         )}
       </div>
     </Modal>
+
+    <Modal
+      open={addLokOpen}
+      onClose={() => !addLokBusy && setAddLokOpen(false)}
+      size="lg"
+      title="Tambah Lokasi"
+      icon={<MapPin className="w-4 h-4 text-blue-500" />}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <ActionButton variant="ghost" size="sm" onClick={() => setAddLokOpen(false)} disabled={addLokBusy}>Batal</ActionButton>
+          <ActionButton variant="primary" size="sm" onClick={() => void handleTambahLokasi()} disabled={addLokBusy}>{addLokBusy ? 'Menyimpan...' : 'Simpan Lokasi'}</ActionButton>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        {addLokErr && <p className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl px-3.5 py-2.5">{addLokErr}</p>}
+        <Field label="Nama Lokasi" required>
+          <Input placeholder="Contoh: Kantor BKD" value={addLokNama} onChange={e => setAddLokNama(e.target.value)} maxLength={80} />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Latitude">
+            <Input value={addLokLat} onChange={e => setAddLokLat(e.target.value)} placeholder="-7.xxxxx" />
+          </Field>
+          <Field label="Longitude">
+            <Input value={addLokLng} onChange={e => setAddLokLng(e.target.value)} placeholder="112.xxxxx" />
+          </Field>
+        </div>
+        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+          <PetaAbsen
+            titik={addLokTitik}
+            draggableId={addLokTitik.length ? '__draft__' : null}
+            onKlikPeta={(k) => { setAddLokLat(k.latitude.toFixed(6)); setAddLokLng(k.longitude.toFixed(6)); }}
+            onGeser={(_id, k) => { setAddLokLat(k.latitude.toFixed(6)); setAddLokLng(k.longitude.toFixed(6)); }}
+            fokus={addLokTitik.length ? { id: '__draft__' } : { latitude: -7.5, longitude: 112.7 }}
+            height="260px"
+          />
+        </div>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">Klik peta untuk memilih titik, lalu beri nama dan simpan. Lokasi akan tersimpan dan bisa langsung dipilih di preset.</p>
+      </div>
+    </Modal>
+    </>
   );
 }
