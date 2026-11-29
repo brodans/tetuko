@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Image as ImageIcon, Plus, Loader2, X, Trash2, AlertTriangle } from 'lucide-react';
 import {
-  isProbablyImageFile, sniffImageKind, decodeImageUniversal, scaleCanvasMaxSide, canvasToJpeg,
+  isProbablyImageFile, sniffImageKind, decodeImageUniversal, scaleCanvasMaxSide, canvasToJpeg, stripJpegExif,
 } from '../../lib/universalImage';
 import ImageLightbox from './ImageLightbox';
 
@@ -36,8 +36,17 @@ async function processFoto(file: File): Promise<{ dataUrl: string; w: number; h:
   const sizeOri = file.size;
   if (!isProbablyImageFile(file)) return { dataUrl: '', w: 0, h: 0, sizeOri, err: 'Format file tidak didukung.' };
   try {
-    const kind = await sniffImageKind(file);
-    const decoded = await decodeImageUniversal(file, kind);
+    let kind = await sniffImageKind(file);
+    let srcFile: File | Blob = file;
+    // Hapus EXIF/metadata sejak awal agar tidak gagal saat decode dan hasil bersih tanpa EXIF
+    if (kind === 'jpeg') {
+      try {
+        const cleanBlob = await stripJpegExif(file);
+        srcFile = new File([cleanBlob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+        kind = 'jpeg';
+      } catch { /* fallback ke file asli */ }
+    }
+    const decoded = await decodeImageUniversal(srcFile as File, kind);
     const scaled = scaleCanvasMaxSide(decoded, LONG_SIDE);
     const dataUrl = canvasToJpeg(scaled.canvas, 0.92);
     return { dataUrl, w: scaled.w, h: scaled.h, sizeOri };

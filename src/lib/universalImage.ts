@@ -87,6 +87,39 @@ export function canvasToJpeg(canvas: HTMLCanvasElement, quality = 0.92): string 
   return url;
 }
 
+/** Hapus metadata EXIF/XMP (APP1..APP15) dari JPEG. Mengembalikan Blob JPEG bersih. */
+export async function stripJpegExif(file: File): Promise<Blob> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return file;
+  const out: number[] = [0xFF, 0xD8];
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xFF) { for (let j = i; j < buf.length; j++) out.push(buf[j]); return new Blob([new Uint8Array(out)], { type: 'image/jpeg' }); }
+    while (i < buf.length && buf[i] === 0xFF) i++;
+    if (i >= buf.length) break;
+    const marker = buf[i++];
+    if (marker === 0xD9) { out.push(0xFF, 0xD9); return new Blob([new Uint8Array(out)], { type: 'image/jpeg' }); }
+    if (marker === 0xDA) {
+      if (i + 2 > buf.length) { out.push(0xFF, 0xDA); for (let j = i; j < buf.length; j++) out.push(buf[j]); return new Blob([new Uint8Array(out)], { type: 'image/jpeg' }); }
+      const segLen = (buf[i] << 8) | buf[i + 1];
+      if (i + segLen > buf.length) { out.push(0xFF, 0xDA); for (let j = i; j < buf.length; j++) out.push(buf[j]); return new Blob([new Uint8Array(out)], { type: 'image/jpeg' }); }
+      out.push(0xFF, 0xDA);
+      for (let j = i; j < i + segLen; j++) out.push(buf[j]);
+      i += segLen;
+      for (let j = i; j < buf.length; j++) out.push(buf[j]);
+      return new Blob([new Uint8Array(out)], { type: 'image/jpeg' });
+    }
+    if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { out.push(0xFF, marker); continue; }
+    if (i + 2 > buf.length) break;
+    const segLen = (buf[i] << 8) | buf[i + 1];
+    if (segLen < 2 || i + segLen > buf.length) { out.push(0xFF, marker); for (let j = i; j < buf.length; j++) out.push(buf[j]); return new Blob([new Uint8Array(out)], { type: 'image/jpeg' }); }
+    const isAppMeta = marker >= 0xE1 && marker <= 0xEF; // APP1..APP15
+    if (!isAppMeta) { out.push(0xFF, marker); for (let j = i; j < i + segLen; j++) out.push(buf[j]); }
+    i += segLen;
+  }
+  return new Blob([new Uint8Array(out)], { type: 'image/jpeg' });
+}
+
 // ─── Decode cara native browser (JPEG/PNG/WebP/GIF/BMP/ICO/SVG/AVIF/JXL) ──────
 async function nativeDecode(file: File): Promise<DecodedImage> {
   if (typeof createImageBitmap === 'function') {
