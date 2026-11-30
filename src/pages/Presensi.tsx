@@ -987,6 +987,20 @@ function PonorogoPresensiPage() {
     return true;
   }, isCameraActive);
 
+  // Pastikan stream terpasang saat modal kamera aktif (stabil di desktop/Tauri)
+  useEffect(() => {
+    if (!isCameraActive) return;
+    const attach = () => {
+      if (videoRef.current && streamRef.current && videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+        void videoRef.current.play().catch(() => {});
+      }
+    };
+    attach();
+    const t = setTimeout(attach, 150);
+    return () => clearTimeout(t);
+  }, [isCameraActive]);
+
   // Hook up back button to close confirm modal
   useBackButton(() => {
     setIsConfirmOpen(false);
@@ -1230,7 +1244,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMsg: string): Pr
   };
 
   const userAgent = navigator.userAgent || '';
-  const isMobile = /webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent)
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent)
     || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 

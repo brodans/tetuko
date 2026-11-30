@@ -322,6 +322,20 @@ const ActiveTaskCard = memo(function ActiveTaskCard({
     streamRef.current = null;
   }, [streamRef]);
 
+  // Pastikan stream terpasang saat modal kamera aktif (stabil di desktop/Tauri)
+  useEffect(() => {
+    if (!isCameraActive) return;
+    const attach = () => {
+      if (videoRef.current && streamRef.current && videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+        void videoRef.current.play().catch(() => {});
+      }
+    };
+    attach();
+    const t = setTimeout(attach, 150);
+    return () => clearTimeout(t);
+  }, [isCameraActive, streamRef, videoRef]);
+
   const captureFromCamera = () => {
     if (!videoRef.current) return;
     const srcW = videoRef.current.videoWidth || videoRef.current.offsetWidth;
@@ -606,7 +620,7 @@ export default function Produktivitas() {
   } = usePegawaiSearch(pegawaiList, { maxResults: 50, showAllWhenEmpty: false });
 
   const userAgent = navigator.userAgent || '';
-  const isMobile = /webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent)
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent)
     || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1);
 
   const effectiveIdPegawai = selectedTargetPegawai?.id || selectedTargetPegawai?.id_pegawai || config.idPegawai;
