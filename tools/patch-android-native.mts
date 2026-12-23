@@ -64,51 +64,37 @@ if (existsSync(iconSrc)) {
   }
 }
 
-// Splash
-put(join(resDir, 'drawable/splash_screen.xml'), `<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/splash_background"/><item><bitmap android:gravity="center" android:src="@drawable/splash_icon" /></item></layer-list>\n`);
-// Monochrome notification small icon (white silhouette)
-put(join(resDir, 'drawable/ic_tetuko_notif.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:fillColor="#FFFFFFFF" android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM16.5,8.5h-3v8h-3v-8h-3v-2.5h9v2.5z"/>
-</vector>
-`);
-put(join(resDir, 'values/colors.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <color name="splash_background">#F8FAFC</color>
-</resources>
-`);
-put(join(resDir, 'values-night/colors.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <color name="splash_background">#0B1120</color>
-</resources>
-`);
+// Native res (splash, colors, xml) - sumber dari android-native/res seperti pola Mandala
+const androidNativeRes = join(process.cwd(), 'android-native', 'res');
+if (existsSync(androidNativeRes)) {
+  try {
+    cpSync(androidNativeRes, resDir, { recursive: true });
+    console.log('✅ android-native/res disalin ke proyek Android');
+  } catch (e) {
+    console.warn('⚠️  Gagal menyalin android-native/res:', e);
+  }
+} else {
+  // fallback minimal
+  put(join(resDir, 'drawable/splash_screen.xml'), `<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/splash_background"/><item><bitmap android:gravity="center" android:src="@drawable/splash_icon" /></item></layer-list>\n`);
+  put(join(resDir, 'values/colors.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="splash_background">#F8FAFC</color>\n</resources>\n`);
+  put(join(resDir, 'values-night/colors.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="splash_background">#0B1120</color>\n</resources>\n`);
+}
 
-// Network security config: izinkan cleartext ke localhost/127.0.0.1 untuk proxy lokal TETUKO
-put(join(resDir, 'xml/network_security_config.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-  <base-config cleartextTrafficPermitted="true">
-    <trust-anchors>
-      <certificates src="system" />
-      <certificates src="user" />
-    </trust-anchors>
-  </base-config>
-  <domain-config cleartextTrafficPermitted="true">
-    <domain includeSubdomains="true">127.0.0.1</domain>
-    <domain includeSubdomains="true">localhost</domain>
-    <domain includeSubdomains="true">10.0.2.2</domain>
-  </domain-config>
-</network-security-config>
-`);
-
-// FileProvider: berbagi berkas laporan (PDF/Excel/CSV) ke aplikasi eksternal
-put(join(resDir, 'xml/tetuko_file_paths.xml'), `<?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-  <cache-path name="tetuko_cache" path="." />
-  <files-path name="tetuko_files" path="." />
-  <external-cache-path name="tetuko_external_cache" path="." />
-</paths>
-`);
+// Pastikan theme memakai splash native sebagai window background
+for (const cand of [join(resDir, 'values/themes.xml'), join(resDir, 'values/styles.xml')]) {
+  if (existsSync(cand)) {
+    let s = readFileSync(cand, 'utf8');
+    if (!s.includes('android:windowBackground')) {
+      s = s.replace(/<\/style>/, '        <item name="android:windowBackground">@drawable/splash_screen</item>\n    </style>');
+      writeFileSync(cand, s);
+      console.log('✅ splash theme dipatch:', cand);
+    } else if (!s.includes('@drawable/splash_screen')) {
+      s = s.replace(/<item name="android:windowBackground">[^<]*<\/item>/, '<item name="android:windowBackground">@drawable/splash_screen</item>');
+      writeFileSync(cand, s);
+      console.log('✅ splash theme diperbarui:', cand);
+    }
+  }
+}
 
 // ── Manifest patch ─────────────────────────────────────────────────────────
 const manifestPath = join(root, 'AndroidManifest.xml');

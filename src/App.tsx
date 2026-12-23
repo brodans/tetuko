@@ -15,7 +15,6 @@ import DeveloperInspector from './components/DeveloperInspector';
 import AppLoginScreen from './components/AppLoginScreen';
 import ProfilServerAkunModal from './components/ProfilServerAkunModal';
 import PageSkeleton from './components/ui/PageSkeleton';
-import SplashScreen from './components/SplashScreen';
 import { isTauriRuntime } from './lib/nativeAutomation';
 import { listenTrayNavigate, type TrayNavigateTarget } from './lib/nativeTray';
 import { SERVER_PROFILES, type ServerProfileId } from './lib/serverProfiles';
@@ -502,18 +501,13 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { 
 
 export default function App() {
   const { isDarkMode, toggleDarkMode } = useDarkMode();
-  const [showSplash, setShowSplash] = useState(true);
   return (
     <AppErrorBoundary>
-      {showSplash ? (
-        <SplashScreen onDone={() => setShowSplash(false)} />
-      ) : (
-        <AppProvider>
-          <ToastProvider>
-            <AppRouter isDarkMode={isDarkMode} toggleDarkMode={toggleDarkMode} />
-          </ToastProvider>
-        </AppProvider>
-      )}
+      <AppProvider>
+        <ToastProvider>
+          <AppRouter isDarkMode={isDarkMode} toggleDarkMode={toggleDarkMode} />
+        </ToastProvider>
+      </AppProvider>
     </AppErrorBoundary>
   );
 }
