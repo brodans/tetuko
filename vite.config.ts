@@ -3,10 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  define: {
-    // Expose Vercel build flag to client code so automation can be disabled on Vercel deployments.
-    'import.meta.env.VITE_VERCEL': JSON.stringify(process.env.VERCEL ? '1' : '0'),
-  },
+  define: {},
   server: {
     proxy: {
       '/api': { target: 'http://127.0.0.1:14200', changeOrigin: true },

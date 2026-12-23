@@ -6,7 +6,7 @@
  * gelap. Helper ini memaksa ikon bar menjadi terang selama overlay aktif
  * (ref-count, aman untuk overlay bertumpuk) lalu mengembalikan tema semula.
  *
- * Di lingkungan non-native (web/Vercel/desktop) helper ini no-op.
+ * Di lingkungan non-native helper ini no-op.
  */
 
 import { currentAppThemeIsDark, isAndroidTetuko, setAndroidSystemBarsDark } from './androidNative';

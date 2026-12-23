@@ -12,7 +12,7 @@
  * | `lib/serverBilling.ts` | `MIDTRANS_IS_PRODUCTION` saja |
  * | `lib/midtrans.ts` (peramban) | `VITE_MIDTRANS_IS_PRODUCTION` saja |
  *
- * Dua dari empat hanya mengenal satu nama. Kalau yang diisi di dasbor Vercel
+ * Dua dari empat hanya mengenal satu nama. Kalau yang diisi di environment
  * cuma `VITE_MIDTRANS_IS_PRODUCTION`  dan itu nama yang **dijelaskan** di
  * `.env.example` bagian peramban, jadi sangat mungkin terjadi  maka
  * `midtrans-charge.ts` mengirim permintaan ke `api.midtrans.com`, sementara

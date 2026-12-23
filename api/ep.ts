@@ -8,7 +8,7 @@ function isHopByHop(name: string) {
 }
 
 function rewriteSetCookie(cookie: string) {
-  const isProd = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+  const isProd = process.env.NODE_ENV === 'production';
   let c = cookie.replace(/;\s*domain=[^;]*/gi, '').replace(/;\s*path=[^;]*/gi, '');
   c = c.replace(/;+\s*$/g, '');
   c += '; Path=/ep';
@@ -48,9 +48,9 @@ export default async function handler(req: any, res: any) {
     const epBase = String(resolveEpBase(headers, q) || '').replace(/\/$/, '');
     const targetOrigin = (() => { try { return new URL(epBase).origin; } catch { return epBase; } })();
 
-    // Tentukan path upstream secara robust (kompatibel dengan rewrite vercel & panggilan langsung)
+    // Tentukan path upstream secara robust (kompatibel dengan rewrite server & panggilan langsung)
     const originalUrl = String(req.url || '/ep/');
-    const rewriteSrc = String(headers['x-vercel-rewrite-source'] || headers['x-matched-path'] || '');
+    const rewriteSrc = String(headers['x-server-rewrite-source'] || headers['x-matched-path'] || '');
     const sourceUrl = rewriteSrc || originalUrl;
 
     let upstreamPath = sourceUrl
@@ -104,7 +104,7 @@ export default async function handler(req: any, res: any) {
     outHeaders['Origin'] = targetOrigin;
     outHeaders['Referer'] = `${targetOrigin}/`;
 
-    // Body: dukung stream mentah dan body yang sudah diparse Vercel/Node
+    // Body: dukung stream mentah dan body yang sudah diparse server/Node
     let body: Buffer | undefined;
     const method = String(req.method || 'GET').toUpperCase();
     if (!['GET', 'HEAD'].includes(method)) {

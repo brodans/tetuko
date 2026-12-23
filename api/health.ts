@@ -4,10 +4,7 @@
  * Dibuat oleh `src/serverless/build.mts` dari `src/serverless/<nama>.ts`.
  * Sumbernya ada di `src/serverless/`; ubah sana, lalu jalankan `npm run build`.
  *
- * Alasan berkas ini harus mandiri ada di `src/serverless/build.mts`: Vercel
- * hanya mengompilasi `api/*.ts` tanpa meng-bundle, dan Node ESM tidak bisa
- * me-resolve impor relatif tanpa ekstensi — hasilnya 500
- * `FUNCTION_INVOCATION_FAILED` untuk SELURUH endpoint.
+ * Handler API lokal/mandiri.
  *
  * Isinya JavaScript hasil bundel, bukan TypeScript tulis-tangan — itu sebabnya
  * `@ts-nocheck` tepat di bawah banner ini.
@@ -30,13 +27,7 @@ function daftarOrigin() {
   return (process.env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean).map(lengkapiSkema);
 }
 function originMilikSendiri() {
-  const asal = [];
-  for (const nama of ["VERCEL_URL", "VERCEL_BRANCH_URL"]) {
-    const nilai = process.env[nama];
-    if (!nilai) continue;
-    asal.push(lengkapiSkema(String(nilai).trim()));
-  }
-  return asal;
+  return [];
 }
 function asalDiizinkan(origin) {
   if (!origin) return true;
@@ -51,7 +42,7 @@ function asalDiizinkan(origin) {
 function allowListKosong() {
   return daftarOrigin().length === 0;
 }
-var PETUNUK_KONFIGURASI = "Isi environment variable ALLOWED_ORIGINS di dashboard Vercel (Settings  Environment Variables), berisi domain aplikasimu, pisah koma kalau lebih dari satu. Contoh: https://app.example.go.id";
+var PETUNUK_KONFIGURASI = "Isi environment variable ALLOWED_ORIGINS di environment server, berisi domain aplikasimu, pisah koma kalau lebih dari satu. Contoh: https://app.example.go.id";
 function terapkanCors(res, origin) {
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");

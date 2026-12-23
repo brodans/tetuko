@@ -254,7 +254,7 @@ async function start() {
   };
   app.use('/ep', epHandler);
 
-  // Midtrans + billing (local dev) - same handlers as Vercel api/*
+  // Midtrans + billing (local dev) - handler API lokal
   const json1mb = express.json({ limit: '1mb' });
   app.all('/api/midtrans-charge', json1mb, async (req, res) => {
     try {

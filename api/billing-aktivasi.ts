@@ -1,5 +1,5 @@
 /**
- * Aktivasi langganan (TETUKO) - Vercel Serverless / local dev.
+ * Aktivasi langganan (TETUKO) - local/dev handler.
  *
  * Endpoint ini HANYA untuk aktivasi terverifikasi Midtrans (qris_midtrans).
  * Metode manual (qris/transfer) tidak diaktifkan lewat endpoint publik ini

@@ -8,7 +8,7 @@
  * Jadi semua panggilan Midtrans melewati proxy server-side:
  *
  * - Express (self-hosted): route di `src/api/server.ts`
- * - Vercel: fungsi di `api/midtrans-charge.js`
+ * - Lokal/dev: handler di `api/midtrans-charge.ts`
  *
  *  Endpoint "cek status transaksi" pernah ada di kedua platform dan sudah
  * dihapus: tidak ada satu pun pemanggil di aplikasi, sementara ia terbuka

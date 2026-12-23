@@ -13,7 +13,6 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_LOCAL_API_PORT?: string;
   readonly VITE_AUTOMATION_ENABLED?: string;
-  readonly VITE_VERCEL?: string;
 }
 
 interface ImportMeta {
