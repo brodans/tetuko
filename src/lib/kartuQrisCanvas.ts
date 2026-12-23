@@ -248,7 +248,7 @@ export function gambarKartuQris(
   ctx.fillStyle = '#0f172a';
   let ukuran = 22;
   ctx.font = font(800, ukuran);
-  let nama = meta.namaMerchant || 'PRABAWA';
+  let nama = meta.namaMerchant || 'TETUKO';
   while (ctx.measureText(nama).width > 340 && ukuran > 14) {
     ukuran -= 1;
     ctx.font = font(800, ukuran);

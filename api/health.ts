@@ -104,8 +104,8 @@ async function handler(req, res) {
      * Allow-list **setelah** dilengkapi skema  persis yang dibandingkan
      * terhadap `Origin` dari browser.
      *
-     * Ini yang membuat kesalahan ketik bisa dilihat. allow-list `prabawa.vercel.app`
-     * dan `Origin: https://prabawa.vercel.app` terlihat berbeda di teks, tapi
+     * Ini yang membuat kesalahan ketik bisa dilihat. allow-list host
+     * dan Origin terlihat berbeda di teks, tapi
      * setelah normalisasi keduanya jelas sama, dan operator tahu apa yang
      * sebenarnya dibandingkan.
      */

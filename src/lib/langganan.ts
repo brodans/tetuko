@@ -521,7 +521,7 @@ export { PREFIX_ORDER_ID } from './durasi';
 /**
  * Id tagihan unik.
  *
- * Format `PRABAWA-<paket>-<14 digit waktu>`.
+ * Format `TETUKO-<paket>-<14 digit waktu>`.
  *
  * Awalan dan pemisahannya harus identik dengan yang dicari
  * `serverBilling.ts.paketDariOrderId()`  keduanya membaca konstanta yang

@@ -3,7 +3,7 @@
  *
  * Mendukung dua bentuk pemanggilan:
  * - Bentuk TETUKO (lengkap): { username, orderId, paketId, paketLabel, nominal, durasi, satuan, metode, usernameLabel }
- * - Bentuk kompat (modal apkprabawa): { orderId, metode, nominal }  -> username/label diambil dari sesi app
+ * - Bentuk kompat (modal): { orderId, metode, nominal } -> username/label diambil dari sesi app
  */
 import { apiUrl } from './apiBase';
 import { catatPembayaran, loadLangganan } from './langgananFirestore';

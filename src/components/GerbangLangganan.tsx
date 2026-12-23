@@ -1057,7 +1057,7 @@ function PanelTagihanMenunggu({
  * ## Tata letak
  *
  * Satu kolom, lebar maksimum `sm`, semua teks `break-words`. Di HP 360 px,
- * nomor tagihan `PRABAWA-BULANAN-1759...` tidak boleh menggeserkan isi kartu.
+ * nomor tagihan `TETUKO-BULANAN-1759...` tidak boleh menggeserkan isi kartu.
  */
 export function LayarTungguVerifikasi({
   info,
