@@ -1,7 +1,7 @@
 import React, { Suspense, useMemo, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Camera, Globe, MapPin, FileCheck, FileText, Home, Zap, LogOut, Code2, AlertTriangle, X, KeyRound, CreditCard,
+  Camera, Globe, MapPin, FileCheck, FileText, Home, Zap, LogOut, Code2, AlertTriangle, X, KeyRound,
 } from 'lucide-react';
 import { usePresensiServerOnline } from './hooks/usePresensiServerOnline';
 import type { LucideIcon } from 'lucide-react';
@@ -51,7 +51,6 @@ const pageImporters = {
   tabLokasiAbsen: () => import('./pages/LokasiAbsen'),
   tabWeb: () => import('./pages/WebPresensi'),
   ...(AUTOMATION_AVAILABLE ? { tabPresetOtomatisasi: () => import('./pages/PresetOtomatisasi') } : {}),
-  tabLangganan: () => import('./pages/Langganan'),
 } as Record<string, () => Promise<PageModule>>;
 
 
@@ -78,7 +77,6 @@ const Laporan = lazyPage('tabLaporan');
 const LokasiAbsen = lazyPage('tabLokasiAbsen');
 const WebPresensi = lazyPage('tabWeb');
 const PresetOtomatisasi = AUTOMATION_AVAILABLE ? lazyPage('tabPresetOtomatisasi') : null;
-const Langganan = lazyPage('tabLangganan');
 
 interface PageDefinition { id: string; icon: LucideIcon; label: string; component: React.ComponentType; }
 const BKD_PAGES: PageDefinition[] = [
@@ -88,7 +86,6 @@ const BKD_PAGES: PageDefinition[] = [
   { id: 'tabLaporan', icon: FileText, label: 'Laporan', component: Laporan },
   { id: 'tabLokasiAbsen', icon: MapPin, label: 'Lokasi Absen', component: LokasiAbsen },
   ...(AUTOMATION_AVAILABLE && PresetOtomatisasi ? [{ id: 'tabPresetOtomatisasi', icon: Zap, label: 'Preset Auto', component: PresetOtomatisasi } as PageDefinition] : []),
-  { id: 'tabLangganan', icon: CreditCard, label: 'Langganan', component: Langganan },
   { id: 'tabWeb', icon: Globe, label: 'WEB', component: WebPresensi },
 ];
 

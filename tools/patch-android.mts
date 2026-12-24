@@ -245,6 +245,10 @@ class TetukoForegroundService : Service() {
     // Eksekusi native Rust tetap berjalan ketika proses Tauri/WebView tersedia.
     when (intent?.action) {
       ACTION_STOP -> {
+        try {
+          val prefs = getSharedPreferences("tetuko_automasi", Context.MODE_PRIVATE)
+          prefs.edit().putBoolean("scheduler_aktif", false).apply()
+        } catch (_: Exception) {}
         releaseWakeLock()
         stopForeground(true)
         stopSelf()
@@ -283,13 +287,22 @@ class TetukoForegroundService : Service() {
     val piFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
     val pendingOpen = PendingIntent.getActivity(this, 0, openIntent, piFlags)
 
+    val stopIntent = Intent(this, TetukoForegroundService::class.java).apply { action = ACTION_STOP }
+    val pendingStop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      PendingIntent.getForegroundService(this, 1, stopIntent, piFlags)
+    } else {
+      PendingIntent.getService(this, 1, stopIntent, piFlags)
+    }
+
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle(title)
       .setContentText(content)
       .setSmallIcon(R.mipmap.ic_launcher)
       .setOngoing(true)
+      .setAutoCancel(false)
       .setOnlyAlertOnce(true)
       .setContentIntent(pendingOpen)
+      .addAction(0, "Hentikan", pendingStop)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .build()

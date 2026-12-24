@@ -10,7 +10,7 @@ import { AUTOMATION_AVAILABLE } from './deployMode';
 // ─── Roles & profile/menu permissions ───────────────────────────────────────
 export type AppRole = 'admin' | 'user';
 
-export type BkdMenuId = 'tabBeranda' | 'tabPresensi' | 'tabPerizinan' | 'tabLaporan' | 'tabLokasiAbsen' | 'tabPresetOtomatisasi' | 'tabLangganan' | 'tabWeb';
+export type BkdMenuId = 'tabBeranda' | 'tabPresensi' | 'tabPerizinan' | 'tabLaporan' | 'tabLokasiAbsen' | 'tabPresetOtomatisasi' | 'tabWeb';
 
 const ALL_BKD_MENU_DEFS: { id: BkdMenuId; label: string }[] = [
   { id: 'tabBeranda', label: 'Beranda' },
@@ -19,7 +19,6 @@ const ALL_BKD_MENU_DEFS: { id: BkdMenuId; label: string }[] = [
   { id: 'tabLaporan', label: 'Laporan' },
   { id: 'tabLokasiAbsen', label: 'Lokasi Absen' },
   { id: 'tabPresetOtomatisasi', label: 'Preset Otomatisasi' },
-  { id: 'tabLangganan', label: 'Langganan' },
   { id: 'tabWeb', label: 'Web Presensi' },
 ];
 
@@ -78,8 +77,8 @@ export const DEFAULT_ADMIN_APP_PERMISSIONS: AppUserPermissions = {
 export const DEFAULT_USER_APP_PERMISSIONS: AppUserPermissions = {
   profiles: { jatim: false, madiun: false },
   menus: {
-    jatim: { ...allTrueBkd(), tabPresetOtomatisasi: false, tabWeb: false, tabLangganan: false },
-    madiun: { ...allTrueBkd(), tabPresetOtomatisasi: false, tabWeb: false, tabLangganan: false },
+    jatim: { ...allTrueBkd(), tabPresetOtomatisasi: false, tabWeb: false },
+    madiun: { ...allTrueBkd(), tabPresetOtomatisasi: false, tabWeb: false },
   },
   allowEditServerCreds: false,
 };

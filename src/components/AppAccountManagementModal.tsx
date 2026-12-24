@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check } from 'lucide-react';
+import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check, CreditCard } from 'lucide-react';
 import { SERVER_PROFILES, type ServerProfileId } from '../lib/serverProfiles';
 import { loadAllServerCreds, saveServerCreds, deleteServerCreds, type SavedServerCreds } from '../lib/loginCredsStore';
 import { ambilImei, login as webLogin, muatCaptcha, setWebPresensiEpBase } from '../lib/webPresensi';
@@ -12,10 +12,11 @@ import {
   BKD_MENU_DEFS, normalizeAppPermissions,
   type AppUserSafe, type AppUserPermissions
 } from '../lib/appUserManager';
+import Langganan from '../pages/Langganan';
 
 interface Props { onClose: () => void; }
 
-type Tab = 'users' | 'admin' | 'server-creds';
+type Tab = 'users' | 'admin' | 'server-creds' | 'billing';
 
 const PROFILE_LABELS: Record<ServerProfileId, string> = { jatim: 'Jatim (Provinsi Jawa Timur)', madiun: 'Madiun (Kabupaten Madiun)' };
 
@@ -551,6 +552,7 @@ export default function AppAccountManagementModal({ onClose }: Props) {
   const [tab, setTab] = useState<Tab>('users');
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'users', label: 'Pengguna & Akses', icon: <Users className="w-4 h-4" /> },
+    { id: 'billing', label: 'Langganan & Pembayaran', icon: <CreditCard className="w-4 h-4" /> },
     { id: 'server-creds', label: 'Kredensial Server', icon: <Server className="w-4 h-4" /> },
     { id: 'admin', label: 'Akun Admin', icon: <Shield className="w-4 h-4" /> },
   ];
@@ -570,6 +572,7 @@ export default function AppAccountManagementModal({ onClose }: Props) {
         </div>
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar">
           {tab === 'users' && <UsersTab />}
+          {tab === 'billing' && <Langganan />}
           {tab === 'server-creds' && <ServerCredsTab />}
           {tab === 'admin' && <AdminTab />}
         </div>

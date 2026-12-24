@@ -14,7 +14,6 @@ export const BKD_PAGE_TO_SLUG: Record<string, string> = {
   tabLaporan: 'laporan',
   tabLokasiAbsen: 'lokasi',
   ...(AUTOMATION_AVAILABLE ? { tabPresetOtomatisasi: 'preset' } : {}),
-  tabLangganan: 'langganan',
   tabWeb: 'web',
 };
 export const BKD_SLUG_TO_PAGE: Record<string, string> = Object.fromEntries(
