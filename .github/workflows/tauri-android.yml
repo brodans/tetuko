@@ -8,7 +8,7 @@ on:
       - 'src-tauri/**'
       - 'src/**'
       - 'public/**'
-      - 'tools/patch-android-native.mts'
+      - 'tools/patch-android.mts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/tauri-android.yml'

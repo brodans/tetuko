@@ -64,14 +64,14 @@ if (existsSync(iconSrc)) {
   }
 }
 
-// Native res (splash, colors, xml) - sumber dari android-native/res seperti pola Mandala
-const androidNativeRes = join(process.cwd(), 'android-native', 'res');
-if (existsSync(androidNativeRes)) {
+// Native res (splash, colors, xml) - sumber dari android/res
+const androidRes = join(process.cwd(), 'android', 'res');
+if (existsSync(androidRes)) {
   try {
-    cpSync(androidNativeRes, resDir, { recursive: true });
-    console.log('✅ android-native/res disalin ke proyek Android');
+    cpSync(androidRes, resDir, { recursive: true });
+    console.log('✅ android/res disalin ke proyek Android');
   } catch (e) {
-    console.warn('⚠️  Gagal menyalin android-native/res:', e);
+    console.warn('⚠️  Gagal menyalin android/res:', e);
   }
 } else {
   // fallback minimal
