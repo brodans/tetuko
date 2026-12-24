@@ -122,7 +122,8 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const entries = await Promise.all(SERVER_PROFILES.map(async (p) => {
+      const profilesToLoad = visibleProfiles.length > 0 ? visibleProfiles : [];
+      const entries = await Promise.all(profilesToLoad.map(async (p) => {
         const [active, all] = await Promise.all([
           loadServerCreds(p.id as ServerProfileId, accountKey),
           loadAllServerCreds(p.id as ServerProfileId, accountKey),
@@ -138,7 +139,7 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
       }
     })();
     return () => { cancelled = true; };
-  }, [accountKey, showManage]);
+  }, [accountKey, showManage, visibleProfiles]);
 
   useEffect(() => {
     if (!selected) return;
