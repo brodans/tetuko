@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, Clock, Loader2, MapPin, Power, PowerOff, RefreshCw, Trash2, Zap, AlertTriangle, CalendarDays, Camera, Plus, Pencil, Users } from 'lucide-react';
 import { SERVER_PROFILES, getServerProfile, type ServerProfileId } from '../lib/serverProfiles';
+import { loadAppAuthSession } from '../lib/appAuthSession';
+import { isProfileAllowed } from '../lib/appUserManager';
 import { loadAllServerCreds } from '../lib/loginCredsStore';
 import { getTodayWIB, getNowWIBTime } from '../lib/dateFormatter';
 import {
@@ -102,6 +104,13 @@ function HariBadges({ hariAktif, labelMap }: { hariAktif: number[]; labelMap: Re
 type UnifiedEditState = { profileId: ServerProfileId; username: string; preset: PresetOtomatisasi | null } | null;
 
 export default function ServerHubPresetManager({ accountKey }: { accountKey: string }) {
+  const appSession = loadAppAuthSession();
+  const visibleProfiles = useMemo(() => {
+    if (!appSession) return [] as typeof SERVER_PROFILES;
+    if (appSession.role === 'admin') return SERVER_PROFILES;
+    return SERVER_PROFILES.filter(p => isProfileAllowed(appSession.permissions, p.id as ServerProfileId, appSession.role));
+  }, [appSession?.role, JSON.stringify(appSession?.permissions || null)]);
+
   const [entries, setEntries] = useState<ProfileEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [globalScheduler, setGlobalScheduler] = useState<boolean>(() => getPenjadwalAktifStorage());
@@ -109,7 +118,7 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
   const [notifMsg, setNotifMsg] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [activeProfile, setActiveProfile] = useState<ServerProfileId>('jatim');
+  const [activeProfile, setActiveProfile] = useState<ServerProfileId>((visibleProfiles[0]?.id as ServerProfileId) || 'jatim');
   const [activeAccountByProfile, setActiveAccountByProfile] = useState<Record<string, string>>({});
 
   const [unifiedEdit, setUnifiedEdit] = useState<UnifiedEditState>(null);
@@ -121,11 +130,17 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
     return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    if (visibleProfiles.length > 0 && !visibleProfiles.some(p => p.id === activeProfile)) {
+      setActiveProfile(visibleProfiles[0].id as ServerProfileId);
+    }
+  }, [visibleProfiles, activeProfile]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
       const today = getTodayWIB();
-      const rows = await Promise.all(SERVER_PROFILES.map(async (p) => {
+      const rows = await Promise.all(visibleProfiles.map(async (p) => {
         const profileId = p.id as ServerProfileId;
         const creds = await loadAllServerCreds(profileId, accountKey).catch(() => [] as any[]);
         const accounts: AccountEntry[] = await Promise.all((creds as any[]).map(async (cred: any) => {
@@ -157,7 +172,7 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
     } finally {
       setLoading(false);
     }
-  }, [accountKey]);
+  }, [accountKey, visibleProfiles]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 
@@ -294,8 +309,8 @@ export default function ServerHubPresetManager({ accountKey }: { accountKey: str
       {/* Tab profil terpisah */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-1.5 sm:p-2">
-          <div className="grid grid-cols-3 gap-1.5">
-            {SERVER_PROFILES.map((p) => {
+          <div className="grid grid-cols-2 gap-1.5">
+            {visibleProfiles.map((p) => {
               const e = entries.find(x => x.profileId === p.id);
               const total = (e?.accounts || []).reduce((sum, a) => sum + a.unified.length, 0);
               const accCount = e?.accounts.length || 0;

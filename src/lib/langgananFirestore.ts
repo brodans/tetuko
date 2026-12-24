@@ -152,6 +152,64 @@ export async function batalkanTagihan(orderId: string): Promise<void> {
   await setStatusTagihan(orderId, 'batal');
 }
 
+
+export async function perpanjangManual(input: {
+  username: string;
+  usernameLabel?: string;
+  durasi?: number;
+  satuan?: 'hari' | 'bulan' | 'tahun';
+  catatan?: string;
+}): Promise<DokumenLangganan> {
+  const username = String(input.username || '').trim().toLowerCase();
+  if (!username) throw new Error('Username tidak valid.');
+  const durasi = Math.max(1, Math.min(366, Math.floor(Number(input.durasi || 30))));
+  const satuan = (['hari','bulan','tahun'].includes(String(input.satuan)) ? input.satuan : 'hari') as 'hari'|'bulan'|'tahun';
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const ref = doc(db, COLL_LANGGANAN, username);
+  const snap = await getDoc(ref);
+  const existing = snap.exists() ? (snap.data() as any) : null;
+  const base = existing?.masaAkhir && new Date(existing.masaAkhir).getTime() > now.getTime() ? new Date(existing.masaAkhir) : now;
+  const masaAkhir = tambahDurasi(base, durasi, satuan).toISOString();
+  const docData = clean({
+    username,
+    usernameLabel: input.usernameLabel || existing?.usernameLabel || username,
+    aktif: true,
+    masaMulai: existing?.masaMulai || nowIso,
+    masaAkhir,
+    paketId: existing?.paketId || 'manual',
+    paketLabel: existing?.paketLabel || 'Manual',
+    diperbaruiAt: nowIso,
+    catatanAdmin: input.catatan || existing?.catatanAdmin,
+  });
+  await setDoc(ref, docData, { merge: true });
+  return { ...(existing || {}), ...docData } as DokumenLangganan;
+}
+
+export async function setMasaAkhir(username: string, iso: string): Promise<void> {
+  const u = String(username || '').trim().toLowerCase();
+  if (!u) throw new Error('Username tidak valid.');
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) throw new Error('Tanggal tidak valid.');
+  await setDoc(doc(db, COLL_LANGGANAN, u), clean({
+    username: u,
+    aktif: true,
+    masaAkhir: d.toISOString(),
+    diperbaruiAt: new Date().toISOString(),
+  }), { merge: true });
+}
+
+export async function setGratis(username: string, gratis: boolean, alasan = ''): Promise<void> {
+  const u = String(username || '').trim().toLowerCase();
+  if (!u) throw new Error('Username tidak valid.');
+  await setDoc(doc(db, COLL_LANGGANAN, u), clean({
+    username: u,
+    gratis: !!gratis,
+    aktif: !!gratis ? true : undefined,
+    alasanGratis: gratis ? (alasan || 'Ditandai gratis oleh admin') : '',
+    diperbaruiAt: new Date().toISOString(),
+  }), { merge: true });
+}
 export async function buatTagihan(input: {
   orderId: string;
   username: string;
