@@ -437,6 +437,16 @@ function AppRouter({ isDarkMode, toggleDarkMode }: { isDarkMode: boolean; toggle
   if (pegawai && appSession && appSession.role !== 'admin' && !isProfileAllowed(appSession.permissions, serverProfile.id, appSession.role)) {
     try { logout(); } catch {}
     navigateTo('/login', true);
+    return (
+      <>
+        {AUTOMATION_AVAILABLE && isTauriRuntime() ? <GlobalPresetScheduler /> : null}
+        <ServerHub
+          isDarkMode={isDarkMode}
+          toggleDarkMode={toggleDarkMode}
+          onAppLogout={handleAppLogout}
+        />
+      </>
+    );
   }
 
   const appContent = !pegawai ? (

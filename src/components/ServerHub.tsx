@@ -52,6 +52,12 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
     return SERVER_PROFILES.filter(p => isProfileAllowed(appSession.permissions, p.id as ServerProfileId, appSession.role));
   }, [appSession]);
 
+  useEffect(() => {
+    if (selected && !visibleProfiles.some(p => p.id === selected)) {
+      setSelected(null);
+    }
+  }, [selected, visibleProfiles]);
+
   // Web captcha / IMEI recovery (BKD: Jatim/Madiun)
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [captchaUrl, setCaptchaUrl] = useState<string | null>(null);
