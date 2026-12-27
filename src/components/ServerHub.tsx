@@ -8,6 +8,7 @@ import { useAppContext } from '../context/AppContext';
 import { SERVER_PROFILES, type ServerProfileId } from '../lib/serverProfiles';
 import { loginServerPusat, tandaiAktifServer, imeiStabil, simpanImei } from '../lib/serverAutoLogin';
 import { APP_LOGO } from '../lib/appIdentity';
+import { checkLatestRelease, formatBytes, type UpdateInfo } from '../lib/updateChecker';
 import { ambilImei, login as webLogin, logout as webLogout, muatCaptcha, setWebPresensiEpBase } from '../lib/webPresensi';
 import { loadServerCreds, loadAllServerCreds, saveServerCreds, deleteServerCreds, setActiveServerCred, type SavedServerCreds } from '../lib/loginCredsStore';
 import { loadAppAuthSession } from '../lib/appAuthSession';
@@ -41,6 +42,8 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   const [hubTab, setHubTab] = useState<'server' | 'preset'>('server');
   const [autostartOn, setAutostartOn] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
   const isDesktopTauri = isTauriRuntime() && !/android/i.test(navigator.userAgent);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja refresh sesi saat modal manajemen ditutup
   const appSession = useMemo(() => loadAppAuthSession(), [showManage]);
@@ -58,6 +61,23 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
       setSelected(null);
     }
   }, [selected, visibleProfiles]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const key = 'tetuko_update_dismissed_version';
+    (async () => {
+      try {
+        const info = await checkLatestRelease();
+        if (cancelled) return;
+        setUpdateInfo(info);
+        const dismissed = localStorage.getItem(key) || '';
+        setUpdateDismissed(!!info.latestVersion && dismissed === info.latestVersion);
+      } catch {
+        // silent
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // Web captcha / IMEI recovery (BKD: Jatim/Madiun)
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -351,6 +371,22 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   const selectedSaved = selected ? (savedMap[selected] ?? null) : null;
   const selectedSavedAccounts = selected ? (savedAccountsMap[selected] ?? []) : [];
 
+  const openUpdateLink = async (url: string) => {
+    try {
+      const { openUrl } = await import('@tauri-apps/plugin-opener');
+      await openUrl(url);
+      return;
+    } catch {}
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+  const dismissUpdate = () => {
+    if (updateInfo?.latestVersion) {
+      try { localStorage.setItem('tetuko_update_dismissed_version', updateInfo.latestVersion); } catch {}
+    }
+    setUpdateDismissed(true);
+  };
+  const showUpdateBanner = !!(updateInfo?.hasUpdate && !updateDismissed);
+
   return (
     <div className="fixed inset-0 overflow-auto bg-slate-200 dark:bg-[#0a0f1c] p-4 sm:p-8" style={isTauriRuntime() ? { paddingTop: 'max(1rem, calc(var(--poni-atas, env(safe-area-inset-top, 0px)) + 1rem))', paddingBottom: 'max(1rem, calc(var(--poni-bawah, env(safe-area-inset-bottom, 0px)) + 1rem))' } : undefined}>
       <div className="fixed inset-0 z-0 pointer-events-none">
@@ -397,8 +433,9 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
                         </button>
                       )}
                       {isAppAdmin && (
-                        <button type="button" onClick={() => setShowManage(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700" title="Manajemen Akun & Konfigurasi">
+                        <button type="button" onClick={() => setShowManage(true)} className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700" title="Manajemen Akun & Konfigurasi">
                           <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span className="hidden sm:inline">Manajemen</span>
+                          {showUpdateBanner && <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />}
                         </button>
                       )}
                       {onAppLogout && (
@@ -422,6 +459,28 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
           </div>
 
           <div className="pt-5">
+            {showUpdateBanner && updateInfo && (
+              <div className="mb-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/80 dark:bg-emerald-950/20 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">Update tersedia</span>
+                      <span className="text-sm font-bold text-slate-800 dark:text-slate-100">TETUKO v{updateInfo.latestVersion}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">Versi baru siap diunduh. {updateInfo.apk ? `APK ${formatBytes(updateInfo.apk.size)}` : ''}{updateInfo.apk && updateInfo.appImage ? ' · ' : ''}{updateInfo.appImage ? `AppImage ${formatBytes(updateInfo.appImage.size)}` : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button type="button" onClick={() => { const u = updateInfo.apk?.url || updateInfo.appImage?.url || updateInfo.htmlUrl; void openUpdateLink(u); }} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                      Download
+                    </button>
+                    <button type="button" onClick={() => { setShowManage(true); }} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">
+                      Detail
+                    </button>
+                    <button type="button" onClick={dismissUpdate} className="px-2.5 py-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-semibold">Nanti</button>
+                  </div>
+                </div>
+              </div>
+            )}
             {AUTOMATION_AVAILABLE && (
               <div className="mb-4 flex items-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-800/50 p-1">
                 <button
