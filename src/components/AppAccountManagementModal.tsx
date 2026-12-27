@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check, CreditCard } from 'lucide-react';
+import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check, CreditCard, Download, ArrowDownToLine } from 'lucide-react';
 import { SERVER_PROFILES, type ServerProfileId } from '../lib/serverProfiles';
 import { loadAllServerCreds, saveServerCreds, deleteServerCreds, type SavedServerCreds } from '../lib/loginCredsStore';
 import { ambilImei, login as webLogin, muatCaptcha, setWebPresensiEpBase } from '../lib/webPresensi';
@@ -13,10 +13,11 @@ import {
   type AppUserSafe, type AppUserPermissions
 } from '../lib/appUserManager';
 import Langganan from '../pages/Langganan';
+import { checkLatestRelease, formatBytes, getCurrentVersion, type UpdateInfo } from '../lib/updateChecker';
 
 interface Props { onClose: () => void; }
 
-type Tab = 'users' | 'admin' | 'server-creds' | 'billing';
+type Tab = 'users' | 'admin' | 'server-creds' | 'billing' | 'update';
 
 const PROFILE_LABELS: Record<ServerProfileId, string> = { jatim: 'Jatim (Provinsi Jawa Timur)', madiun: 'Madiun (Kabupaten Madiun)' };
 
@@ -585,14 +586,131 @@ function ServerCredsTab() {
   );
 }
 
+function UpdateTab() {
+  const [loading, setLoading] = useState(false);
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [err, setErr] = useState('');
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+
+  const cek = async () => {
+    setLoading(true); setErr('');
+    try {
+      const res = await checkLatestRelease();
+      setInfo(res);
+      setCheckedAt(Date.now());
+    } catch (e: any) {
+      setErr(e?.message || 'Gagal memeriksa pembaruan.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void cek(); }, []);
+
+  const openLink = async (url: string) => {
+    try {
+      const { openUrl } = await import('@tauri-apps/plugin-opener');
+      await openUrl(url);
+      return;
+    } catch {
+      // fallback web
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const current = getCurrentVersion();
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-800/40 flex items-center justify-center shrink-0">
+              <Download className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-slate-800 dark:text-slate-100">Pembaruan Aplikasi</div>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Cek rilis terbaru TETUKO dari GitHub dan unduh APK/AppImage langsung.</p>
+              <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200">Versi saat ini: v{current}</div>
+            </div>
+          </div>
+          <button type="button" onClick={() => void cek()} disabled={loading} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Cek Update
+          </button>
+        </div>
+
+        {err && <div className="mt-4"><Banner type="error" text={err} /></div>}
+
+        {info && !err && (
+          <div className={`mt-4 rounded-2xl border p-4 ${info.hasUpdate ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/60 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${info.hasUpdate ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/40'}`}>
+                    {info.hasUpdate ? 'Update tersedia' : 'Sudah terbaru'}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{info.name}</span>
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Versi terbaru: <span className="font-semibold text-slate-700 dark:text-slate-200">{info.latestVersion ? `v${info.latestVersion}` : '-'}</span>
+                  {checkedAt ? <span> · Dicek {new Date(checkedAt).toLocaleTimeString('id-ID')}</span> : null}
+                </div>
+              </div>
+            </div>
+
+            {(info.apk || info.appImage) ? (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {info.apk && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">Android APK</div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 break-all">{info.apk.name}</div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{formatBytes(info.apk.size)}</div>
+                    <button type="button" onClick={() => void openLink(info.apk!.url)} className="mt-3 inline-flex w-full items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                      <ArrowDownToLine className="w-4 h-4" /> Download APK
+                    </button>
+                  </div>
+                )}
+                {info.appImage && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">Linux AppImage</div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 break-all">{info.appImage.name}</div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{formatBytes(info.appImage.size)}</div>
+                    <button type="button" onClick={() => void openLink(info.appImage!.url)} className="mt-3 inline-flex w-full items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold">
+                      <ArrowDownToLine className="w-4 h-4" /> Download AppImage
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3 text-[11px] text-slate-500 dark:text-slate-400">
+                Belum ada aset APK/AppImage pada rilis terbaru. Cek halaman rilis untuk detail.
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void openLink(info.htmlUrl)} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Buka Halaman Rilis</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AppAccountManagementModal({ onClose }: Props) {
   const [tab, setTab] = useState<Tab>('users');
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'users', label: 'Pengguna & Akses', icon: <Users className="w-4 h-4" /> },
     { id: 'billing', label: 'Langganan & Pembayaran', icon: <CreditCard className="w-4 h-4" /> },
     { id: 'server-creds', label: 'Kredensial Server', icon: <Server className="w-4 h-4" /> },
     { id: 'admin', label: 'Akun Admin', icon: <Shield className="w-4 h-4" /> },
+    { id: 'update', label: 'Pembaruan', icon: <Download className="w-4 h-4" /> },
   ];
+  const tabIndex = Math.max(0, tabs.findIndex(t => t.id === tab));
+  const goTab = (dir: -1 | 1) => {
+    const next = tabs[tabIndex + dir];
+    if (next) setTab(next.id);
+  };
   return createPortal(
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="modal-layer fixed inset-0 z-[2147483000] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4">
       <motion.div initial={{ opacity: 0, scale: 0.98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="modal-panel-enter w-full max-w-4xl h-[min(46rem,calc(100dvh-1.5rem))] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden flex flex-col">
@@ -607,11 +725,28 @@ export default function AppAccountManagementModal({ onClose }: Props) {
             <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${tab === t.id ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/10' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>{t.icon}{t.label}</button>
           ))}
         </div>
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar">
+        <div
+          className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar"
+          onTouchStart={(e) => { const t0 = e.touches[0]; if (t0) touchRef.current = { x: t0.clientX, y: t0.clientY }; }}
+          onTouchEnd={(e) => {
+            const start = touchRef.current; touchRef.current = null;
+            const t0 = e.changedTouches[0];
+            if (!start || !t0) return;
+            const dx = t0.clientX - start.x;
+            const dy = t0.clientY - start.y;
+            if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+            if (dx < 0) goTab(1); else goTab(-1);
+          }}
+        >
+          <div className="mb-3 flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500 sm:hidden">
+            <span>Geser kiri/kanan untuk pindah tab</span>
+            <span>{tabIndex + 1}/{tabs.length}</span>
+          </div>
           {tab === 'users' && <UsersTab />}
           {tab === 'billing' && <Langganan />}
           {tab === 'server-creds' && <ServerCredsTab />}
           {tab === 'admin' && <AdminTab />}
+          {tab === 'update' && <UpdateTab />}
         </div>
         <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 p-3 sm:p-4 bg-slate-50/60 dark:bg-slate-900/30">
           <button type="button" onClick={onClose} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800">Tutup</button>

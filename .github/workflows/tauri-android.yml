@@ -172,3 +172,16 @@ jobs:
           name: TETUKO-${{ steps.app.outputs.version }}-android-apk
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release (APK)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.app.outputs.version }}
+          name: TETUKO v${{ steps.app.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          fail_on_unmatched_files: false
+          files: |
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
