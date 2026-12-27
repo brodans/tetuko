@@ -469,11 +469,11 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
                     </div>
                     <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">Versi baru siap diunduh. {updateInfo.apk ? `APK ${formatBytes(updateInfo.apk.size)}` : ''}{updateInfo.apk && updateInfo.appImage ? ' · ' : ''}{updateInfo.appImage ? `AppImage ${formatBytes(updateInfo.appImage.size)}` : ''}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button type="button" onClick={() => { const u = updateInfo.apk?.url || updateInfo.appImage?.url || updateInfo.htmlUrl; void openUpdateLink(u); }} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                    <button type="button" onClick={() => { const u = updateInfo.apk?.url || updateInfo.appImage?.url || updateInfo.htmlUrl; void openUpdateLink(u); }} className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex-1 sm:flex-none">
                       Download
                     </button>
-                    <button type="button" onClick={() => { setShowManage(true); }} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <button type="button" onClick={() => { setShowManage(true); }} className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex-1 sm:flex-none">
                       Detail
                     </button>
                     <button type="button" onClick={dismissUpdate} className="px-2.5 py-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-semibold">Nanti</button>
