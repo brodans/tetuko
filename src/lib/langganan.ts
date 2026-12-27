@@ -231,8 +231,7 @@ export function tautanWa(masuk: string, pesan: string): string | null {
  * Kode di sini juga dipakai sebagai penanda saat mencatat pembayaran, jadi
  * Menambah bank berarti perubahan kode, bukan perubahan konfigurasi.
  */
-const KODE_BANK = ['bri', 'bca', 'bni', 'mandiri', 'seabank'] as const;
-export type KodeBank = (typeof KODE_BANK)[number];
+export type KodeBank = 'bri' | 'bca' | 'bni' | 'mandiri' | 'seabank';
 
 export interface InfoBank {
   kode: KodeBank;
@@ -264,7 +263,7 @@ export function validasiKodeBank(kode: string): string | null {
 /** Satu rekening bank untuk transfer manual. */
 export interface RekeningBank {
   id: string;
-  /** Harus salah satu dari `KODE_BANK`. */
+  /** Harus salah satu kode bank yang didukung. */
   kodeBank: KodeBank;
   nomorRekening: string;
   atasNama: string;

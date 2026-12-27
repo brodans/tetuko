@@ -136,7 +136,7 @@ function invalidasiCacheAdmin(): void {
   cacheLanggananAdmin = null;
 }
 
-export type LanggananSection = 'pembayaran' | 'metode' | 'monitoring';
+type LanggananSection = 'pembayaran' | 'metode' | 'monitoring';
 
 export default function Langganan({ section }: { section?: LanggananSection }) {
   const appSession = loadAppAuthSession();
@@ -1433,6 +1433,7 @@ function MonitoringLangganan({ toast }: { toast: ReturnType<typeof useToast> }) 
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- muat dipanggil sekali saat mount
   useEffect(() => { void muat(); }, []);
 
   const onPerpanjang = async (durasi: number, satuan: SatuanDurasi) => {
@@ -1444,8 +1445,6 @@ function MonitoringLangganan({ toast }: { toast: ReturnType<typeof useToast> }) 
       await muat();
     } catch (e: any) {
       toast.error(e?.message || 'Gagal memperpanjang.');
-    } finally {
-
     }
   };
 
@@ -1458,8 +1457,6 @@ function MonitoringLangganan({ toast }: { toast: ReturnType<typeof useToast> }) 
       await muat();
     } catch (e: any) {
       toast.error(e?.message || 'Gagal menyimpan masa aktif.');
-    } finally {
-
     }
   };
 
@@ -1471,8 +1468,6 @@ function MonitoringLangganan({ toast }: { toast: ReturnType<typeof useToast> }) 
       await muat();
     } catch (e: any) {
       toast.error(e?.message || 'Gagal mengubah status gratis.');
-    } finally {
-
     }
   };
 
@@ -1579,7 +1574,7 @@ function MonitoringLangganan({ toast }: { toast: ReturnType<typeof useToast> }) 
 //  Dialog: perpanjang manual
 // ═══════════════════════════════════════════════════════════════════════
 
-export function PerpanjangModal({
+function PerpanjangModal({
   ringkasan,
   onClose,
   onPilih,
@@ -1633,7 +1628,7 @@ export function PerpanjangModal({
 //  Dialog: setel masa aktif
 // ═══════════════════════════════════════════════════════════════════════
 
-export function SetMasaModal({
+function SetMasaModal({
   ringkasan,
   onClose,
   onSimpan,
@@ -1733,7 +1728,7 @@ export function SetMasaModal({
 //  Dialog: riwayat pembayaran satu akun
 // ═══════════════════════════════════════════════════════════════════════
 
-export function RiwayatModal({
+function RiwayatModal({
   ringkasan,
   onClose,
 }: {

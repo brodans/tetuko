@@ -109,6 +109,7 @@ export default function LokasiAbsen() {
     return () => {
       aktif = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [username]);
 
   // ── Titik untuk peta ─────────────────────────────────────────────

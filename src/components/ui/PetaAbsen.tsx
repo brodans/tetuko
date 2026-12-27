@@ -114,12 +114,13 @@ export default function PetaAbsen({
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(containerRef.current);
 
+    const markers = markerByIdRef.current;
     return () => {
       observer.disconnect();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
-      markerByIdRef.current.clear();
+      markers.clear();
     };
   }, []);
 

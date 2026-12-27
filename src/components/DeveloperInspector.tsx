@@ -120,6 +120,7 @@ export default function DeveloperInspector({
       window.removeEventListener('touchmove', handleMove as EventListener);
       window.removeEventListener('touchend', handleStop);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [enabled]);
 
   // Auto-sync panel width on desktop resize

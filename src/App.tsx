@@ -154,21 +154,20 @@ function BkdShell({ isDarkMode, toggleDarkMode, devInspectorOpen, onToggleInspec
   const appSession = loadAppAuthSession();
   const [profilServerOpen, setProfilServerOpen] = useState(false);
   const allowedBkdPages = useMemo(() => BKD_PAGES.filter(p => isMenuAllowed(appSession?.permissions as any, serverProfile.id, p.id, (appSession?.role as any) || 'user')), [appSession, serverProfile.id]);
-
-  if (!pegawai) return null;
-
   const lastAppliedRouteSlug = React.useRef<string | null | undefined>(undefined);
 
   // Sinkronkan hanya saat slug URL berubah dari luar (refresh/deep-link/popstate), bukan saat klik menu internal.
   React.useEffect(() => {
+    if (!pegawai) return;
     if (routePageSlug === lastAppliedRouteSlug.current) return;
     lastAppliedRouteSlug.current = routePageSlug;
     if (!routePageSlug) return;
     const pid = slugToPageId(serverProfile.id, serverProfile.mode, routePageSlug);
     if (pid && pid !== activePage) setActivePage(pid);
-  }, [routePageSlug, serverProfile.id, serverProfile.mode, activePage, setActivePage]);
+  }, [pegawai, routePageSlug, serverProfile.id, serverProfile.mode, activePage, setActivePage]);
 
   React.useEffect(() => {
+    if (!pegawai) return;
     // Hindari menimpa URL deep-link saat sinkronisasi awal dari route slug
     if (routePageSlug) {
       const expectedPid = slugToPageId(serverProfile.id, serverProfile.mode, routePageSlug);
@@ -176,21 +175,24 @@ function BkdShell({ isDarkMode, toggleDarkMode, devInspectorOpen, onToggleInspec
     }
     const path = pageToPath(serverProfile.id, serverProfile.mode, activePage);
     if (window.location.pathname !== path) navigateTo(path, true);
-  }, [activePage, serverProfile.id, serverProfile.mode, routePageSlug]);
+  }, [pegawai, activePage, serverProfile.id, serverProfile.mode, routePageSlug]);
 
   useEffect(() => {
+    if (!pegawai) return;
     const allowed = allowedBkdPages.some(p => p.id === activePage);
     if (!allowed) {
       const fallback = allowedBkdPages[0]?.id || 'tabBeranda';
       if (fallback !== activePage) setActivePage(fallback);
     }
-  }, [activePage, allowedBkdPages, setActivePage]);
+  }, [pegawai, activePage, allowedBkdPages, setActivePage]);
+
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+
+  if (!pegawai) return null;
 
   const effectivePageId = allowedBkdPages.some(p => p.id === activePage) ? activePage : (allowedBkdPages[0]?.id || 'tabBeranda');
   const page = allowedBkdPages.find((p) => p.id === effectivePageId) ?? BKD_PAGES[0];
   const Page = page.component;
-
-  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const doLogout = async () => {
     try { if ((pegawai as any).apiKey) await rpcLogout({ apiKey: (pegawai as any).apiKey, imei: (pegawai as any).imei }); } catch {}
     try { tandaiKeluarServer(loginForm.username || (pegawai as any).nip || '', serverProfile.id); } catch {}

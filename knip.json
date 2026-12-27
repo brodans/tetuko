@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "api/*.ts",
+    "tools/*.mts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "tools/**/*.mts", "*.ts"],
+  "ignoreDependencies": [
+    "tailwindcss"
+  ],
+  "exclude": ["types", "exports", "enumMembers", "classMembers"]
+}

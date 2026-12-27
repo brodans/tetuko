@@ -454,9 +454,7 @@ export default function Perizinan() {
               </ActionButton>
             </div>
 
-            {false && (
-              <Alert tone="amber">Akun Anda tidak memiliki hak untuk mengajukan izin.</Alert>
-            )}
+
           </form>
         </Card>
         </div>
@@ -500,6 +498,7 @@ function RiwayatIzinPanel({ aktif }: { aktif: boolean }) {
     } finally {
       if (!usang()) setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [context, ready]);
 
   useEffect(() => {

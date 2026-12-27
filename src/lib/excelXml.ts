@@ -60,6 +60,7 @@ const MAKS_NAMA_LEMBAR = 31;
  * Karakter begitu bisa datang dari data server, bukan dari kode ini, jadi
  * dibuang di satu tempat.
  */
+// eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol XML 1.0 yang tidak valid
 const KARAKTER_TIDAK_SAH = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 
 /** Escape teks untuk isi XML. */

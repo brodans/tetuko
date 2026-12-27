@@ -204,8 +204,8 @@ export async function setGratis(username: string, gratis: boolean, alasan = ''):
   if (!u) throw new Error('Username tidak valid.');
   await setDoc(doc(db, COLL_LANGGANAN, u), clean({
     username: u,
-    gratis: !!gratis,
-    aktif: !!gratis ? true : undefined,
+    gratis,
+    aktif: gratis ? true : undefined,
     alasanGratis: gratis ? (alasan || 'Ditandai gratis oleh admin') : '',
     diperbaruiAt: new Date().toISOString(),
   }), { merge: true });

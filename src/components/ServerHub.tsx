@@ -42,6 +42,7 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   const [autostartOn, setAutostartOn] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const isDesktopTauri = isTauriRuntime() && !/android/i.test(navigator.userAgent);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja refresh sesi saat modal manajemen ditutup
   const appSession = useMemo(() => loadAppAuthSession(), [showManage]);
   const isAppAdmin = appSession?.role === 'admin';
   const accountKey = (appSession?.user?.username || (isAppAdmin ? 'admin' : 'user')).toLowerCase();
@@ -255,6 +256,7 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
     } finally {
       if (connectingUi) setConnecting(false); else setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshSavedForProfile dipanggil manual; menambahkannya mengubah identitas callback
   }, [accountKey, canEditServerCreds, loginAs, openRecovery, savedMap, setServerProfileId]);
 
   // Tidak auto-login saat memilih server; pengguna menekan tombol Masuk secara manual.

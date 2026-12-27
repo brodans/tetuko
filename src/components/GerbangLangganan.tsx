@@ -617,6 +617,7 @@ export function LayarLanggananHabis({
     setPaketTerpilih(menunggu.length > 0 ? null : paketId);
     setLanjutkan(menunggu.length > 0 ? menunggu[0].orderId : null);
     setBayar(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [menunggu]);
 
   /*
@@ -638,6 +639,7 @@ export function LayarLanggananHabis({
       setLanjutkan(null);
       setPaketTerpilih(null);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [menunggu]);
 
   const muatUlangTagihan = useCallback(async () => {

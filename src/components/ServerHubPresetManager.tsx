@@ -105,11 +105,13 @@ type UnifiedEditState = { profileId: ServerProfileId; username: string; preset: 
 
 export default function ServerHubPresetManager({ accountKey }: { accountKey: string }) {
   const appSession = loadAppAuthSession();
+  const permKey = JSON.stringify(appSession?.permissions || null);
   const visibleProfiles = useMemo(() => {
     if (!appSession) return [] as typeof SERVER_PROFILES;
     if (appSession.role === 'admin') return SERVER_PROFILES;
     return SERVER_PROFILES.filter(p => isProfileAllowed(appSession.permissions, p.id as ServerProfileId, appSession.role));
-  }, [appSession?.role, JSON.stringify(appSession?.permissions || null)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- appSession diwakili role+permKey agar stabil
+  }, [appSession?.role, permKey]);
 
   const [entries, setEntries] = useState<ProfileEntry[]>([]);
   const [loading, setLoading] = useState(true);

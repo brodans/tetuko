@@ -141,6 +141,7 @@ const PETA_KARAKTER: Record<string, string> = {
 };
 
 /** Kontrol, lebar nol, dan pemisah baris \u2014 semuanya jadi satu spasi. */
+// eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol/tak terlihat untuk PDF
 const KARAKTER_TAK_TERLIHAT = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g;
 
 /** Di luar WinAnsi. */

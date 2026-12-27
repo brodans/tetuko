@@ -125,7 +125,7 @@ export const IMPORTFILE_FIELDS = {
  * yang kebetulan sama. `PRESENSI_VERSION` diturunkan darinya supaya tidak
  * ada dua konstanta dengan nilai 89 yang bisa berbeda diam-diam.
  */
-export const APK_VERSION_CODE = 89;
+const APK_VERSION_CODE = 89;
 
 /**
  * Versi klien yang dikirim di envelope.
@@ -1026,6 +1026,7 @@ export function cuplikanAman(teks: string): string {
      * Karakter tak terlihat lainnya bikin pesan galat terlihat kosong padahal
      * isinya ada.
      */
+    // eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kendali berbahaya dari pesan hulu
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')

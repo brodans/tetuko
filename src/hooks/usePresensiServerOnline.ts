@@ -19,7 +19,7 @@ export function usePresensiServerOnline(pollMs = 30000): Status {
 
   useEffect(() => {
     let disposed = false;
-    let timer: number | undefined;
+    // timer dideklarasikan sebagai const saat dibuat
 
     const setSafe = (next: Status) => {
       if (!disposed) setStatus(next);
@@ -82,11 +82,11 @@ export function usePresensiServerOnline(pollMs = 30000): Status {
     window.addEventListener('offline', onOffline);
 
     void probe();
-    timer = window.setInterval(() => { void probe(); }, pollMs);
+    const timer = window.setInterval(() => { void probe(); }, pollMs);
 
     return () => {
       disposed = true;
-      if (timer) window.clearInterval(timer);
+      window.clearInterval(timer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };

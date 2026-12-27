@@ -115,23 +115,19 @@ export async function saveBlobSmart(options: {
         return { saved: true };
       }
     }
-    try {
-      const path = await saveBlobWithDialog(blob, filename, mimeHint || blob.type);
-      if (!path) {
-        onCancel?.();
-        return { saved: false, cancelled: true };
-      }
-      showToast?.(successMessage || `Berkas berhasil disimpan.`, {
-        durationMs: 9000,
-        action: {
-          label: 'Buka lokasi',
-          onClick: async () => { await revealInFileManager(path); },
-        },
-      });
-      return { saved: true, path };
-    } catch (e: any) {
-      throw e;
+    const path = await saveBlobWithDialog(blob, filename, mimeHint || blob.type);
+    if (!path) {
+      onCancel?.();
+      return { saved: false, cancelled: true };
     }
+    showToast?.(successMessage || `Berkas berhasil disimpan.`, {
+      durationMs: 9000,
+      action: {
+        label: 'Buka lokasi',
+        onClick: async () => { await revealInFileManager(path); },
+      },
+    });
+    return { saved: true, path };
   }
 
   // Web fallback: trigger browser download (no reliable way to reveal location)

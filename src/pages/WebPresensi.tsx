@@ -232,6 +232,7 @@ function Peta({ lat, lng, judul }: { lat: number; lng: number; judul?: string })
     ro.observe(el);
     const t = setTimeout(() => map.invalidateSize(), 50);
     return () => { clearTimeout(t); cancelAnimationFrame(rafId); ro.disconnect(); map.remove(); mapRef.current = null; markerRef.current = null; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, []);
   useEffect(() => {
     const map = mapRef.current; const marker = markerRef.current; if (!map || !marker) return;

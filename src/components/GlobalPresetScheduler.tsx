@@ -111,7 +111,7 @@ function GlobalPresetSchedulerInner() {
   // Listener event automasi native (Tauri/Rust) -> fallback notifikasi & sinkronisasi log UI
   useEffect(() => {
     if (!tauri) return;
-    let unsubs: Array<() => void> = [];
+    const unsubs: Array<() => void> = [];
     let cancelled = false;
 
     (async () => {

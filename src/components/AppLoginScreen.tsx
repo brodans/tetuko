@@ -44,6 +44,7 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
 }
 
 function sanitizeUsername(val: string): string { return sanitizeStr(val, MAX_USERNAME_LEN).toLowerCase().replace(/\s/g, ''); }
+// eslint-disable-next-line no-control-regex -- sengaja menghapus karakter kontrol dari input password
 function sanitizePassword(val: string): string { return val.replace(/[\x00-\x1F\x7F]/g, '').substring(0, MAX_PASSWORD_LEN); }
 
 export default function AppLoginScreen({ onLogin, isDarkMode, toggleDarkMode }: Props) {

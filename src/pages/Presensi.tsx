@@ -146,6 +146,7 @@ function BkdPresensi() {
     return () => {
       aktif = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [username]);
 
   // ── Konfirmasi absensi ──────────────────────────────────────────
@@ -651,17 +652,13 @@ function BkdPresensi() {
               <Alert tone="rose">
                 Pilih titik absen di peta sebelum melakukan absensi.
               </Alert>
-            ) : false ? (
-              <Alert tone="amber">Akun Anda tidak memiliki hak untuk melakukan absensi.</Alert>
             ) : null}
 
             <div className="space-y-2.5">
               <ActionButton
                 block
                 size="md"
-                // Tiga syarat nyata: hak akses, work code, dan koordinat.
-                // Jam TIDAK lagi menjadi syarat.
-                disabled={false || !workCodeId || !koordinat}
+                disabled={!workCodeId || !koordinat}
                 onClick={handleAbsen}
                 icon={<Fingerprint className="w-5 h-5" />}
               >
