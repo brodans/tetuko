@@ -166,9 +166,15 @@ function UsersTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><Users className="w-4 h-4 text-blue-500" /> Akun Pengguna (User)</div>
-        {mode === 'idle' && <button type="button" onClick={() => { setMode('create'); setErr(''); setMsg(''); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><Plus className="w-3.5 h-3.5" /> Tambah User</button>}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2"><Users className="w-4 h-4 text-blue-500" /> Akun Pengguna (User)</div>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Atur akses server Jatim/Madiun, menu, dan kredensial server per akun.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"><RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Muat</button>
+          {mode === 'idle' && <button type="button" onClick={() => { setMode('create'); setErr(''); setMsg(''); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"><Plus className="w-3.5 h-3.5" /> Tambah User</button>}
+        </div>
       </div>
       {err && <Banner type="error" text={err} />}{msg && <Banner type="success" text={msg} />}
 
@@ -198,6 +204,7 @@ function UsersTab() {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3 bg-white dark:bg-slate-800/60">
               <div>
                 <div className="text-xs font-bold text-slate-800 dark:text-slate-100">Izinkan user ubah kredensial server sendiri</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Jika nonaktif, user hanya bisa memakai kredensial yang ditetapkan admin.</div>
               </div>
               <Toggle checked={form.permissions.allowEditServerCreds !== false} onChange={(v) => setForm(f => ({ ...f, permissions: { ...f.permissions, allowEditServerCreds: v } }))} />
             </div>
@@ -215,27 +222,57 @@ function UsersTab() {
         </div>
       )}
 
-      {loading ? <div className="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Memuat...</div> : users.length === 0 ? <div className="py-6 text-center text-xs text-slate-400">Belum ada akun user.</div> : (
-        <div className="space-y-2">
-          {users.map(u => (
-            <div key={u.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60">
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">@{u.username}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap gap-1">
-                  {(['jatim','madiun'] as ServerProfileId[]).filter(p => (u.permissions as any)?.profiles?.[p]).map(p => <span key={p} className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 uppercase">{p}</span>)}
-                  {!(['jatim','madiun'] as ServerProfileId[]).some(p => (u.permissions as any)?.profiles?.[p]) && <span className="text-amber-600">Tanpa akses server</span>}
+      {loading ? (
+        <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Memuat pengguna...</div>
+      ) : users.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/30 py-8 px-4 text-center">
+          <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">Belum ada akun user</div>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Klik “Tambah User” untuk membuat akun, lalu atur akses Jatim/Madiun dan langganannya.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {users.map(u => {
+            const activeProfiles = (['jatim','madiun'] as ServerProfileId[]).filter(p => (u.permissions as any)?.profiles?.[p]);
+            return (
+              <div key={u.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/40 flex items-center justify-center shrink-0">
+                        <span className="text-xs font-black text-blue-700 dark:text-blue-300">{String(u.username || '?').slice(0,2).toUpperCase()}</span>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">@{u.username}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Role: user</div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {activeProfiles.length > 0 ? activeProfiles.map(p => (
+                        <span key={p} className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 text-[10px] font-bold uppercase">{p}</span>
+                      )) : <span className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 text-[10px] font-bold">Tanpa akses server</span>}
+                      <span className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${(u.permissions as any)?.allowEditServerCreds === false ? 'bg-slate-50 dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'}`}>
+                        {(u.permissions as any)?.allowEditServerCreds === false ? 'Kredensial dikunci' : 'Kredensial boleh diubah'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center gap-2">
+                  {!(mode === 'edit' && editingId === u.id) ? (
+                    <button type="button" onClick={() => beginEdit(u)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-800/50 bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 dark:hover:bg-blue-900/30">
+                      <Edit3 className="w-3.5 h-3.5" /> Atur Akses
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Sedang diedit...</span>
+                  )}
+                  <div className="ml-auto">
+                    {confirmDel === u.id ? (
+                      <div className="flex items-center gap-1.5"><button type="button" onClick={() => void remove(u.id)} className="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus</button><button type="button" onClick={() => setConfirmDel(null)} className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Batal</button></div>
+                    ) : <button type="button" onClick={() => setConfirmDel(u.id)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-900/30"><Trash2 className="w-3.5 h-3.5" /> Hapus</button>}
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {!(mode === 'edit' && editingId === u.id) && (
-                  <button type="button" onClick={() => beginEdit(u)} className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30" title="Edit"><Edit3 className="w-4 h-4" /></button>
-                )}
-                {confirmDel === u.id ? (
-                  <div className="flex items-center gap-1"><button type="button" onClick={() => void remove(u.id)} className="px-2 py-1 rounded bg-rose-600 text-white text-[11px] font-bold">Hapus</button><button type="button" onClick={() => setConfirmDel(null)} className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-[11px] font-bold">Batal</button></div>
-                ) : <button type="button" onClick={() => setConfirmDel(u.id)} className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30" title="Hapus"><Trash2 className="w-4 h-4" /></button>}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
