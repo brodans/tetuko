@@ -136,6 +136,7 @@
           mulai.then(function (awal) {
             setTimeout(function () {
               boot.classList.add('tutup');
+              window.dispatchEvent(new Event('tetuko-splash-selesai'));
               setTimeout(function () { boot.remove(); }, 440);
             }, Math.max(0, (diam ? 500 : 2100) - (performance.now() - awal)));
           });

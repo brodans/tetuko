@@ -129,8 +129,15 @@ export default function AppLoginScreen({
   const loginViewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setKepalaGelapAndroid(true);
-    return () => setKepalaGelapAndroid(false);
+    const terangkan = () => setKepalaGelapAndroid(true);
+    // Layar ini sudah terpasang di balik splash terang; ikon baru diterangkan saat splash menutup.
+    const boot = document.getElementById('boot');
+    if (!boot || boot.classList.contains('tutup')) terangkan();
+    else window.addEventListener('tetuko-splash-selesai', terangkan);
+    return () => {
+      window.removeEventListener('tetuko-splash-selesai', terangkan);
+      setKepalaGelapAndroid(false);
+    };
   }, []);
 
   // Ikuti area yang benar-benar terlihat agar kolom isian tidak tertutup keyboard.
