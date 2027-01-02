@@ -22,17 +22,6 @@ class TetukoBootReceiver : BroadcastReceiver() {
         "Otomatisasi aktif kembali",
         "Presensi terjadwal berjalan di latar belakang."
       )
-
-      // Best effort: bangunkan MainActivity agar runtime Tauri/Rust scheduler aktif.
-      try {
-        val launch = Intent(context, MainActivity::class.java).apply {
-          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-          putExtra("tetuko_boot_resume", true)
-        }
-        context.startActivity(launch)
-      } catch (_: Exception) {
-        // Dibatasi Android pada beberapa perangkat; foreground service tetap dicoba.
-      }
     } catch (_: Exception) {}
   }
 }

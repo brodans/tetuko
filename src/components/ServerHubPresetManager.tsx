@@ -51,7 +51,7 @@ import {
 import {
   getPenjadwalAktifStorage,
   setPenjadwalAktifStorage,
-} from './GlobalPresetScheduler';
+} from '../lib/penjadwal';
 import { kirimNotifikasiNative } from '../lib/notifikasi';
 import PresetFormModal from './PresetFormModal';
 

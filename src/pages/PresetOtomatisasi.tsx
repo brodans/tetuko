@@ -49,7 +49,7 @@ import {
   getPenjadwalAktifStorage,
   setPenjadwalAktifStorage,
   notifyPresetUpdated,
-} from '../components/GlobalPresetScheduler';
+} from '../lib/penjadwal';
 
 function TipeBadge({ tipe }: { tipe: PresetOtomatisasi['tipe'] }) {
   if (tipe === 'datang') return <Badge tone="emerald">Datang</Badge>;
@@ -216,21 +216,13 @@ export default function PagePresetOtomatisasi() {
     null,
   );
 
-  const muatStock = useCallback(async () => {
-    try {
-      setStockFotos(await bacaSemuaStockFoto());
-    } catch {
-      setStockFotos([]);
-    }
-  }, []);
-
   useEffect(() => {
     let hidup = true;
     setMemuatData(true);
     void (async () => {
       try {
         const [titik, fotos] = await Promise.all([
-          bacaTitik(username),
+          bacaTitik(username, serverProfileId),
           bacaSemuaStockFoto(),
         ]);
         let wc: WorkCodeView[] = [];
@@ -254,7 +246,7 @@ export default function PagePresetOtomatisasi() {
     return () => {
       hidup = false;
     };
-  }, [ready, context, username, requiresWorkCode, muatStock]);
+  }, [ready, context, username, serverProfileId, requiresWorkCode]);
 
   const muatLogsHarian = useCallback(async () => {
     if (!username) {
@@ -270,7 +262,11 @@ export default function PagePresetOtomatisasi() {
     }
   }, [username, serverProfileId]);
   useEffect(() => {
-    void muatLogsHarian();
+    const muat = () => void muatLogsHarian();
+    muat();
+    // Mesin native mengabari setiap presensi yang baru dijalankan.
+    window.addEventListener('presensi-preset-updated', muat);
+    return () => window.removeEventListener('presensi-preset-updated', muat);
   }, [muatLogsHarian]);
 
   const bukaModal = (preset?: PresetOtomatisasi) => {

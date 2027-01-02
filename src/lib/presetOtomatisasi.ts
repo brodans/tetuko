@@ -522,9 +522,3 @@ export async function bacaStatusAntrian(
   const sisa = antrian.length;
   return { terpakai: total - sisa, sisa, total };
 }
-
-// Event helpers (compat)
-export function notifyPresetUpdated(): void {
-  if (typeof window !== 'undefined')
-    window.dispatchEvent(new CustomEvent('presensi-automasi-updated'));
-}

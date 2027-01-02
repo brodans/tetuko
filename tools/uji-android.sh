@@ -16,8 +16,14 @@ adb logcat -c
 # Log ditulis terus, supaya tetap ada walaupun emulatornya mati di tengah uji.
 rekam() { adb logcat >> "$hasil/logcat.txt" 2> /dev/null & }
 rekam
-# Emulator CI lambat; dialog "tidak merespons" milik aplikasi lain jangan menutupi layar.
-adb shell settings put global hide_error_dialogs 1
+# Emulator yang baru menyala masih sibuk berat. Aplikasi apa pun yang dibuka saat itu dianggap tidak
+# merespons lalu dimatikan Android, jadi tunggu bebannya turun dulu (paling lama 90 detik).
+for _ in $(seq 30); do
+  beban=$(adb shell cat /proc/loadavg | cut -d. -f1)
+  echo "beban emulator: $beban"
+  [ "$beban" -lt 3 ] && break
+  sleep 3
+done
 buka() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $paket/.MainActivity; }
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $paket/.MainActivity
 for n in 1 2 3; do sleep 1; foto 1-splash-$n; done
@@ -43,6 +49,10 @@ adb install -r "$apk"
 for _ in $(seq 15); do adb shell dumpsys notification --noredact | grep -q 'Otomatisasi aktif kembali' && break; sleep 2; done
 adb shell dumpsys notification --noredact > "$hasil/notifikasi.txt"
 grep -q 'Otomatisasi aktif kembali' "$hasil/notifikasi.txt" || gagal 'Notifikasi otomatisasi tidak muncul'
+# Aplikasinya belum dibuka sejak dipasang ulang, jadi mesin preset harus hidup dari layanannya sendiri.
+for _ in $(seq 10); do grep -q 'Mesin preset berjalan di layanan latar' "$hasil/logcat.txt" && break; sleep 2; done
+grep -q 'Mesin preset berjalan di layanan latar' "$hasil/logcat.txt" || gagal 'Mesin preset tidak jalan di layanan latar'
+grep -q 'Mesin preset berhenti' "$hasil/logcat.txt" && gagal 'Mesin preset berhenti karena kesalahan'
 adb shell cmd statusbar expand-notifications; sleep 3; foto 6-notifikasi
 adb shell cmd statusbar collapse
 

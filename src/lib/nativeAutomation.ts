@@ -1,4 +1,6 @@
+/** Perintah ke mesin preset native. */
 import { invoke } from '@tauri-apps/api/core';
+import type { JadwalAkun } from './sinkronPreset';
 
 export function isTauriRuntime(): boolean {
   return (
@@ -7,43 +9,25 @@ export function isTauriRuntime(): boolean {
   );
 }
 
-export interface NativeAutomationPayload {
-  profiles: Record<string, any>;
-  runtime?: any;
-}
-
+/** Ganti seluruh jadwal mesin. Akun yang tidak ada di sini berhenti dijadwalkan. */
 export async function syncNativeAutomation(
-  payload: NativeAutomationPayload,
+  profiles: Record<string, JadwalAkun>,
 ): Promise<void> {
-  if (!isTauriRuntime()) return;
+  await invoke('automation_sync', { payload: { profiles } });
+}
+
+export async function setNativeScheduler(enabled: boolean): Promise<void> {
   try {
-    await invoke('automation_sync', { payload });
+    await invoke('automation_set_scheduler', { enabled });
   } catch (e) {
-    console.warn('[nativeAutomation] sync gagal', e);
+    console.warn('[preset] Status penjadwal belum sampai ke mesin:', e);
   }
 }
 
-export async function setNativeScheduler(
-  profileId: string,
-  enabled: boolean,
-): Promise<void> {
-  if (!isTauriRuntime()) return;
-  try {
-    await invoke('automation_set_scheduler', { profileId, enabled });
-  } catch (e) {
-    console.warn('[nativeAutomation] set scheduler gagal', e);
-  }
-}
-
-export async function getNativeAutomationState(): Promise<any | null> {
-  if (!isTauriRuntime()) return null;
+export async function getNativeAutomationState(): Promise<unknown> {
   try {
     return await invoke('automation_get_state');
   } catch {
     return null;
   }
-}
-
-export function isNativeAutomationPreferred(): boolean {
-  return isTauriRuntime();
 }

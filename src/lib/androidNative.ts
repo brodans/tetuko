@@ -6,6 +6,7 @@
 interface AndroidTetukoInterface {
   startForegroundService?: (title?: string, content?: string) => void;
   stopForegroundService?: () => void;
+  ambilPenghentian?: () => boolean;
   requestNotificationPermission?: () => void;
   requestBatteryOptimizationExemption?: () => void;
   isIgnoringBatteryOptimizations?: () => boolean;
@@ -47,6 +48,15 @@ export function stopAndroidForegroundService(): void {
     getAndroidBridge()?.stopForegroundService?.();
   } catch (err) {
     console.warn('[AndroidBridge] Gagal menghentikan Foreground Service:', err);
+  }
+}
+
+/** True satu kali bila pengguna menekan "Hentikan" di notifikasi otomatisasi. */
+export function ambilPenghentianAndroid(): boolean {
+  try {
+    return getAndroidBridge()?.ambilPenghentian?.() ?? false;
+  } catch {
+    return false;
   }
 }
 

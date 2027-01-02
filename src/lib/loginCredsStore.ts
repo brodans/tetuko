@@ -89,22 +89,35 @@ export async function loadServerCreds(
   }
 }
 
+/**
+ * Semua akun server yang tersimpan, dan melempar galat bila tidak bisa dibaca.
+ *
+ * Dipakai mesin preset: daftar kosong berarti semua akun memang sudah dihapus, jadi kegagalan
+ * jaringan tidak boleh terlihat seperti daftar kosong.
+ */
+export async function bacaSemuaKredensial(
+  profileId: ServerProfileId | string,
+  accountKey?: string,
+): Promise<SavedServerCreds[]> {
+  const payload = await loadRawPayload(profileId as string, accountKey);
+  if (!payload) return [];
+  if (Array.isArray(payload.accounts)) {
+    return uniqCreds(
+      payload.accounts
+        .map(normalizeCreds)
+        .filter(Boolean) as SavedServerCreds[],
+    );
+  }
+  const one = normalizeCreds(payload);
+  return one ? [one] : [];
+}
+
 export async function loadAllServerCreds(
   profileId: ServerProfileId | string,
   accountKey?: string,
 ): Promise<SavedServerCreds[]> {
   try {
-    const payload = await loadRawPayload(profileId as string, accountKey);
-    if (!payload) return [];
-    if (Array.isArray(payload.accounts)) {
-      return uniqCreds(
-        payload.accounts
-          .map(normalizeCreds)
-          .filter(Boolean) as SavedServerCreds[],
-      );
-    }
-    const one = normalizeCreds(payload);
-    return one ? [one] : [];
+    return await bacaSemuaKredensial(profileId, accountKey);
   } catch (e) {
     console.warn('[loginCredsStore] loadAll failed', profileId, accountKey, e);
     return [];

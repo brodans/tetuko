@@ -98,6 +98,15 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    /** True satu kali bila jadwal dihentikan lewat tombol di notifikasi. */
+    @JavascriptInterface
+    fun ambilPenghentian(): Boolean {
+      val prefs = getSharedPreferences(TetukoForegroundService.PREF, android.content.Context.MODE_PRIVATE)
+      val berhenti = prefs.getBoolean(TetukoForegroundService.PREF_DIHENTIKAN, false)
+      if (berhenti) prefs.edit().remove(TetukoForegroundService.PREF_DIHENTIKAN).apply()
+      return berhenti
+    }
+
     @JavascriptInterface
     fun requestNotificationPermission() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

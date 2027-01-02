@@ -83,6 +83,8 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          cores: 4
+          ram-size: 4096M
           # Tanpa profil: GPU emulator di runner hanya perangkat lunak dan mati pada layar besar.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false

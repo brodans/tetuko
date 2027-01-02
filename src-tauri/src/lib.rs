@@ -21,7 +21,8 @@ use tauri::{
 #[cfg(desktop)]
 use tauri_plugin_autostart::ManagerExt;
 mod automation;
-mod firestore_pull;
+mod langganan;
+mod presensi;
 mod updater;
 use tower_http::cors::{AllowHeaders, AllowOrigin, CorsLayer};
 
@@ -1031,6 +1032,35 @@ pub extern "system" fn JNI_OnLoad(_vm: *mut std::ffi::c_void, _: *mut std::ffi::
     JNI_VERSION_1_6
 }
 
+/// Dipanggil `TetukoForegroundService` tiap beberapa detik, juga saat layar aplikasi tidak pernah dibuka.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_id_tetuko_app_TetukoForegroundService_detak<'a>(
+    mut env: jni::JNIEnv<'a>,
+    _layanan: jni::objects::JObject<'a>,
+    folder: jni::objects::JString<'a>,
+) -> jni::sys::jstring {
+    let Ok(folder) = env.get_string(&folder).map(String::from) else {
+        return std::ptr::null_mut();
+    };
+    let kabar = automation::detak_layanan(std::path::Path::new(&folder));
+    env.new_string(kabar)
+        .map_or(std::ptr::null_mut(), |teks| teks.into_raw())
+}
+
+/// Tombol "Hentikan" di notifikasi.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_id_tetuko_app_TetukoForegroundService_matikan<'a>(
+    mut env: jni::JNIEnv<'a>,
+    _layanan: jni::objects::JObject<'a>,
+    folder: jni::objects::JString<'a>,
+) {
+    if let Ok(folder) = env.get_string(&folder).map(String::from) {
+        automation::matikan_jadwal(std::path::Path::new(&folder));
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused_mut)]
@@ -1075,6 +1105,7 @@ pub fn run() {
             automation::automation_sync,
             automation::automation_get_state,
             automation::automation_set_scheduler,
+            langganan::waktu_server,
             get_autostart_enabled,
             set_autostart_enabled,
             updater::update_target,
@@ -1083,7 +1114,11 @@ pub fn run() {
         ])
         .manage(updater::UpdateState::default())
         .setup(|app| {
-            let mgr = Arc::new(automation::AutomationManager::new(app.handle()));
+            let folder = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("tetuko"));
+            let mgr = automation::mesin(&folder);
             app.manage(mgr.clone());
             automation::start_background(app.handle().clone(), mgr);
             tauri::async_runtime::spawn(async {
