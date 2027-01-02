@@ -1,3 +1,4 @@
+import { jarakAman } from '../../lib/jarakAman';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
@@ -52,15 +53,6 @@ const POPUP_WIDTH = 290;
 const EST_HEIGHT = 360;
 const GAP = 4;
 const MARGIN = 8;
-
-function readSafeAreaInset(
-  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
-) {
-  const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property),
-  );
-  return Number.isFinite(value) ? value : 0;
-}
 
 type PanelView = 'days' | 'months' | 'years';
 
@@ -159,11 +151,10 @@ export default function DatePicker({
         '--dev-panel-right-offset',
       ) || '0',
     );
-    const batasKiri = readSafeAreaInset('--poni-kiri') + MARGIN;
-    const batasKanan =
-      vw - readSafeAreaInset('--poni-kanan') - devOffset - MARGIN;
-    const batasAtas = readSafeAreaInset('--poni-atas') + MARGIN;
-    const batasBawah = vh - readSafeAreaInset('--poni-bawah') - MARGIN;
+    const batasKiri = jarakAman('kiri') + MARGIN;
+    const batasKanan = vw - jarakAman('kanan') - devOffset - MARGIN;
+    const batasAtas = jarakAman('atas') + MARGIN;
+    const batasBawah = vh - jarakAman('bawah') - MARGIN;
     const popupH = popupRef.current?.offsetHeight || EST_HEIGHT;
     const width = Math.max(0, Math.min(POPUP_WIDTH, batasKanan - batasKiri));
     const left = Math.min(

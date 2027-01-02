@@ -350,7 +350,11 @@ export default function ImageLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={currentTitle || 'Pratinjau Foto'}
-      className="image-lightbox modal-layer fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-slate-950/95 p-4 transition-all duration-300 select-none animate-in fade-in touch-none overscroll-contain"
+      className="image-lightbox modal-layer fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-slate-950/95 select-none touch-none overscroll-contain"
+      style={{
+        padding:
+          'calc(var(--poni-atas, 0px) + 8px) calc(var(--poni-kanan, 0px) + 12px) calc(var(--poni-bawah, 0px) + 12px) calc(var(--poni-kiri, 0px) + 12px)',
+      }}
     >
       {/* Top Header */}
       <div className="w-full max-w-4xl flex items-center justify-between z-10 py-3 border-b border-slate-800/60 shrink-0">
@@ -392,7 +396,7 @@ export default function ImageLightbox({
       {/* Main Stage */}
       <div
         ref={stageRef}
-        className="flex-1 w-full max-w-4xl flex items-center justify-center relative overflow-hidden my-4 rounded-xl border border-slate-800/40 bg-slate-900/20"
+        className="flex-1 min-h-0 w-full max-w-4xl flex items-center justify-center relative overflow-hidden mt-3 rounded-xl border border-slate-800/40 bg-slate-900/20"
         onMouseDown={handleMouseDown}
         style={{
           cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default',
@@ -435,7 +439,7 @@ export default function ImageLightbox({
         )}
 
         <div
-          className={`transition-transform duration-100 ease-out flex items-center justify-center transition-opacity duration-300 ${
+          className={`h-full w-full transition-transform duration-100 ease-out flex items-center justify-center transition-opacity duration-300 ${
             isImgLoading ? 'opacity-40' : 'opacity-100'
           }`}
           style={{
@@ -449,7 +453,7 @@ export default function ImageLightbox({
             alt={currentTitle}
             onLoad={() => setIsImgLoading(false)}
             onError={() => setIsImgLoading(false)}
-            className="max-w-[90vw] max-h-[75vh] object-contain rounded-md shadow-2xl pointer-events-none"
+            className="max-w-full max-h-full object-contain rounded-md shadow-2xl pointer-events-none"
             referrerPolicy="no-referrer"
           />
         </div>

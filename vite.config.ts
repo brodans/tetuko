@@ -32,6 +32,7 @@ export default defineConfig({
             if (
               id.includes('qrcode-generator') ||
               id.includes('jspdf') ||
+              id.includes('pdfjs-dist') ||
               id.includes('canvg') ||
               id.includes('dompurify') ||
               id.includes('html2canvas') ||

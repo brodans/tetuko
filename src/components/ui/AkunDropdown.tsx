@@ -1,3 +1,4 @@
+import { jarakAman } from '../../lib/jarakAman';
 import {
   useEffect,
   useLayoutEffect,
@@ -38,7 +39,7 @@ export default function AkunDropdown({
 }: AkunDropdownProps) {
   const [open, setOpen] = useState(false);
   const [lebar, setLebar] = useState(LEBAR_MENU);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const [pos, setPos] = useState({ top: 0, left: 0, tinggi: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -54,7 +55,8 @@ export default function AkunDropdown({
       window.innerWidth - w - MARGIN,
     );
     const top = r.bottom + 8;
-    setPos({ top, left });
+    const tinggi = window.innerHeight - jarakAman('bawah') - MARGIN - top;
+    setPos({ top, left, tinggi });
   };
 
   useLayoutEffect(() => {
@@ -130,8 +132,9 @@ export default function AkunDropdown({
                 position: 'fixed',
                 top: pos.top,
                 left: pos.left,
+                maxHeight: pos.tinggi,
               }}
-              className="z-[999] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-slate-950/20 overflow-hidden"
+              className="z-[999] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-slate-950/20 overflow-y-auto overscroll-contain"
             >
               <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-700/60">
                 {avatar('md')}

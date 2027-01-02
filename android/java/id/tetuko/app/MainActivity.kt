@@ -244,6 +244,30 @@ class MainActivity : TauriActivity() {
     val splash = installSplashScreen()
     val limit = SystemClock.uptimeMillis() + SPLASH_LIMIT_MS
     splash.setKeepOnScreenCondition { !pageReady && SystemClock.uptimeMillis() < limit }
+    // WebView baru bisa menggambar setelah splash melepas layar. Splash tetap menutupinya sampai
+    // gambar pertama halaman jadi, lalu memudar di atas logo yang sama, sehingga tidak ada layar kosong.
+    splash.setOnExitAnimationListener { provider ->
+      var lepas = false
+      val pudar = Runnable {
+        if (lepas) return@Runnable
+        lepas = true
+        webView?.evaluateJavascript("window.__tetukoTampil&&window.__tetukoTampil()", null)
+        provider.view.animate().alpha(0f).setDuration(220).withEndAction { provider.remove() }.start()
+      }
+      mainHandler.postDelayed(pudar, SPLASH_WAIT_PAGE_MS)
+      val page = webView
+      if (page == null) {
+        pudar.run()
+      } else {
+        page.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+          // Siap digambar di frame berikutnya; dua frame memastikan hasilnya sudah ada di layar.
+          override fun onComplete(requestId: Long) {
+            page.invalidate()
+            page.postOnAnimation { page.postOnAnimation(pudar) }
+          }
+        })
+      }
+    }
     val transparent = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
     enableEdgeToEdge(transparent, transparent)
     super.onCreate(savedInstanceState)
@@ -319,5 +343,6 @@ class MainActivity : TauriActivity() {
 
   private companion object {
     const val SPLASH_LIMIT_MS = 6_000L
+    const val SPLASH_WAIT_PAGE_MS = 2_500L
   }
 }

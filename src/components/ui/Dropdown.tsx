@@ -1,3 +1,4 @@
+import { jarakAman } from '../../lib/jarakAman';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
@@ -50,15 +51,6 @@ const TINGGI_DAFTAR_MAKS = 256;
  * setengahnya keluar layar.
  */
 const TINGGI_MINIMUM = 120;
-
-function readSafeAreaInset(
-  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
-) {
-  const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property),
-  );
-  return Number.isFinite(value) ? value : 0;
-}
 
 export interface OpsiDropdown {
   value: string;
@@ -191,13 +183,9 @@ export default function Dropdown({
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     const tinggiLayar = vv?.height ?? window.innerHeight;
     const offsetLayar = vv?.offsetTop ?? 0;
-    const batasAtas =
-      Math.max(offsetLayar, readSafeAreaInset('--poni-atas')) + JARAK_TEPI;
+    const batasAtas = Math.max(offsetLayar, jarakAman('atas')) + JARAK_TEPI;
     const batasBawah =
-      offsetLayar +
-      tinggiLayar -
-      readSafeAreaInset('--poni-bawah') -
-      JARAK_TEPI;
+      offsetLayar + tinggiLayar - jarakAman('bawah') - JARAK_TEPI;
 
     // Ruang yang benar-benar bisa dipakai, dikurangi jarak aman tepi.
     const ruangBawah = Math.max(0, batasBawah - pemicu.bottom);

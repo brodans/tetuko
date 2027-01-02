@@ -1,3 +1,4 @@
+import { jarakAman } from '../../lib/jarakAman';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, ChevronDown } from 'lucide-react';
@@ -58,8 +59,9 @@ export default function TimePicker({
     if (!btn) return;
     const r = btn.getBoundingClientRect();
     const panelH = 320;
-    const spaceBelow = window.innerHeight - r.bottom - 8;
-    const spaceAbove = r.top - 8;
+    const batasAtas = jarakAman('atas') + 8;
+    const spaceBelow = window.innerHeight - jarakAman('bawah') - r.bottom - 8;
+    const spaceAbove = r.top - batasAtas;
     const up = spaceBelow < Math.min(panelH, 220) && spaceAbove > spaceBelow;
     const width = Math.max(r.width, 220);
     const left = Math.min(
@@ -67,7 +69,7 @@ export default function TimePicker({
       Math.max(8, window.innerWidth - width - 8),
     );
     const top = up
-      ? Math.max(8, r.top - Math.min(panelH, spaceAbove))
+      ? Math.max(batasAtas, r.top - Math.min(panelH, spaceAbove))
       : r.bottom + 6;
     setPos({ top, left, up, width });
   };

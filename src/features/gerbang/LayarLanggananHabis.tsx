@@ -145,7 +145,10 @@ export function LayarLanggananHabis({
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       {/* ─── Kepala ─────────────────────────────────────────────────── */}
-      <header className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
+      <header
+        className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60"
+        style={{ paddingTop: 'var(--poni-atas, 0px)' }}
+      >
         <div className="max-w-3xl mx-auto px-4 py-3.5 flex items-center gap-3">
           <img
             src={APP_LOGO}

@@ -49,6 +49,7 @@
  * digulir di dalam panelnya. Sama seperti `Dropdown.tsx`.
  */
 
+import { jarakAman } from '../../lib/jarakAman';
 import {
   useCallback,
   useEffect,
@@ -114,15 +115,6 @@ const PADDING_PANEL = 20;
  * digulir masih jauh lebih baik daripada menu yang setengahnya keluar layar.
  */
 export const TINGGI_MINIMUM = 120;
-
-function readSafeAreaInset(
-  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
-) {
-  const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property),
-  );
-  return Number.isFinite(value) ? value : 0;
-}
 
 export type NadaMenu = 'default' | 'danger';
 
@@ -201,9 +193,8 @@ export function useMenuLayang({
     if (!pemicu) return;
     const rect = pemicu.getBoundingClientRect();
 
-    const batasAtas = readSafeAreaInset('--poni-atas') + JARAK_TEPI;
-    const batasBawah =
-      window.innerHeight - readSafeAreaInset('--poni-bawah') - JARAK_TEPI;
+    const batasAtas = jarakAman('atas') + JARAK_TEPI;
+    const batasBawah = window.innerHeight - jarakAman('bawah') - JARAK_TEPI;
     const ruangBawah = Math.max(0, batasBawah - rect.bottom - 4);
     const ruangAtas = Math.max(0, rect.top - batasAtas - 4);
 
@@ -219,9 +210,8 @@ export function useMenuLayang({
 
     // Rata ke sisi tombol yang dipilih, lalu dijaga tetap di dalam layar.
     const kiriIdeal = sisi === 'kiri' ? rect.left : rect.right - lebar;
-    const batasKiri = readSafeAreaInset('--poni-kiri') + JARAK_TEPI;
-    const batasKanan =
-      window.innerWidth - readSafeAreaInset('--poni-kanan') - JARAK_TEPI;
+    const batasKiri = jarakAman('kiri') + JARAK_TEPI;
+    const batasKanan = window.innerWidth - jarakAman('kanan') - JARAK_TEPI;
     const left = Math.min(
       Math.max(kiriIdeal, batasKiri),
       Math.max(batasKiri, batasKanan - lebar),

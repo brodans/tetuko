@@ -46,7 +46,13 @@ export function LayarTungguVerifikasi({
   );
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center px-4 py-10">
+    <div
+      className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center px-4"
+      style={{
+        paddingTop: 'calc(var(--poni-atas, 0px) + 2rem)',
+        paddingBottom: 'calc(var(--poni-bawah, 0px) + 2rem)',
+      }}
+    >
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
           <div className="relative w-16 h-16 flex items-center justify-center">

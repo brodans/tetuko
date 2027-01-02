@@ -8,7 +8,8 @@
 @theme {
   --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+    'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Roboto Mono',
+    'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   /* Biru merek TETUKO. Semua kelas blue-* dan indigo-* memakai rangkaian yang sama. */
   --color-blue-50: #f0f5fe;
@@ -396,10 +397,6 @@ body.is-native .toast-container-safe {
   .animate-pop-in-above {
     animation-duration: 0.01ms;
   }
-}
-
-.developer-inspector-layer {
-  isolation: isolate;
 }
 
 /* Kotak peta. Ada di sini karena tampil sebelum pustaka petanya selesai dimuat. */

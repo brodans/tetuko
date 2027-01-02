@@ -3,6 +3,7 @@ import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '../../components/ui/Toast';
 import { saveBlobSmart } from '../../lib/nativeSave';
 import { Pesan } from './bagian';
+import { PenampilPdf } from './PenampilPdf';
 import { Modal } from '../../components/ui/Modal';
 import { ActionButton } from '../../components/ui/Surface';
 import ImageLightbox from '../../components/ui/ImageLightbox';
@@ -80,11 +81,7 @@ export function ViewerBerkas({
       ) : berkas.err ? (
         <Pesan tipe="error">{berkas.err}</Pesan>
       ) : siap && isPdf ? (
-        <iframe
-          src={berkas.url!}
-          title={berkas.nama}
-          className="block h-[72dvh] w-full border-0"
-        />
+        <PenampilPdf url={berkas.url!} />
       ) : (
         <Pesan tipe="info">Berkas ini tidak bisa ditampilkan di sini.</Pesan>
       )}
