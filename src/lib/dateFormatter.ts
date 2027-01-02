@@ -11,11 +11,7 @@ export function getTodayWIB(d: Date = new Date()): string {
       day: '2-digit',
     }).format(d);
   } catch {
-    const offset = 7 * 60;
-    const wibTime = new Date(
-      d.getTime() + (offset + d.getTimezoneOffset()) * 60000,
-    );
-    return wibTime.toISOString().split('T')[0];
+    return geserKeWib(d).toISOString().slice(0, 10);
   }
 }
 
@@ -34,7 +30,7 @@ export function getNowWIBTime(d: Date = new Date()): string {
 
 export function getTodayWIBWithDaysOffset(hari: number): string {
   const dasar = geserKeWib(new Date());
-  dasar.setDate(dasar.getDate() + hari);
+  dasar.setUTCDate(dasar.getUTCDate() + hari);
   return dasar.toISOString().slice(0, 10);
 }
 
@@ -81,9 +77,8 @@ export function formatCompactDateTime(
     const hariIni = getTodayWIB();
     const tanggal = getTodayWIB(d);
     if (tanggal === hariIni) return `Hari ini, ${getNowWIBTime(d)}`;
-    const kemarin = geserKeWib(new Date());
-    kemarin.setDate(kemarin.getDate() - 1);
-    if (tanggal === getTodayWIB(kemarin)) return `Kemarin, ${getNowWIBTime(d)}`;
+    if (tanggal === getTodayWIBWithDaysOffset(-1))
+      return `Kemarin, ${getNowWIBTime(d)}`;
   }
 
   const match = cleanVal.match(
@@ -166,7 +161,7 @@ export const MONTHS_FULL_ID = [
   'Desember',
 ] as const;
 
+/** Geser waktu 7 jam, sehingga bagian UTC-nya (`toISOString`, `getUTC*`) terbaca sebagai jam WIB. */
 function geserKeWib(d: Date): Date {
-  const offsetDetik = (7 * 60 + d.getTimezoneOffset()) * 60_000;
-  return new Date(d.getTime() + offsetDetik);
+  return new Date(d.getTime() + 7 * 60 * 60_000);
 }

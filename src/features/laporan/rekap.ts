@@ -44,7 +44,10 @@ export function buildRekap(
     const masuk = punches.find((row) => isDatang(row.checktype));
     const pulang = punches.find((row) => isPulang(row.checktype));
     const reference = masuk ?? punches[0];
-    const jamMasuk = jamTampil(masuk?.waktu ?? reference?.waktu);
+    // Hari yang hanya punya absen pulang tidak boleh tampil seolah datang pada jam pulang.
+    const jamMasuk = jamTampil(
+      masuk?.waktu ?? (reference === pulang ? null : reference?.waktu),
+    );
 
     out.push({
       tanggal: iso,
