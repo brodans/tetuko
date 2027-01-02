@@ -51,6 +51,12 @@ for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
     );
   }
 }
+// Logo berwarna di sisi kanan notifikasi harus berupa bitmap, bukan vektor.
+mkdirSync(join(resDir, 'drawable-nodpi'), { recursive: true });
+cpSync(
+  join(iconOut, 'android', 'mipmap-xxhdpi', 'ic_launcher.png'),
+  join(resDir, 'drawable-nodpi', 'tetuko_logo_besar.png'),
+);
 cpSync(join(process.cwd(), 'android', 'res'), resDir, { recursive: true });
 const svg = readFileSync(logo, 'utf8');
 for (const [name, xml] of Object.entries(androidDrawables(svg)))
@@ -285,30 +291,10 @@ if (existsSync(gradlePath)) {
       '$1\n            signingConfig = signingConfigs.getByName("release")',
     );
   }
-  if (gradle.includes('isMinifyEnabled = false')) {
-    gradle = gradle.replace(
-      /isMinifyEnabled\s*=\s*false/g,
-      'isMinifyEnabled = true',
-    );
-  }
-  if (gradle.includes('isShrinkResources = false')) {
-    gradle = gradle.replace(
-      /isShrinkResources\s*=\s*false/g,
-      'isShrinkResources = true',
-    );
-  }
-  if (!gradle.includes('isMinifyEnabled = true')) {
-    gradle = gradle.replace(
-      /(getByName\("release"\)\s*\{[^\n]*\n)/,
-      '$1            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )\n',
-    );
-  }
-  if (!gradle.includes('proguard-rules.pro')) {
-    gradle = gradle.replace(
-      /(getByName\("release"\)\s*\{)/,
-      '$1\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )',
-    );
-  }
+  // Template Tauri sudah mengecilkan kode di release saja, dengan semua berkas *.pro ikut dibaca.
+  // Jangan menyalakannya di debug: tanpa aturan -keep, metode yang dipanggil Rust ikut terbuang.
+  if (!gradle.includes('isMinifyEnabled = true'))
+    throw new Error('Build release tidak lagi dikecilkan oleh template Tauri.');
   if (!gradle.includes('manifestPlaceholders["usesCleartextTraffic"]')) {
     gradle = gradle.replace(
       /(defaultConfig\s*\{)/,

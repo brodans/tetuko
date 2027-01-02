@@ -684,7 +684,6 @@ export default function BayarLanggananModal({
           )
         }
         size="md"
-        hideFooter
       >
         <div className="space-y-4">
           {galat && <Alert tone="rose">{galat}</Alert>}

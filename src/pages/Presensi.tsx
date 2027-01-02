@@ -48,7 +48,7 @@ import {
   labelCheckType,
   pilihWorkCodeUntukHari,
 } from '../lib/viewModels';
-import PetaAbsen, { type TitikPeta } from '../components/ui/PetaAbsen';
+import PetaAbsen, { type TitikPeta } from '../components/peta';
 import {
   bacaTitik,
   setTitikAktif,
@@ -940,7 +940,7 @@ function BkdPresensi() {
               }}
               onGeser={(_id, koordinat) => setDrafPeta(koordinat)}
               fokus={drafPeta}
-              height="100%"
+              className="h-full"
             />
           </div>
         </Modal>

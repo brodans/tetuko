@@ -597,7 +597,10 @@ async fn send_notification(app: &AppHandle, title: &str, body: &str) {
         let builder = app.notification().builder().title(title).body(body);
         // Ikon siluet; tanpa ini Android memakai ikon info bawaan.
         #[cfg(target_os = "android")]
-        let builder = builder.icon("ic_tetuko_notif");
+        let builder = builder
+            .icon("ic_tetuko_notif")
+            .large_icon("tetuko_logo_besar")
+            .icon_color("#2354B8");
         if let Err(e) = builder.show() {
             eprintln!("[TETUKO] Gagal menampilkan notifikasi native: {}", e);
         }

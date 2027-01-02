@@ -7,6 +7,9 @@ export async function kirimNotifikasiNative(
   title: string,
   message: string,
 ): Promise<void> {
+  // Jembatan Android lebih dulu: memakai logo, kanal, dan aksi ketuk milik TETUKO.
+  if (isAndroidTetuko() && showAndroidNotification(title, message)) return;
+
   // Tauri plugin-notification
   try {
     const { sendNotification, isPermissionGranted, requestPermission } =
@@ -22,13 +25,6 @@ export async function kirimNotifikasiNative(
     }
   } catch {
     // di luar Tauri / plugin tidak tersedia
-  }
-
-  // Android native bridge
-  try {
-    if (isAndroidTetuko() && showAndroidNotification(title, message)) return;
-  } catch {
-    // abaikan
   }
 
   // Web Notification API

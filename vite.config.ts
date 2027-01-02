@@ -25,7 +25,7 @@ export default defineConfig({
          */
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('leaflet')) return 'leaflet';
+            if (id.includes('maplibre')) return 'maplibre';
             if (id.includes('firebase')) return 'firebase';
             if (id.includes('motion')) return 'motion';
             // Ditunggu sampai tombol ditekan — jangan dikumpulkan ke `vendor`.

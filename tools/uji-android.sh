@@ -19,7 +19,7 @@ buka() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.c
 buka
 foto 1-splash
 sleep 1; foto 2-splash
-tunggu 'Selamat Datang Kembali'
+tunggu 'Masuk ke TETUKO'
 sleep 1; foto 3-login
 adb shell cmd uimode night yes; sleep 2; foto 4-login-gelap
 adb shell cmd uimode night no; sleep 2
@@ -27,9 +27,23 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep -q $paket && gagal 'Back tidak menurunkan aplikasi ke latar'
 [ -n "$(adb shell pidof $paket)" ] || gagal 'Aplikasi mati setelah Back'
 buka; sleep 2
-tunggu 'Selamat Datang Kembali'
+tunggu 'Masuk ke TETUKO'
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell input swipe 500 1500 500 200; sleep 2; foto 5-daftar-aplikasi
+
+# Notifikasi: nyalakan otomatisasi, pasang ulang aplikasi, lalu layanan harus hidup sendiri dengan logo TETUKO.
+adb shell pm grant $paket android.permission.POST_NOTIFICATIONS
+adb root > /dev/null; adb wait-for-device; sleep 2
+pref=/data/data/$paket/shared_prefs
+adb shell "mkdir -p $pref && echo '<map><boolean name=\"scheduler_aktif\" value=\"true\" /></map>' > $pref/tetuko_automasi.xml && chown -R \$(stat -c %u:%g /data/data/$paket) $pref && restorecon -R $pref"
+adb shell am force-stop $paket
+adb install -r "$apk"
+for _ in $(seq 15); do adb shell dumpsys notification --noredact | grep -q 'Otomatisasi aktif kembali' && break; sleep 2; done
+adb shell dumpsys notification --noredact > "$hasil/notifikasi.txt"
+grep -q 'Otomatisasi aktif kembali' "$hasil/notifikasi.txt" || gagal 'Notifikasi otomatisasi tidak muncul'
+adb shell cmd statusbar expand-notifications; sleep 3; foto 6-notifikasi
+adb shell cmd statusbar collapse
+
 adb logcat -d > "$hasil/logcat.txt"
 grep -E 'FATAL EXCEPTION' -A 20 "$hasil/logcat.txt" && gagal 'Aplikasi crash'
 echo 'Uji Android lulus'

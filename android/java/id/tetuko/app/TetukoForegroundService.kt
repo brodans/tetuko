@@ -1,7 +1,6 @@
 package id.tetuko.app
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -24,8 +23,8 @@ class TetukoForegroundService : Service() {
     fun start(ctx: Context, title: String? = null, content: String? = null) {
       val intent = Intent(ctx, TetukoForegroundService::class.java).apply {
         action = ACTION_START
-        putExtra(EXTRA_TITLE, title ?: "TETUKO Automasi Aktif")
-        putExtra(EXTRA_CONTENT, content ?: "Scheduler presensi berjalan di latar belakang")
+        putExtra(EXTRA_TITLE, title ?: "Otomatisasi aktif")
+        putExtra(EXTRA_CONTENT, content ?: "Presensi terjadwal berjalan di latar belakang.")
       }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(intent) else ctx.startService(intent)
     }
@@ -42,7 +41,9 @@ class TetukoForegroundService : Service() {
 
   override fun onCreate() {
     super.onCreate()
-    createChannel()
+    TetukoNotificationHelper.createChannel(
+      this, CHANNEL_ID, "Otomatisasi presensi", NotificationManager.IMPORTANCE_LOW
+    )
     acquireWakeLock()
   }
 
@@ -61,8 +62,8 @@ class TetukoForegroundService : Service() {
         return START_NOT_STICKY
       }
       else -> {
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "TETUKO Automasi Aktif"
-        val content = intent?.getStringExtra(EXTRA_CONTENT) ?: "Scheduler presensi berjalan di latar belakang"
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Otomatisasi aktif"
+        val content = intent?.getStringExtra(EXTRA_CONTENT) ?: "Presensi terjadwal berjalan di latar belakang."
         startForeground(NOTIF_ID, buildNotification(title, content))
         acquireWakeLock()
       }
@@ -75,41 +76,15 @@ class TetukoForegroundService : Service() {
     super.onDestroy()
   }
 
-  private fun createChannel() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      val ch = NotificationChannel(CHANNEL_ID, "TETUKO Automasi", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Menjaga scheduler automasi presensi tetap aktif"
-        setShowBadge(false)
-      }
-      nm.createNotificationChannel(ch)
-    }
-  }
-
   private fun buildNotification(title: String, content: String): Notification {
-    val openIntent = Intent(this, MainActivity::class.java).apply {
-      flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-    }
-    val piFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
-    val pendingOpen = PendingIntent.getActivity(this, 0, openIntent, piFlags)
-
     val stopIntent = Intent(this, TetukoForegroundService::class.java).apply { action = ACTION_STOP }
-    val pendingStop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      PendingIntent.getForegroundService(this, 1, stopIntent, piFlags)
-    } else {
-      PendingIntent.getService(this, 1, stopIntent, piFlags)
-    }
-
-    return NotificationCompat.Builder(this, CHANNEL_ID)
-      .setContentTitle(title)
-      .setContentText(content)
-      .setSmallIcon(R.drawable.ic_tetuko_notif)
-      .setColor(0xFF2354B8.toInt())
+    val stop = PendingIntent.getService(
+      this, 1, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    return TetukoNotificationHelper.builder(this, CHANNEL_ID, title, content)
       .setOngoing(true)
-      .setAutoCancel(false)
       .setOnlyAlertOnce(true)
-      .setContentIntent(pendingOpen)
-      .addAction(0, "Hentikan", pendingStop)
+      .addAction(0, "Hentikan", stop)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .build()

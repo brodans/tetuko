@@ -1,4 +1,5 @@
-import 'leaflet/dist/leaflet.css';
+import PetaAbsen from '../components/peta';
+import { Modal } from '../components/ui/Modal';
 import { type WebPresensiTab, useAppContext } from '../context/AppContext';
 import React, {
   useCallback,
@@ -52,17 +53,12 @@ import {
   sesiKey,
   type SesiWebTersimpan,
 } from '../features/web/sesiWeb';
-import {
-  Modal,
-  ViewerBerkas,
-  type BerkasState,
-} from '../features/web/ViewerBerkas';
+import { ViewerBerkas, type BerkasState } from '../features/web/ViewerBerkas';
 import {
   CellWaktu,
   Lencana,
   Paginasi,
   Pesan,
-  Peta,
   SkeletonBaris,
   Tabel,
 } from '../features/web/bagian';
@@ -200,6 +196,23 @@ export default function WebPresensi() {
     alamat?: string;
   };
   const [peta, setPeta] = useState<PetaState | null>(null);
+  const titikPeta = useMemo(
+    () =>
+      peta?.lat != null && peta.lng != null
+        ? [
+            {
+              id: 'presensi',
+              nama: peta.judul || 'Lokasi presensi',
+              latitude: peta.lat,
+              longitude: peta.lng,
+              radius: 0,
+              dariServer: false,
+              aktif: true,
+            },
+          ]
+        : [],
+    [peta],
+  );
   const [berkas, setBerkas] = useState<BerkasState | null>(null);
 
   const captchaRef = useRef('');
@@ -1452,35 +1465,31 @@ export default function WebPresensi() {
 
       {peta && (
         <Modal
-          judul="Lokasi Presensi"
-          kotak
-          onTutup={() => setPeta(null)}
-          mediaMod={peta.lat != null}
+          open
+          onClose={() => setPeta(null)}
+          title="Lokasi Presensi"
+          flush={titikPeta.length > 0}
         >
-          {peta.err && (
-            <div className="p-5">
-              <Pesan tipe="error">{peta.err}</Pesan>
-            </div>
-          )}
-          {peta.lat != null && peta.lng != null && (
+          {titikPeta.length > 0 ? (
             <>
-              <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  {peta.judul}
-                </p>
+              <div className="px-5 pb-3">
+                <p className="text-sm font-semibold">{peta.judul}</p>
                 {peta.alamat && (
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {peta.alamat}
                   </p>
                 )}
               </div>
-              <Peta lat={peta.lat} lng={peta.lng} judul={peta.judul} />
+              <PetaAbsen
+                titik={titikPeta}
+                fokus={{ id: 'presensi' }}
+                className="h-[min(60dvh,420px)]"
+              />
             </>
-          )}
-          {peta.lat == null && !peta.err && (
-            <div className="p-5">
-              <Pesan tipe="info">Tidak ada koordinat untuk ditampilkan.</Pesan>
-            </div>
+          ) : (
+            <Pesan tipe={peta.err ? 'error' : 'info'}>
+              {peta.err || 'Koordinat tidak tersedia.'}
+            </Pesan>
           )}
         </Modal>
       )}

@@ -1,6 +1,5 @@
 import { AlertCircle, Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import React, { useEffect, useRef } from 'react';
-import L from 'leaflet';
+import React from 'react';
 
 function formatTanggal(raw: string): string {
   if (!raw || raw === '—') return raw;
@@ -120,73 +119,6 @@ export function SkeletonBaris({ cols = 6 }: { cols?: number }) {
         </td>
       ))}
     </tr>
-  );
-}
-
-export function Peta({
-  lat,
-  lng,
-  judul,
-}: {
-  lat: number;
-  lng: number;
-  judul?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<ReturnType<typeof L.map> | null>(null);
-  const markerRef = useRef<ReturnType<typeof L.circleMarker> | null>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    const el = ref.current;
-    const map = L.map(el, { zoomControl: true }).setView([lat, lng], 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(map);
-    const marker = L.circleMarker([lat, lng], {
-      radius: 9,
-      color: '#4f46e5',
-      weight: 3,
-      fillColor: '#4f46e5',
-      fillOpacity: 0.5,
-    })
-      .addTo(map)
-      .bindPopup(judul || 'Lokasi presensi')
-      .openPopup();
-    mapRef.current = map;
-    markerRef.current = marker;
-    let rafId: number;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => map.invalidateSize());
-    });
-    ro.observe(el);
-    const t = setTimeout(() => map.invalidateSize(), 50);
-    return () => {
-      clearTimeout(t);
-      cancelAnimationFrame(rafId);
-      ro.disconnect();
-      map.remove();
-      mapRef.current = null;
-      markerRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
-  }, []);
-  useEffect(() => {
-    const map = mapRef.current;
-    const marker = markerRef.current;
-    if (!map || !marker) return;
-    marker
-      .setLatLng([lat, lng])
-      .bindPopup(judul || 'Lokasi presensi')
-      .openPopup();
-    map.setView([lat, lng], map.getZoom(), { animate: false });
-  }, [lat, lng, judul]);
-  return (
-    <div
-      ref={ref}
-      className="aspect-square w-full rounded-b-2xl overflow-hidden"
-    />
   );
 }
 

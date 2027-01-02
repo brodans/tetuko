@@ -14,7 +14,7 @@ import {
   Skeleton,
   SkeletonList,
 } from '../components/ui/Surface';
-import PetaAbsen, { type TitikPeta } from '../components/ui/PetaAbsen';
+import PetaAbsen, { type TitikPeta } from '../components/peta';
 import { ConfirmDialog } from '../components/ui/Modal';
 import { rpcGetLokasiAbsen, type LokasiView } from '../lib/apiCalls';
 import { checkGeofence } from '../lib/geo';
@@ -331,9 +331,9 @@ export default function LokasiAbsen() {
         </div>
 
         {loading && locations.length === 0 ? (
-          <Skeleton className="aspect-square w-full rounded-xl sm:aspect-auto sm:h-[480px]" />
+          <Skeleton className="h-[min(56dvh,480px)] w-full rounded-2xl" />
         ) : (
-          <div className="aspect-square w-full sm:aspect-auto sm:h-[480px]">
+          <div className="h-[min(56dvh,480px)] w-full">
             <PetaAbsen
               titik={titikPeta}
               draggableId={draf ? '__draf__' : null}
@@ -347,8 +347,7 @@ export default function LokasiAbsen() {
                     ? { id: terpilih }
                     : fokusAwal
               }
-              height="100%"
-              className="h-full"
+              className="h-full rounded-2xl border border-slate-200 dark:border-slate-700"
             />
           </div>
         )}

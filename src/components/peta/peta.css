@@ -1,0 +1,92 @@
+.peta .maplibregl-canvas {
+  outline: none;
+}
+.peta .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-radius: 12px;
+  background: var(--kartu);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.12);
+}
+.peta .maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}
+.peta .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--garis);
+}
+.dark .peta .maplibregl-ctrl-icon,
+.dark .peta .maplibregl-ctrl-attrib-button {
+  filter: invert(1) brightness(1.6);
+}
+.peta .maplibregl-ctrl-attrib {
+  background: var(--kartu);
+  color: inherit;
+  font-size: 11px;
+}
+.peta .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.peta .maplibregl-popup-content {
+  padding: 12px 14px;
+  border: 1px solid var(--garis);
+  border-radius: 14px;
+  background: var(--kartu);
+  color: inherit;
+  font-family: var(--font-sans);
+  box-shadow: 0 12px 28px -8px rgb(4 25 77 / 0.35);
+}
+.peta .maplibregl-popup-tip {
+  border-top-color: var(--kartu);
+  border-bottom-color: var(--kartu);
+}
+.peta .maplibregl-popup-content > div {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.peta .maplibregl-popup-content strong {
+  font-size: 13px;
+}
+.peta .maplibregl-popup-content code {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.peta .dalam {
+  color: #059669;
+  font-weight: 600;
+}
+.peta .luar {
+  color: #d97706;
+  font-weight: 600;
+}
+.peta-penanda {
+  cursor: pointer;
+}
+.peta-penanda svg {
+  display: block;
+  filter: drop-shadow(0 3px 4px rgb(4 25 77 / 0.35));
+  transform-origin: bottom center;
+  transition: transform 0.15s;
+}
+.peta-penanda:hover svg,
+.peta-penanda:focus-visible svg,
+.peta-penanda.aktif svg {
+  transform: scale(1.14);
+}
+.peta-penanda:focus-visible,
+.peta-saya:focus-visible {
+  outline: none;
+}
+.peta-saya {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e11d48;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 6px rgb(225 29 72 / 0.22),
+    0 1px 4px rgb(0 0 0 / 0.3);
+}

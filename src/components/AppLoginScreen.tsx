@@ -2,15 +2,12 @@ import React, { useEffect, useReducer, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  CalendarClock,
   CheckCircle2,
   Clock,
   Eye,
   EyeOff,
-  FileText,
   Loader2,
   Lock,
-  MapPin,
   ShieldAlert,
   User,
 } from 'lucide-react';
@@ -23,8 +20,7 @@ import {
 import type { AppUserSafe, AppUserPermissions } from '../lib/appUserManager';
 import { createAdminAppUser, saveAppAuthSession } from '../lib/appAuthSession';
 import { APP_LOGO, APP_VERSION } from '../lib/appIdentity';
-import { AUTOMATION_AVAILABLE } from '../lib/deployMode';
-import LatarMasuk from './ui/LatarMasuk';
+import JamMasuk from './JamMasuk';
 import TombolTema from './ui/TombolTema';
 import { isTauriRuntime } from '../lib/nativeAutomation';
 import {
@@ -37,14 +33,6 @@ interface Props {
   isDarkMode: boolean;
   toggleDarkMode: () => void;
 }
-
-const FITUR = [
-  [MapPin, 'Presensi multi server'],
-  ...(AUTOMATION_AVAILABLE
-    ? [[CalendarClock, 'Jadwal otomatis'] as const]
-    : []),
-  [FileText, 'Laporan PDF & Excel'],
-] as const;
 
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_MS = 5 * 60 * 1000;
@@ -364,221 +352,150 @@ export default function AppLoginScreen({
   const terkunci = isLocked || isAuthing || isSuccess;
 
   return (
-    <div ref={loginViewportRef} className="login-page z-40 font-sans">
-      <LatarMasuk />
-      <main
-        className="relative mx-auto flex min-h-full w-full max-w-[1300px] flex-col px-4 sm:px-10"
-        style={{
-          paddingTop: 'var(--poni-atas)',
-          paddingBottom: 'var(--poni-bawah)',
-        }}
-      >
-        <div className="flex items-center justify-end pt-3">
-          <TombolTema isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
+    <div ref={loginViewportRef} className="masuk font-sans">
+      <section className="masuk-panggung">
+        <div className="orbit" aria-hidden="true">
+          <i />
+          <i />
+          <i />
         </div>
-
-        <div className="flex flex-1 items-center justify-center gap-12 py-6 lg:justify-between">
-          <section className="hidden max-w-[520px] lg:block">
-            <div className="flex items-center gap-6">
-              <img
-                src={APP_LOGO}
-                alt="Logo TETUKO"
-                width={96}
-                height={96}
-                className="h-24 w-24 object-contain drop-shadow-xl"
-              />
-              <div>
-                <p className="text-[42px] font-extrabold leading-tight tracking-[1px] text-[#102f58] dark:text-white">
-                  TETUKO
-                </p>
-                <p className="mt-1 text-[15px] leading-relaxed text-[#53719a] dark:text-slate-400">
-                  Teknologi Terpadu Komprehensif
-                </p>
-              </div>
-            </div>
-            <p className="mt-11 flex items-center gap-3 text-[11px] font-bold tracking-[2px] text-[#45618c] dark:text-slate-400">
-              <span className="h-0.5 w-7 bg-[#e0ad3b]" />
-              APLIKASI PRESENSI TERPADU
-            </p>
-            <p className="mt-4 text-[38px] font-bold leading-[1.27] tracking-[-1px] text-[#17365f] dark:text-white">
-              Presensi tepat waktu.
-              <br />
-              <span className="text-blue-600 dark:text-blue-400">
-                Semua dalam satu aplikasi.
-              </span>
-            </p>
-            <p className="mt-5 text-sm leading-[1.8] text-[#53719a] dark:text-slate-400">
-              Kelola presensi, perizinan, dan laporan dari beberapa server dalam
-              satu tempat.
-            </p>
-            <ul className="mt-7 flex flex-wrap gap-2">
-              {FITUR.map(([Icon, teks]) => (
-                <li
-                  key={teks}
-                  className="flex items-center gap-2 rounded-full border border-[#d7e3f1] bg-white/80 py-2 pl-3 pr-3.5 text-xs text-[#45618c] shadow-sm dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
-                >
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-100 text-blue-600 dark:bg-slate-700 dark:text-blue-300">
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  {teks}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <div className="w-full max-w-[460px]">
-            <div className="mb-6 flex items-center justify-center gap-3.5 lg:hidden">
-              <img
-                src={APP_LOGO}
-                alt=""
-                width={60}
-                height={60}
-                className="h-[60px] w-[60px] object-contain drop-shadow-lg"
-              />
-              <div>
-                <p className="text-2xl font-extrabold tracking-[0.5px] text-[#102f58] dark:text-white">
-                  TETUKO
-                </p>
-                <p className="text-xs text-[#53719a] dark:text-slate-400">
-                  Teknologi Terpadu Komprehensif
-                </p>
-              </div>
-            </div>
-
-            <div className="login-card">
-              <div className="login-heading">
-                <h1 className="login-title">Selamat Datang Kembali</h1>
-                <p className="login-description">
-                  Silakan login menggunakan username dan kata sandi Anda.
-                </p>
-              </div>
-
-              <form
-                onSubmit={handleAuthentication}
-                className="login-fields"
-                noValidate
-              >
-                {state.errorMessage && (
-                  <div
-                    role="alert"
-                    className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm ${isLocked ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-300' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300'}`}
-                  >
-                    {isLocked ? (
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    ) : (
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    )}
-                    <span className="min-w-0 flex-1">{state.errorMessage}</span>
-                    {isLocked && timeLeft > 0 && (
-                      <span className="flex items-center gap-1 font-bold tabular-nums">
-                        <Clock className="h-3.5 w-3.5" />
-                        {fmtTime(timeLeft)}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="login-username" className="mb-2 block">
-                    Username
-                  </label>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6b88b5]" />
-                    <input
-                      id="login-username"
-                      name="username"
-                      type="text"
-                      value={state.username}
-                      disabled={terkunci}
-                      onChange={(e) =>
-                        dispatch({
-                          type: 'SET_USERNAME',
-                          payload: e.target.value,
-                        })
-                      }
-                      className="w-full border pl-11 pr-4"
-                      placeholder="Masukkan username"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="login-password" className="mb-2 block">
-                    Kata Sandi
-                  </label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#6b88b5]" />
-                    <input
-                      id="login-password"
-                      name="password"
-                      type={showPin ? 'text' : 'password'}
-                      value={state.pin}
-                      disabled={terkunci}
-                      onChange={(e) =>
-                        dispatch({ type: 'SET_PIN', payload: e.target.value })
-                      }
-                      className="w-full border pl-11 pr-12"
-                      placeholder="Masukkan kata sandi"
-                      autoComplete="current-password"
-                      enterKeyHint="go"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPin(!showPin)}
-                      aria-label={
-                        showPin
-                          ? 'Sembunyikan kata sandi'
-                          : 'Tampilkan kata sandi'
-                      }
-                      aria-pressed={showPin}
-                      className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-[#6b88b5]"
-                    >
-                      {showPin ? (
-                        <EyeOff className="h-[18px] w-[18px]" />
-                      ) : (
-                        <Eye className="h-[18px] w-[18px]" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={terkunci}
-                  className="login-submit"
-                >
-                  {isSuccess ? (
-                    <>
-                      <CheckCircle2 className="h-[18px] w-[18px]" /> Berhasil,
-                      membuka aplikasi
-                    </>
-                  ) : isAuthing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Memproses…
-                    </>
-                  ) : isLocked ? (
-                    <>
-                      <Lock className="h-4 w-4" /> Login terkunci
-                    </>
-                  ) : (
-                    <>
-                      Login <ArrowRight className="h-[18px] w-[18px]" />
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
+        <div className="masuk-merek">
+          <img src={APP_LOGO} alt="" width={168} height={168} />
+          <div>
+            <p className="masuk-nama">TETUKO</p>
+            <p className="masuk-slogan">Teknologi Terpadu Komprehensif</p>
           </div>
         </div>
+        <JamMasuk />
+      </section>
 
-        <footer className="border-t border-[#c9daf0] py-4 text-center text-[11px] text-[#5d7aa2] dark:border-slate-700 dark:text-slate-400 lg:text-left">
-          © {new Date().getFullYear()} TETUKO · Versi {APP_VERSION}
-        </footer>
+      <main className="masuk-sisi">
+        <div className="masuk-tema">
+          <TombolTema isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
+        </div>
+        <div className="masuk-kotak">
+          <h1>Masuk ke TETUKO</h1>
+          <form
+            onSubmit={handleAuthentication}
+            className="masuk-form"
+            noValidate
+          >
+            {state.errorMessage && (
+              <div
+                role="alert"
+                className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm ${isLocked ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-300' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300'}`}
+              >
+                {isLocked ? (
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <span className="min-w-0 flex-1">{state.errorMessage}</span>
+                {isLocked && timeLeft > 0 && (
+                  <span className="flex items-center gap-1 font-bold tabular-nums">
+                    <Clock className="h-3.5 w-3.5" />
+                    {fmtTime(timeLeft)}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="login-username"
+                className="mb-2 block text-sm font-semibold"
+              >
+                Username
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  value={state.username}
+                  disabled={terkunci}
+                  onChange={(e) =>
+                    dispatch({
+                      type: 'SET_USERNAME',
+                      payload: e.target.value,
+                    })
+                  }
+                  className="w-full border pl-11 pr-4"
+                  placeholder="Username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="login-password"
+                className="mb-2 block text-sm font-semibold"
+              >
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPin ? 'text' : 'password'}
+                  value={state.pin}
+                  disabled={terkunci}
+                  onChange={(e) =>
+                    dispatch({ type: 'SET_PIN', payload: e.target.value })
+                  }
+                  className="w-full border pl-11 pr-12"
+                  placeholder="Kata sandi"
+                  autoComplete="current-password"
+                  enterKeyHint="go"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin(!showPin)}
+                  aria-label={
+                    showPin ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  }
+                  aria-pressed={showPin}
+                  className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-slate-400"
+                >
+                  {showPin ? (
+                    <EyeOff className="h-[18px] w-[18px]" />
+                  ) : (
+                    <Eye className="h-[18px] w-[18px]" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" disabled={terkunci} className="masuk-tombol">
+              {isSuccess ? (
+                <>
+                  <CheckCircle2 className="h-[18px] w-[18px]" /> Berhasil,
+                  membuka aplikasi
+                </>
+              ) : isAuthing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Memproses…
+                </>
+              ) : isLocked ? (
+                <>
+                  <Lock className="h-4 w-4" /> Terkunci
+                </>
+              ) : (
+                <>
+                  Masuk <ArrowRight className="h-[18px] w-[18px]" />
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+        <footer>Versi {APP_VERSION}</footer>
       </main>
     </div>
   );

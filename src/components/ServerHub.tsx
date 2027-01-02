@@ -61,7 +61,6 @@ import { loadAppAuthSession } from '../lib/appAuthSession';
 import { isProfileAllowed } from '../lib/appUserManager';
 import { saveNativeSessionContext } from '../lib/nativeSessionContextStore';
 import { useBackButton } from '../hooks/useBackButton';
-import LatarMasuk from './ui/LatarMasuk';
 import TombolTema from './ui/TombolTema';
 import AppAccountManagementModal from './AppAccountManagementModal';
 
@@ -580,8 +579,7 @@ export default function ServerHub({
   });
 
   return (
-    <div className="login-page font-sans">
-      <LatarMasuk />
+    <div className="hub font-sans">
       <div
         className="relative mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 sm:px-8"
         style={{

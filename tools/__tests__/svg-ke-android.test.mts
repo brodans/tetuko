@@ -10,6 +10,8 @@ it('mengubah logo resmi menjadi XML yang sah', () => {
   expect(Object.keys(hasil)).toEqual([
     'tetuko_icon_background',
     'tetuko_icon_foreground',
+    'tetuko_icon_monochrome',
+    'ic_tetuko_notif',
     'tetuko_splash',
   ]);
   for (const xml of Object.values(hasil)) {
@@ -17,6 +19,17 @@ it('mengubah logo resmi menjadi XML yang sah', () => {
     expect(dokumen.querySelector('parsererror')).toBeNull();
     expect(xml).not.toMatch(/NaN|undefined|url\(/);
   }
+});
+
+it('ikon notifikasi hanya berisi bentuk putih tanpa kotak latar', () => {
+  const { ic_tetuko_notif: ikon } = androidDrawables(
+    readFileSync('public/assets/logo.svg', 'utf8'),
+  );
+  const warna = new Set(
+    [...ikon.matchAll(/fillColor="([^"]+)"/g)].map(([, w]) => w),
+  );
+  expect([...warna]).toEqual(['#FFFFFF']);
+  expect(ikon.match(/<path /g)?.length).toBeGreaterThan(10);
 });
 
 it('menghitung batas kurva, bukan titik kendalinya', () => {

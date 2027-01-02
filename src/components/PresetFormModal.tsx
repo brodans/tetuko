@@ -5,7 +5,7 @@ import { Field, Input, ActionButton } from './ui/Surface';
 import Dropdown from './ui/Dropdown';
 import TimePicker from './ui/TimePicker';
 import StockFotoManager from './ui/StockFotoManager';
-import PetaAbsen, { type TitikPeta } from './ui/PetaAbsen';
+import PetaAbsen, { type TitikPeta } from './peta';
 import type {
   PresetOtomatisasi,
   TipePreset,
@@ -608,7 +608,7 @@ export default function PresetFormModal({
                   ? { id: '__draft__' }
                   : { latitude: -7.5, longitude: 112.7 }
               }
-              height="260px"
+              className="h-[min(40dvh,320px)]"
             />
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">

@@ -19,8 +19,8 @@ class TetukoBootReceiver : BroadcastReceiver() {
 
       TetukoForegroundService.start(
         context,
-        "TETUKO Automasi Aktif",
-        "Scheduler presensi aktif kembali setelah perangkat menyala"
+        "Otomatisasi aktif kembali",
+        "Presensi terjadwal berjalan di latar belakang."
       )
 
       // Best effort: bangunkan MainActivity agar runtime Tauri/Rust scheduler aktif.

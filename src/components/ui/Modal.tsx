@@ -1,35 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AlertTriangle, Info, X, XCircle } from 'lucide-react';
 import { useBackButton } from '../../hooks/useBackButton';
 import { createPortal } from 'react-dom';
 
 /**
- * Modal & dialog konfirmasi milik sendiri.
- *
- * Semua konfirmasi di aplikasi ini lewat komponen ini — tidak ada
- * `window.confirm` / `window.alert` / `window.prompt` bawaan browser.
- * Dialog native tidak bisa diberi gaya, tidak bisa waited, memblokir
- * pengetikan di input yang sama, dan tampilannya berbeda tiap OS.
- *
- * ## Kenapa tanpa `motion/react`
- *
- * Modal ini tadinya memakai `AnimatePresence` + `motion.div`. Itu
- * terlalu berat untuk sesuatu yang dibuka terus-menerus, karena tiga hal:
- *
- * 1. `` pada overlay — `backdrop-filter` memaksa browser
- *    mengambil ulang dan mengaburkan seluruh isi layar **di setiap frame**.
- * 2. `scale` pada panel — `transform: scale()` memicu perhitungan ulang
- *    isi panel tiap frame; `translate` tidak.
- * 3. `AnimatePresence` menahan elemen di DOM sampai animasi keluar selesai,
- *    sehingga ada jeda terasa setiap kali modal ditutup.
- *
- * Sekarang: animasi masuk pakai keyframe CSS (`.modal-panel-enter`),
- * overlay tanpa blur, dan panel hanya dianimasikan dengan `translateY`.
- * Semuanya compositor-only. Modal langsung hilang saat ditutup — lebih
- * terasa responsif daripada menunggu animasi.
- *
- * `@media (prefers-reduced-motion)` di `index.css` menonaktifkan
- * animasinya bagi pengguna yang meminta pengurangan gerakan.
+ * Satu kerangka untuk semua modal dan konfirmasi: lembar bawah di ponsel, dialog di layar lebar.
+ * Gaya dan animasinya di `styles/modal.css`.
  */
 
 /**
@@ -64,25 +40,25 @@ function bukaGulirHalaman(): void {
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
+  /** Tanpa judul, pemanggil menyediakan tombol tutupnya sendiri di `footer`. */
   title?: ReactNode;
-  /** Ikon di sebelah judul. */
   icon?: ReactNode;
-  /** Lebar maksimum, pakai class Tailwind. */
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: keyof typeof SIZES;
   children: ReactNode;
-  /** Aksi di footer; kalau kosong, tombol Tutup otomatis. */
   footer?: ReactNode;
-  /** Sembunyikan tombol × di kanan atas. */
-  hideClose?: boolean;
-  /** Sembunyikan seluruh footer modal. */
-  hideFooter?: boolean;
+  /** Baris di bawah judul yang tidak ikut tergulir, misalnya tab. */
+  toolbar?: ReactNode;
+  /** Isi menempel ke tepi, untuk peta dan pratinjau berkas. */
+  flush?: boolean;
+  /** Tinggi tetap, supaya panel tidak berubah ukuran saat tab berganti. */
+  tall?: boolean;
 }
 
-const SIZES: Record<NonNullable<ModalProps['size']>, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-4xl',
+const SIZES = {
+  sm: 'sm:max-w-sm',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-4xl',
 };
 
 export function Modal({
@@ -93,9 +69,11 @@ export function Modal({
   size = 'md',
   children,
   footer,
-  hideClose = false,
-  hideFooter = false,
+  toolbar,
+  flush = false,
+  tall = false,
 }: ModalProps) {
+  const judulId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -138,9 +116,9 @@ export function Modal({
 
   if (!open) return null;
 
-  const modal = (
+  return createPortal(
     <div
-      className="modal-overlay-enter modal-layer fixed inset-0 z-[95] flex items-center justify-center overscroll-none p-4 sm:p-6 bg-slate-950/70"
+      className="modal-layer modal-latar"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -150,56 +128,34 @@ export function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        onClick={(event) => event.stopPropagation()}
-        style={{
-          width:
-            'min(100%, calc(100vw - var(--dev-panel-right-offset, 0px) - 2rem))',
-        }}
-        className={`modal-panel-enter w-full ${SIZES[size]} max-h-[calc(100dvh-2rem)] flex flex-col bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl shadow-slate-950/30 overflow-hidden overscroll-contain outline-none`}
+        aria-labelledby={title ? judulId : undefined}
+        className={`modal-panel ${SIZES[size]} ${tall ? 'tinggi' : ''} text-slate-800 dark:text-slate-100`}
       >
         {title && (
-          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-700 shrink-0">
-            <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 min-w-0">
+          <div className="modal-kepala">
+            <h2 id={judulId}>
               {icon}
               <span className="truncate">{title}</span>
-            </h3>
-            {!hideClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0"
-                aria-label="Tutup"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="modal-tutup"
+              aria-label="Tutup"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         )}
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar px-5 py-4">
+        {toolbar}
+        <div className={`modal-isi custom-scrollbar ${flush ? 'rapat' : ''}`}>
           {children}
         </div>
-
-        {!hideFooter && (
-          <div className="shrink-0 px-5 py-3.5 border-t border-slate-100 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/30">
-            {footer ?? (
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
-              >
-                Tutup
-              </button>
-            )}
-          </div>
-        )}
+        {footer && <div className="modal-kaki">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
-
-  return typeof document === 'undefined'
-    ? modal
-    : createPortal(modal, document.body);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -260,14 +216,13 @@ export function ConfirmDialog({
       open={open}
       onClose={onCancel}
       size="sm"
-      hideClose
       footer={
-        <div className="flex flex-col-reverse sm:flex-row gap-2">
+        <div className="flex gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="sm:flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+            className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -275,7 +230,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`sm:flex-1 py-2.5 rounded-xl text-white text-xs font-bold transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${konf.button}`}
+            className={`flex-1 py-3 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${konf.button}`}
           >
             {loading ? 'Memproses...' : confirmLabel}
           </button>
@@ -289,10 +244,10 @@ export function ConfirmDialog({
           {konf.icon}
         </div>
         <div className="min-w-0 pt-0.5">
-          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+          <p className="text-base font-bold text-slate-800 dark:text-slate-100">
             {title}
           </p>
-          <div className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {message}
           </div>
         </div>

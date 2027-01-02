@@ -1,0 +1,182 @@
+/* Semua modal: lembar dari bawah di ponsel, dialog di tengah pada layar lebar.
+   Animasi hanya memakai opacity dan transform supaya ringan di ponsel. */
+.modal-layer {
+  right: var(--dev-panel-right-offset, 0px) !important;
+}
+.modal-latar {
+  position: fixed;
+  z-index: 95;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: calc(var(--poni-atas) + 24px);
+  background: rgb(4 12 32 / 0.6);
+  animation: modal-latar 0.18s ease-out both;
+}
+.modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--garis);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  outline: none;
+  background: var(--kartu);
+  box-shadow: 0 -20px 60px -20px rgb(4 12 32 / 0.5);
+  animation: modal-lembar 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.modal-panel.tinggi {
+  height: 100%;
+}
+.modal-kepala {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 10px 10px 20px;
+}
+.modal-kepala h2 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.modal-tutup {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  opacity: 0.65;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+.modal-tutup:hover {
+  background: rgb(100 116 139 / 0.14);
+  opacity: 1;
+}
+.modal-isi {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 20px;
+}
+.modal-isi.rapat {
+  padding: 0;
+}
+.modal-panel:not(:has(.modal-kepala)) .modal-isi:not(.rapat) {
+  padding-top: 22px;
+}
+.modal-kaki {
+  flex-shrink: 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--garis);
+}
+.modal-panel > :last-child {
+  padding-bottom: calc(18px + var(--poni-bawah));
+}
+.modal-panel > .modal-isi.rapat:last-child {
+  padding-bottom: var(--poni-bawah);
+}
+@media (min-width: 640px) {
+  .modal-latar {
+    align-items: center;
+    padding: 24px;
+  }
+  .modal-panel {
+    border-bottom: 1px solid var(--garis);
+    border-radius: 22px;
+    box-shadow: 0 30px 80px -24px rgb(4 12 32 / 0.6);
+    animation-name: modal-dialog;
+  }
+  .modal-panel.tinggi {
+    height: min(740px, 100%);
+  }
+  .modal-panel > :last-child {
+    padding-bottom: 20px;
+  }
+  .modal-panel > .modal-kaki:last-child {
+    padding-bottom: 14px;
+  }
+  .modal-panel > .modal-isi.rapat:last-child {
+    padding-bottom: 0;
+  }
+}
+@keyframes modal-latar {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-lembar {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes modal-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+/* Baris tab yang bisa digeser, dengan garis penanda di tab aktif. */
+.tab-gulir {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--garis);
+  scrollbar-width: none;
+}
+.tab-gulir::-webkit-scrollbar {
+  display: none;
+}
+.tab-gulir button {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  color: #64748b;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.dark .tab-gulir button {
+  color: #a3b1c6;
+}
+.tab-gulir button::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.tab-gulir button[aria-selected='true'] {
+  color: var(--color-blue-600);
+}
+.dark .tab-gulir button[aria-selected='true'] {
+  color: var(--color-blue-300);
+}
+.tab-gulir button[aria-selected='true']::after {
+  transform: none;
+}

@@ -203,18 +203,39 @@ function shapes(svg: string): string[] {
   return result;
 }
 
-/** `span` = lebar kanvas dalam satuan logo; pusat logo (300, 300) selalu di tengah. */
-function vector(sizeDp: number, span: number, content: string[]): string {
-  const move = round(span / 2 - 300);
+/** `span` = lebar kanvas dalam satuan logo; titik tengahnya pusat logo kecuali diminta lain. */
+function vector(
+  sizeDp: number,
+  span: number,
+  content: string[],
+  [cx, cy] = [300, 300],
+): string {
+  const moveX = round(span / 2 - cx);
+  const moveY = round(span / 2 - cy);
   return `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="${sizeDp}dp" android:height="${sizeDp}dp"
     android:viewportWidth="${round(span)}" android:viewportHeight="${round(span)}">
-  <group android:translateX="${move}" android:translateY="${move}">
+  <group android:translateX="${moveX}" android:translateY="${moveY}">
     ${content.join('\n    ')}
   </group>
 </vector>
 `;
+}
+
+/** Mahkota, wajah, dan sayap berwarna putih polos: Android hanya memakai bentuknya. */
+const LOGAM_DAN_KULIT =
+  /^(url\(#(goldMain|goldShade|skinLight)\)|#(FFE866|E3A468|D48E50|E8AE74))$/;
+
+function silhouette(svg: string): string[] {
+  const figure = svg.slice(0, svg.indexOf('<g id="tetuko-logo-text"'));
+  return [...figure.matchAll(/<path\b([^>]*)>/g)]
+    .map(([, source]) => attributes(source))
+    .filter((a) => LOGAM_DAN_KULIT.test(a.fill ?? ''))
+    .map(
+      (a) =>
+        `<path android:pathData="${a.d.replace(/\s+/g, ' ').trim()}" android:fillColor="#FFFFFF" />`,
+    );
 }
 
 export function androidDrawables(svg: string): Record<string, string> {
@@ -228,6 +249,8 @@ export function androidDrawables(svg: string): Record<string, string> {
   return {
     tetuko_icon_background: vector(108, 766, [fullBleed]),
     tetuko_icon_foreground: vector(108, 766, figure),
+    tetuko_icon_monochrome: vector(108, 766, silhouette(svg)),
+    ic_tetuko_notif: vector(24, 350, silhouette(svg), [324, 264]),
     // Lencana 132dp di tengah kanvas 288dp: sama persis dengan logo di index.html.
     tetuko_splash: vector(288, (288 / 132) * 436, all),
   };

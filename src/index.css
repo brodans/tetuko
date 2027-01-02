@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './styles/login.css';
 @import './styles/shell.css';
+@import './styles/modal.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -316,18 +317,6 @@
 }
 
 /* ─── Animations & Keyframes ──────────────────────────────────────── */
-/*
- * ⚠️ `@keyframes spin` sengaja tidak ditulis di sini.
- *
- * Semula ada, hanya untuk `.animate-spin-slow` — kelas yang tidak pernah
- * dipakai. Yang tidak terlihat dari diff: utility `animate-spin` milik
- * Tailwind juga memakai keyframes bernama `spin`, dan utility itu dipakai
- * di `src/pages/WebPresensi.tsx` untuk spinner saat memuat.
- *
- * Karena itu baris `@keyframes spin` tidak boleh ikut dihapus asal-asalan.
- * Sudah diverifikasi terpisah dengan `@tailwindcss/cli`: utility `animate-spin`
- * memunculkan keyframes-nya sendiri, jadi tidak bergantung pada berkas ini.
- */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -389,62 +378,6 @@
   animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── Modal: animasi ringan, tanpa blur & tanpa layout shift ────────
- *
- * Modal adalah tempat yang paling sering dibuka-tutup, jadi animasinya
- * harus murah. Tiga hal yang membuat modal terasa berat, dan ketiganya
- * sudah dihilangkan di sini:
- *
- * 1. **`backdrop-filter: blur()`** pada overlay. Ini penyebab utama
- *    "lemot": browser harus mengambil ulang seluruh isi layar di belakang
- *    setiap kali frame digambar ulang, lalu mengaburinya — di ponsel dan
- *    tablet itu bisa ratusan milidetik per frame. Diganti warna pekat
- *    saja; panel modalnya sendiri tetap berbayang.
- * 2. **`scale` pada panel.** `transform: scale()` memaksa browser
- *    menghitung ulang seluruh isi panel tiap frame (bukan cuma
- *    memindahkan bitmap seperti `translate`). Diganti `translateY` saja,
- *    yang murni operasi compositor.
- * 3. **Perubahan `overflow` pada `<body>`.** Shell aplikasi mengunci gulir
- *    dokumen dan memakai kolom konten sebagai satu-satunya area scroll,
- *    jadi modal tidak menambah atau menghilangkan scrollbar halaman kedua.
- *
- * Semua animasi ini hanya menyentuh `opacity` dan `transform`, jadi
- * berjalan di thread compositor tanpa memicu layout maupun paint isi.
- */
-.modal-layer {
-  right: var(--dev-panel-right-offset, 0px) !important;
-}
-
-.modal-layer.fixed.inset-0 {
-  --modal-safe-inset-top: 1rem;
-  --modal-safe-inset-right: 1rem;
-  --modal-safe-inset-bottom: 1rem;
-  --modal-safe-inset-left: 1rem;
-}
-
-body.is-native .modal-layer.fixed.inset-0 {
-  --modal-safe-inset-top: max(1rem, var(--poni-atas, var(--sat, 0px)));
-  --modal-safe-inset-right: max(1rem, var(--poni-kanan, 0px));
-  --modal-safe-inset-bottom: max(1rem, var(--poni-bawah, var(--sab, 0px)));
-  --modal-safe-inset-left: max(1rem, var(--poni-kiri, 0px));
-  padding: var(--modal-safe-inset-top) var(--modal-safe-inset-right)
-    var(--modal-safe-inset-bottom) var(--modal-safe-inset-left) !important;
-}
-
-body.is-native .modal-layer.fixed.inset-0.modal-fullscreen {
-  --modal-safe-inset-top: var(--poni-atas, var(--sat, 0px));
-  --modal-safe-inset-right: var(--poni-kanan, 0px);
-  --modal-safe-inset-bottom: var(--poni-bawah, var(--sab, 0px));
-  --modal-safe-inset-left: var(--poni-kiri, 0px);
-  padding: 0 !important;
-}
-
-.modal-layer.fixed.inset-0 > .modal-panel-enter {
-  max-height: calc(
-    100dvh - var(--modal-safe-inset-top) - var(--modal-safe-inset-bottom)
-  );
-}
-
 body.is-native .toast-container-safe {
   bottom: max(
     1rem,
@@ -452,42 +385,6 @@ body.is-native .toast-container-safe {
       var(--poni-bawah, var(--sab, env(safe-area-inset-bottom, 0px))) + 0.5rem
     )
   ) !important;
-}
-
-@keyframes modal-overlay-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes modal-panel-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.modal-overlay-enter {
-  animation: modal-overlay-in 0.14s ease-out both;
-}
-.modal-panel-enter {
-  animation: modal-panel-in 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-/* Saat menutup, `open` langsung false sehingga elemen dilepas seketika.
- * Without exit animation, tidak ada jeda "menunggu animasi" yang terasa
- * saat modal hilang. */
-@media (prefers-reduced-motion: reduce) {
-  .modal-overlay-enter,
-  .modal-panel-enter {
-    animation-duration: 0.01ms;
-  }
 }
 
 /* ─── Popup kalender (DatePicker) ───────────────────────────────────
@@ -536,9 +433,25 @@ body.is-native .toast-container-safe {
   isolation: isolate;
 }
 
-/*
- * ⚠️ Dua blok terakhir di berkas ini sudah dihapus karena tidak dirujuk satu
- * pun kelas di `src/**`: `.grid-pattern` (dekorasi grid halaman login) dan
- * `.custom-grid` (grid proyeksi titik absen di `LokasiAbsen.tsx`). Kalau
- * ternyata masih dipakai, bentuknya bukan gagal diam-diam — gridnya hilang.
- */
+/* Kotak peta. Ada di sini karena tampil sebelum pustaka petanya selesai dimuat. */
+.peta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  background: #e8eef7;
+}
+.dark .peta {
+  background: #111d33;
+}
+
+/* Perpindahan halaman dan tab. */
+.masuk-halus {
+  animation: masuk-halus 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes masuk-halus {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
