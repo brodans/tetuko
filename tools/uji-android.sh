@@ -55,7 +55,8 @@ grep -q 'Mesin preset berjalan di layanan latar' "$hasil/logcat.txt" || gagal 'M
 adb shell dumpsys alarm | grep -q JAGA_AUTOMATION || gagal 'Alarm penjaga otomatisasi tidak terpasang'
 # Ponsel sering membunuh aplikasi latar. Mesin harus hidup lagi sendiri tanpa aplikasinya dibuka.
 adb shell "kill -9 \$(pidof $paket)"
-jumlah_hidup() { grep -c 'Mesin preset berjalan di layanan latar' "$hasil/logcat.txt"; }
+# Dihitung per proses, karena rekaman log bisa memuat baris yang sama dua kali.
+jumlah_hidup() { awk '/Mesin preset berjalan di layanan latar/ { print $3 }' "$hasil/logcat.txt" | sort -u | wc -l; }
 for _ in $(seq 30); do [ "$(jumlah_hidup)" -ge 2 ] && break; sleep 2; done
 [ "$(jumlah_hidup)" -ge 2 ] || gagal 'Mesin preset tidak hidup lagi setelah prosesnya dibunuh'
 grep -q 'Mesin preset berhenti' "$hasil/logcat.txt" && gagal 'Mesin preset berhenti karena kesalahan'
@@ -63,5 +64,6 @@ adb shell cmd statusbar expand-notifications; sleep 3; foto 6-notifikasi
 adb shell cmd statusbar collapse
 
 sleep 1
-grep -E 'FATAL EXCEPTION' -A 20 "$hasil/logcat.txt" && gagal 'Aplikasi crash'
+# Hanya proses TETUKO: uiautomator milik alat uji kadang jatuh sendiri.
+grep -E "AndroidRuntime: Process: $paket|Fatal signal.*(tetuko|TETUKO)" -A 20 "$hasil/logcat.txt" && gagal 'Aplikasi crash'
 echo 'Uji Android lulus'
