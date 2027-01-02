@@ -1,5 +1,6 @@
 package id.tetuko.app
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
@@ -43,6 +45,33 @@ class TetukoForegroundService : Service() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(intent) else ctx.startService(intent)
     }
 
+    /** Mesin sedang berdetak di proses ini. */
+    @Volatile var berdetak = false
+      private set
+
+    private const val JEDA_PENJAGA_MS = 15 * 60_000L
+
+    private fun penjaga(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+      ctx, 2,
+      Intent(ctx, TetukoBootReceiver::class.java).setAction(TetukoBootReceiver.ACTION_JAGA),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Alarm yang menghidupkan layanan lagi bila sistem ponsel membunuhnya. */
+    fun pasangPenjaga(ctx: Context) {
+      try {
+        (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(
+          AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + JEDA_PENJAGA_MS, penjaga(ctx)
+        )
+      } catch (e: Exception) {
+        Log.w(TAG, "Alarm penjaga gagal dipasang", e)
+      }
+    }
+
+    private fun lepasPenjaga(ctx: Context) {
+      (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(penjaga(ctx))
+    }
+
     fun stop(ctx: Context) {
       val intent = Intent(ctx, TetukoForegroundService::class.java).apply { action = ACTION_STOP }
       ctx.startService(intent)
@@ -61,17 +90,24 @@ class TetukoForegroundService : Service() {
       try {
         System.loadLibrary("tetuko_lib")
         Log.i(TAG, "Mesin preset berjalan di layanan latar")
+        berdetak = true
         while (mesin === Thread.currentThread()) {
-          val kabar = JSONArray(detak(applicationInfo.dataDir))
-          for (n in 0 until kabar.length()) {
-            val satu = kabar.getJSONObject(n)
-            TetukoNotificationHelper.showNotification(this, satu.getString("judul"), satu.getString("isi"))
+          try {
+            val kabar = JSONArray(detak(applicationInfo.dataDir))
+            for (n in 0 until kabar.length()) {
+              val satu = kabar.getJSONObject(n)
+              TetukoNotificationHelper.showNotification(this, satu.getString("judul"), satu.getString("isi"))
+            }
+          } catch (e: Exception) {
+            // Satu detak yang gagal tidak menghentikan jadwal.
+            Log.w(TAG, "Satu detak preset gagal", e)
           }
           Thread.sleep(JEDA_DETAK_MS)
         }
       } catch (_: InterruptedException) {
       } catch (e: Throwable) {
         Log.e(TAG, "Mesin preset berhenti", e)
+        berdetak = false
         mesin = null
       }
     }, "tetuko-preset").apply { start() }
@@ -91,6 +127,7 @@ class TetukoForegroundService : Service() {
   }
 
   private fun hentikanMesin() {
+    berdetak = false
     mesin?.interrupt()
     mesin = null
   }
@@ -115,6 +152,7 @@ class TetukoForegroundService : Service() {
           .putBoolean(PREF_AKTIF, false)
           .putBoolean(PREF_DIHENTIKAN, olehPengguna)
           .apply()
+        lepasPenjaga(this)
         hentikanMesin()
         if (olehPengguna) matikanJadwal()
         releaseWakeLock()
@@ -127,6 +165,7 @@ class TetukoForegroundService : Service() {
         val content = intent?.getStringExtra(EXTRA_CONTENT) ?: "Presensi terjadwal berjalan di latar belakang."
         startForeground(NOTIF_ID, buildNotification(title, content))
         acquireWakeLock()
+        pasangPenjaga(this)
         mulaiMesin()
       }
     }

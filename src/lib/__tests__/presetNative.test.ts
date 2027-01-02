@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ABSEN_CHECK_TYPE } from '../presensiContract';
 import type { PresetOtomatisasi } from '../presetOtomatisasi';
+import { waktuAcakPreset } from '../presetOtomatisasi';
 import { bacaRiwayatMesin, logDariKejadian } from '../riwayatMesin';
 import { ringkasJadwal, susunJadwal } from '../sinkronPreset';
 
@@ -115,5 +116,19 @@ describe('kode jenis presensi', () => {
     expect(isi).toContain(`"pulang" => ${ABSEN_CHECK_TYPE.PULANG},`);
     expect(isi).toContain(`"siang" => ${ABSEN_CHECK_TYPE.SIANG},`);
     expect(isi).toContain(`_ => ${ABSEN_CHECK_TYPE.DATANG},`);
+  });
+});
+
+describe('jam acak preset', () => {
+  it('sama dengan mesin native dan menyisakan waktu mencoba lagi', () => {
+    // Nilai yang sama diuji di src-tauri/src/automation.rs.
+    const jam = (id: string, mulai: string, selesai: string) =>
+      waktuAcakPreset(id, '2027-01-04', mulai, selesai);
+    expect(jam('p1', '07:00', '07:30')).toBe('07:02');
+    expect(jam('p2', '23:30', '00:30')).toBe('23:55');
+    expect(jam('p3', '15:30', '15:33')).toBe('15:32');
+    for (let n = 0; n < 500; n++) {
+      expect(jam(`p${n}`, '07:00', '07:30')! <= '07:20').toBe(true);
+    }
   });
 });

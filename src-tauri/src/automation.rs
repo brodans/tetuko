@@ -22,9 +22,11 @@ use crate::presensi::{self, Galat, HasilAbsen, Identitas};
 const JEDA_DETAK: std::time::Duration = std::time::Duration::from_secs(20);
 /// Hasil pemeriksaan langganan dipakai ulang selama ini sebelum bertanya lagi.
 const MASA_CEK_LANGGANAN_MS: i64 = 10 * 60_000;
-/// Percobaan ulang: 30 detik, lalu dua kali lipat sampai lima menit.
+/// Percobaan ulang: 30 detik, lalu dua kali lipat sampai dua menit.
 const TUNDA_AWAL_MS: i64 = 30_000;
-const TUNDA_MAKS_MS: i64 = 5 * 60_000;
+const TUNDA_MAKS_MS: i64 = 2 * 60_000;
+/// Menit terakhir rentang yang disisakan untuk percobaan ulang.
+const CADANGAN_MENIT: u32 = 10;
 const SIMPAN_RIWAYAT_HARI: i64 = 31;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -62,6 +64,9 @@ pub struct ExecutionLogEntry {
     pub pesan: Option<String>,
     pub eksekusi_pada: i64,
     pub lokasi_dipilih: Option<String>,
+    /// Rentangnya habis tanpa presensi tercatat, dan pengguna sudah dikabari.
+    #[serde(default)]
+    pub ditutup: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -145,6 +150,8 @@ pub struct AutomationManager {
     client: reqwest::Client,
     /// Satu detak dalam satu waktu. Dua detak bersamaan bisa mengirim presensi dua kali.
     berjalan: tokio::sync::Mutex<()>,
+    /// Penyimpanan bergantian, karena semuanya memakai berkas sementara yang sama.
+    menyimpan: tokio::sync::Mutex<()>,
     percobaan: Mutex<HashMap<String, Percobaan>>,
     /// Peringatan langganan yang sudah dikirim hari ini.
     diperingatkan: Mutex<HashSet<String>>,
@@ -203,6 +210,7 @@ impl AutomationManager {
             path,
             client,
             berjalan: tokio::sync::Mutex::new(()),
+            menyimpan: tokio::sync::Mutex::new(()),
             percobaan: Mutex::default(),
             diperingatkan: Mutex::default(),
             antrean: Mutex::default(),
@@ -216,6 +224,7 @@ impl AutomationManager {
     }
 
     async fn save(&self) {
+        let _giliran = self.menyimpan.lock().await;
         let data = self.state.read().await.clone();
         let Ok(isi) = serde_json::to_string(&data) else {
             return;
@@ -326,7 +335,8 @@ fn waktu_acak(preset_id: &str, tanggal: &str, mulai: &str, selesai: &str) -> Opt
         hash ^= u32::from(b);
         hash = hash.wrapping_mul(16_777_619);
     }
-    let menit = (awal + hash % (durasi + 1)) % 1440;
+    let cadangan = (durasi / 3).min(CADANGAN_MENIT);
+    let menit = (awal + hash % (durasi - cadangan + 1)) % 1440;
     NaiveTime::from_hms_opt(menit / 60, menit % 60, 0)
 }
 
@@ -607,9 +617,9 @@ async fn jalankan_preset(
     kunci_profil: &str,
     profil: &ProfileAutomation,
     preset: &UnifiedPreset,
-    tanggal: NaiveDate,
+    jadwal: NaiveDate,
 ) {
-    let tanggal = tanggal.format("%Y-%m-%d").to_string();
+    let tanggal = jadwal.format("%Y-%m-%d").to_string();
     let kunci_hari = format!("{}::{tanggal}", identitas_profil(profil));
     let selesai = mgr
         .state
@@ -637,6 +647,11 @@ async fn jalankan_preset(
         }
         return;
     }
+    // Pemeriksaan tadi bisa membetulkan jam perangkat yang salah, jadi jadwalnya dipastikan lagi.
+    let (hari_ini, jam, hari) = waktu_wib(mgr.sekarang());
+    if jatuh_tempo(preset, hari_ini, jam, hari) != Some(jadwal) {
+        return;
+    }
 
     let mut lokasi = None;
     let (berhasil, pesan) = match kirim(mgr, profil, preset, &tanggal, &mut lokasi).await {
@@ -659,6 +674,7 @@ async fn jalankan_preset(
                 pesan: Some(pesan.clone()),
                 eksekusi_pada: waktu,
                 lokasi_dipilih: lokasi.clone(),
+                ditutup: false,
             },
         )
         .await;
@@ -696,6 +712,46 @@ fn tandai_gagal(mgr: &AutomationManager, kunci_coba: &str, kini: i64) {
     p.boleh_lagi_ms = kini + tunda_ms(p.jumlah);
 }
 
+/// Kabarkan preset yang sudah dicoba tetapi tidak tercatat sampai rentangnya habis.
+async fn tutup_yang_gagal(
+    mgr: &AutomationManager,
+    profil: &ProfileAutomation,
+    preset: &UnifiedPreset,
+    kini: (NaiveDate, NaiveTime, i32),
+) {
+    if !preset.aktif {
+        return;
+    }
+    let masih_jalan = jatuh_tempo(preset, kini.0, kini.1, kini.2);
+    for tgl in [Some(kini.0), kini.0.pred_opt()].into_iter().flatten() {
+        if masih_jalan == Some(tgl) {
+            continue;
+        }
+        let kunci_hari = format!("{}::{}", identitas_profil(profil), tgl.format("%Y-%m-%d"));
+        let pesan = {
+            let mut st = mgr.state.write().await;
+            st.runtime
+                .execution_log
+                .get_mut(&kunci_hari)
+                .and_then(|h| h.get_mut(&preset.id))
+                .filter(|e| !e.berhasil && !e.ditutup)
+                .map(|e| {
+                    e.ditutup = true;
+                    e.pesan.clone().unwrap_or_default()
+                })
+        };
+        if let Some(pesan) = pesan {
+            mgr.save().await;
+            let isi = format!("{pesan}\nJamnya sudah habis. Lakukan presensi manual.");
+            kabari(
+                mgr,
+                "Presensi otomatis tidak tercatat",
+                &isi_kabar(profil, preset, &isi),
+            );
+        }
+    }
+}
+
 /// Periksa semua jadwal satu kali.
 pub async fn tick(mgr: &AutomationManager) {
     let Ok(_kunci) = mgr.berjalan.try_lock() else {
@@ -711,16 +767,20 @@ pub async fn tick(mgr: &AutomationManager) {
             .collect()
     };
     let mut sudah = HashSet::new();
-    for (kunci_profil, p) in profil {
-        if !sudah.insert(identitas_profil(&p)) {
-            continue;
-        }
-        for preset in &p.unified_presets {
-            if let Some(tgl) = jatuh_tempo(preset, tanggal, jam, hari) {
-                jalankan_preset(mgr, &kunci_profil, &p, preset, tgl).await;
+    // Tiap akun berjalan sendiri, supaya server yang lambat tidak menahan akun lain.
+    // Preset dalam satu akun tetap berurutan karena memakai sesi yang sama.
+    let pekerjaan = profil
+        .iter()
+        .filter(|(_, p)| sudah.insert(identitas_profil(p)))
+        .map(|(kunci_profil, p)| async move {
+            for preset in &p.unified_presets {
+                if let Some(tgl) = jatuh_tempo(preset, tanggal, jam, hari) {
+                    jalankan_preset(mgr, kunci_profil, p, preset, tgl).await;
+                }
+                tutup_yang_gagal(mgr, p, preset, (tanggal, jam, hari)).await;
             }
-        }
-    }
+        });
+    futures_util::future::join_all(pekerjaan).await;
 }
 
 /// Satu detak dari layanan Android. Mengembalikan notifikasi yang harus ditampilkan, sebagai JSON.
@@ -745,7 +805,9 @@ pub fn start_background(app: AppHandle, mgr: Arc<AutomationManager>) {
         loop {
             tokio::time::sleep(JEDA_DETAK).await;
             if !mgr.layanan_hidup() {
-                tick(&mgr).await;
+                // Dijalankan terpisah: satu detak yang rusak tidak boleh menghentikan detak berikutnya.
+                let mgr = mgr.clone();
+                let _ = tauri::async_runtime::spawn(async move { tick(&mgr).await }).await;
             }
         }
     });
@@ -848,7 +910,7 @@ mod tests {
     }
 
     #[test]
-    fn jeda_percobaan_bertambah_lalu_berhenti_di_lima_menit() {
+    fn jeda_percobaan_bertambah_lalu_berhenti_di_dua_menit() {
         assert_eq!(tunda_ms(1), 30_000);
         assert_eq!(tunda_ms(2), 60_000);
         assert_eq!(tunda_ms(5), TUNDA_MAKS_MS);
@@ -1185,6 +1247,81 @@ mod tests {
         assert!(st.runtime.execution_log["jatim::1987::2027-01-04"]["masuk"].berhasil);
         drop(st);
         let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[tokio::test]
+    async fn gagal_sampai_jamnya_habis_dikabarkan_sekali() {
+        let (server, gateway) = nyalakan(ServerTiruan {
+            kunci_sah: "sah".into(),
+            tolak: Mutex::new(99),
+            ..Default::default()
+        })
+        .await;
+        let (mgr, folder) = mesin_uji("habis");
+        pasang_jadwal(&mgr, &gateway, "sah", "admin").await;
+        setel_jam(&mgr, "2027-01-04T07:30:00");
+        tick(&mgr).await;
+        let ditutup = |st: &AutomationStateFile| {
+            st.runtime.execution_log["jatim::1987::2027-01-04"]["masuk"].ditutup
+        };
+        assert!(!ditutup(&*mgr.state.read().await));
+        setel_jam(&mgr, "2027-01-04T07:31:00");
+        tick(&mgr).await;
+        assert!(ditutup(&*mgr.state.read().await));
+        // Sesudah jamnya habis tidak ada lagi yang dikirim.
+        assert_eq!(server.kiriman("absen").len(), 1);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[tokio::test]
+    async fn server_lambat_tidak_menahan_akun_lain() {
+        // Server ini menerima sambungan tetapi tidak pernah menjawab.
+        let macet = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let alamat_macet = format!("http://{}/service", macet.local_addr().unwrap());
+        let (server, gateway) = nyalakan(ServerTiruan {
+            kunci_sah: "sah".into(),
+            ..Default::default()
+        })
+        .await;
+        let (mgr, folder) = mesin_uji("lambat");
+        pasang_jadwal(&mgr, &gateway, "sah", "admin").await;
+        {
+            let mut st = mgr.state.write().await;
+            let contoh = st.profiles["jatim"].clone();
+            for n in 0..8 {
+                let mut p = contoh.clone();
+                p.username = format!("macet-{n}");
+                p.gateway_url = alamat_macet.clone();
+                st.profiles.insert(format!("jatim::macet-{n}"), p);
+            }
+        }
+        setel_jam(&mgr, "2027-01-04T07:30:00");
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(5), tick(&mgr)).await;
+        assert_eq!(server.kiriman("absen").len(), 1);
+        drop(macet);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn jam_acak_menyisakan_waktu_untuk_mencoba_lagi() {
+        for n in 0..500 {
+            let id = format!("p{n}");
+            let t = waktu_acak(&id, "2027-01-04", "07:00", "07:30").unwrap();
+            assert!(t <= parse_hhmm("07:20").unwrap());
+        }
+        // Nilai yang sama diuji di halaman, supaya jam yang ditampilkan sama dengan jam mesin.
+        let contoh = [
+            ("p1", "07:00", "07:30"),
+            ("p2", "23:30", "00:30"),
+            ("p3", "15:30", "15:33"),
+        ];
+        let hasil = contoh.map(|(id, a, b)| {
+            waktu_acak(id, "2027-01-04", a, b)
+                .unwrap()
+                .format("%H:%M")
+                .to_string()
+        });
+        assert_eq!(hasil, ["07:02", "23:55", "15:32"]);
     }
 
     #[tokio::test]

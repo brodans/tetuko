@@ -1043,7 +1043,10 @@ pub extern "system" fn Java_id_tetuko_app_TetukoForegroundService_detak<'a>(
     let Ok(folder) = env.get_string(&folder).map(String::from) else {
         return std::ptr::null_mut();
     };
-    let kabar = automation::detak_layanan(std::path::Path::new(&folder));
+    // Panik tidak boleh menembus ke Java karena akan mematikan seluruh aplikasi.
+    let kabar =
+        std::panic::catch_unwind(|| automation::detak_layanan(std::path::Path::new(&folder)))
+            .unwrap_or_else(|_| "[]".into());
     env.new_string(kabar)
         .map_or(std::ptr::null_mut(), |teks| teks.into_raw())
 }

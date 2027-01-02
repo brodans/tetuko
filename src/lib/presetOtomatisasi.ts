@@ -396,7 +396,10 @@ export function waktuAcakPreset(
   let hash = 2166136261;
   for (let i = 0; i < seed.length; i++)
     hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
-  const menitTerpilih = (mulai + ((hash >>> 0) % (durasi + 1))) % 1440;
+  // Menit terakhir disisakan untuk percobaan ulang; rumusnya sama dengan mesin native.
+  const cadangan = Math.min(10, Math.floor(durasi / 3));
+  const menitTerpilih =
+    (mulai + ((hash >>> 0) % (durasi - cadangan + 1))) % 1440;
   return `${String(Math.floor(menitTerpilih / 60)).padStart(2, '0')}:${String(menitTerpilih % 60).padStart(2, '0')}`;
 }
 export function waktuAcakPresetSudahTiba(
