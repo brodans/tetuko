@@ -10,11 +10,14 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   limit,
   orderBy,
   query,
+  runTransaction,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import {
@@ -32,6 +35,20 @@ const COLL_PENGATURAN = 'tetuko_pengaturan';
 const COLL_LANGGANAN = 'tetuko_langganan';
 const COLL_TAGIHAN = 'tetuko_tagihan';
 const DOC_BILLING = 'billing';
+
+/** Tagihan versi lama hanya menyimpan `id` dan `dibuatAt`, sedangkan layar membaca kolom di bawah. */
+function bacaTagihan(
+  id: string,
+  data: Partial<DokumenTagihan>,
+): DokumenTagihan {
+  return {
+    ...(data as DokumenTagihan),
+    id,
+    orderId: id,
+    createdAt: data.createdAt ?? data.dibuatAt,
+    waktuBayar: data.waktuBayar ?? data.dibayarAt,
+  };
+}
 
 function clean<T extends Record<string, any>>(obj: T): T {
   const out: any = Array.isArray(obj) ? [] : {};
@@ -92,28 +109,26 @@ export async function savePengaturanBilling(
   );
 }
 
+/**
+ * Langganan satu akun; `null` berarti memang belum pernah berlangganan.
+ *
+ * Kegagalan dilempar, tidak disamakan dengan `null`, supaya pemanggil bisa membedakan "belum bayar"
+ * dari "tidak bisa diperiksa".
+ */
 export async function loadLangganan(
   username: string,
 ): Promise<DokumenLangganan | null> {
-  try {
-    const snap = await getDoc(
-      doc(
-        db,
-        COLL_LANGGANAN,
-        String(username || '')
-          .trim()
-          .toLowerCase(),
-      ),
-    );
-    if (!snap.exists()) return null;
-    return {
-      ...(snap.data() as DokumenLangganan),
-      username: snap.id,
-    } as DokumenLangganan;
-  } catch (err) {
-    console.warn('[langganan] Gagal memuat langganan:', err);
-    return null;
-  }
+  const snap = await getDocFromServer(
+    doc(
+      db,
+      COLL_LANGGANAN,
+      String(username || '')
+        .trim()
+        .toLowerCase(),
+    ),
+  );
+  if (!snap.exists()) return null;
+  return { ...(snap.data() as DokumenLangganan), username: snap.id };
 }
 
 export async function mapLangganan(): Promise<Map<string, DokumenLangganan>> {
@@ -150,9 +165,7 @@ export async function loadTagihan(
     );
     const snap = await getDocs(q);
     const rows: DokumenTagihan[] = [];
-    snap.forEach((d) =>
-      rows.push({ ...(d.data() as DokumenTagihan), id: d.id }),
-    );
+    snap.forEach((d) => rows.push(bacaTagihan(d.id, d.data())));
     rows.sort((a, b) =>
       String(b.dibuatAt || '').localeCompare(String(a.dibuatAt || '')),
     );
@@ -179,9 +192,7 @@ export async function loadSemuaTagihan(batas = 200): Promise<DokumenTagihan[]> {
     );
     const snap = await getDocs(q);
     const rows: DokumenTagihan[] = [];
-    snap.forEach((d) =>
-      rows.push({ ...(d.data() as DokumenTagihan), id: d.id }),
-    );
+    snap.forEach((d) => rows.push(bacaTagihan(d.id, d.data())));
     return rows;
   } catch (err) {
     console.warn('[langganan] Gagal memuat semua tagihan:', err);
@@ -208,6 +219,24 @@ export async function hapusSemuaTagihan(): Promise<number> {
   const snap = await getDocs(query(collection(db, COLL_TAGIHAN), limit(500)));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
   return snap.size;
+}
+
+/**
+ * Pengguna menyatakan sudah membayar.
+ *
+ * Ini hanya pemberitahuan untuk admin. Masa aktif baru bertambah setelah admin mencocokkan uangnya
+ * dan menandai tagihan ini lunas.
+ */
+export async function konfirmasiTagihan(
+  orderId: string,
+  metode: DokumenTagihan['metode'],
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  await updateDoc(doc(db, COLL_TAGIHAN, orderId), {
+    metode,
+    dikonfirmasiAt: nowIso,
+    diperbaruiAt: nowIso,
+  });
 }
 
 export async function batalkanTagihan(orderId: string): Promise<void> {
@@ -331,6 +360,7 @@ export async function buatTagihan(input: {
     ref,
     clean({
       id: input.orderId,
+      orderId: input.orderId,
       username,
       usernameLabel: input.usernameLabel || username,
       paketId: input.paketId,
@@ -386,85 +416,94 @@ export async function catatPembayaran(params: {
   const nominal = Math.max(0, Math.floor(Number(params.nominal) || 0));
 
   // Idempoten: jangan perpanjang ulang order yang sudah lunas
+  // Semuanya satu transaksi, supaya dua admin yang menekan bersamaan tidak memperpanjang dua kali.
   const tagRef = doc(db, COLL_TAGIHAN, params.orderId);
-  const existingTag = await getDoc(tagRef);
-  if (existingTag.exists()) {
-    const td = existingTag.data() as any;
-    if (td?.status === 'lunas' && td?.username === username) {
-      const langRef0 = doc(db, COLL_LANGGANAN, username);
-      const ex0 = await getDoc(langRef0);
-      const d0 = ex0.exists() ? (ex0.data() as any) : null;
-      return {
-        masaAkhir: d0?.masaAkhir || nowIso,
-        masaMulai: d0?.masaMulai || nowIso,
-      };
-    }
-    if (td?.username && td.username !== username) {
-      throw new Error('Order ID ini sudah digunakan akun lain.');
-    }
-  }
-
   const langRef = doc(db, COLL_LANGGANAN, username);
-  const existing = await getDoc(langRef);
-  const existingData = existing.exists()
-    ? (existing.data() as DokumenLangganan)
-    : null;
-  const base =
-    existingData?.masaAkhir &&
-    new Date(existingData.masaAkhir).getTime() > now.getTime()
-      ? new Date(existingData.masaAkhir)
-      : now;
-  const masaAkhir = tambahDurasi(base, durasiAman, satuan).toISOString();
+  return runTransaction(db, async (tx) => {
+    const [existingTag, existing] = await Promise.all([
+      tx.get(tagRef),
+      tx.get(langRef),
+    ]);
+    if (existingTag.exists()) {
+      const td = existingTag.data() as any;
+      if (td?.status === 'lunas' && td?.username === username) {
+        const d0 = existing.exists() ? (existing.data() as any) : null;
+        return {
+          masaAkhir: d0?.masaAkhir || nowIso,
+          masaMulai: d0?.masaMulai || nowIso,
+        };
+      }
+      if (td?.username && td.username !== username) {
+        throw new Error('Order ID ini sudah digunakan akun lain.');
+      }
+    }
 
-  await setDoc(
-    langRef,
-    clean({
-      username,
-      usernameLabel:
-        params.usernameLabel || existingData?.usernameLabel || username,
-      aktif: true,
-      masaMulai: existingData?.masaMulai || nowIso,
-      masaAkhir,
-      paketId: String(params.paketId || 'manual').slice(0, 64),
-      paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(
-        0,
-        80,
-      ),
-      nominal,
-      durasi: durasiAman,
-      satuan,
-      orderIdTerakhir: params.orderId,
-      metodeTerakhir: params.metode,
-      sumberTerakhir: params.sumber,
-      diperbaruiAt: nowIso,
-    }),
-    { merge: true },
-  );
+    const existingData = existing.exists()
+      ? (existing.data() as DokumenLangganan)
+      : null;
+    const base =
+      existingData?.masaAkhir &&
+      new Date(existingData.masaAkhir).getTime() > now.getTime()
+        ? new Date(existingData.masaAkhir)
+        : now;
+    const masaAkhir = tambahDurasi(base, durasiAman, satuan).toISOString();
 
-  await setDoc(
-    tagRef,
-    clean({
-      id: params.orderId,
-      orderId: params.orderId,
-      username,
-      usernameLabel: params.usernameLabel || username,
-      paketId: String(params.paketId || 'manual').slice(0, 64),
-      paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(
-        0,
-        80,
-      ),
-      nominal,
-      durasi: durasiAman,
-      satuan,
-      metode: params.metode,
-      status: 'lunas',
-      sumber: params.sumber,
-      dibuatAt: nowIso,
-      dibayarAt: nowIso,
-      diperbaruiAt: nowIso,
-    }),
-    { merge: true },
-  );
+    tx.set(
+      langRef,
+      clean({
+        username,
+        usernameLabel:
+          params.usernameLabel || existingData?.usernameLabel || username,
+        aktif: true,
+        masaMulai: existingData?.masaMulai || nowIso,
+        masaAkhir,
+        paketId: String(params.paketId || 'manual').slice(0, 64),
+        paketLabel: String(
+          params.paketLabel || params.paketId || 'Paket',
+        ).slice(0, 80),
+        nominal,
+        durasi: durasiAman,
+        satuan,
+        orderIdTerakhir: params.orderId,
+        metodeTerakhir: params.metode,
+        sumberTerakhir: params.sumber,
+        totalBayar: (existingData?.totalBayar ?? 0) + nominal,
+        jumlahBayar: (existingData?.jumlahBayar ?? 0) + 1,
+        pembayaranTerakhir: {
+          orderId: params.orderId,
+          nominal,
+          metode: params.metode,
+          waktu: nowIso,
+        },
+        diperbaruiAt: nowIso,
+      }),
+      { merge: true },
+    );
 
-  return { masaAkhir, masaMulai: existingData?.masaMulai || nowIso };
+    tx.set(
+      tagRef,
+      clean({
+        id: params.orderId,
+        orderId: params.orderId,
+        username,
+        usernameLabel: params.usernameLabel || username,
+        paketId: String(params.paketId || 'manual').slice(0, 64),
+        paketLabel: String(
+          params.paketLabel || params.paketId || 'Paket',
+        ).slice(0, 80),
+        nominal,
+        durasi: durasiAman,
+        satuan,
+        metode: params.metode,
+        status: 'lunas',
+        sumber: params.sumber,
+        dibuatAt: existingTag.data()?.dibuatAt ?? nowIso,
+        dibayarAt: nowIso,
+        diperbaruiAt: nowIso,
+      }),
+      { merge: true },
+    );
+
+    return { masaAkhir, masaMulai: existingData?.masaMulai || nowIso };
+  });
 }

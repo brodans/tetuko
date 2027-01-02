@@ -6,7 +6,7 @@
  * - Bentuk kompat (modal): { orderId, metode, nominal } -> username/label diambil dari sesi app
  */
 import { apiUrl } from './apiBase';
-import { catatPembayaran, loadLangganan } from './langgananFirestore';
+import { konfirmasiTagihan } from './langgananFirestore';
 import { loadAppAuthSession } from './appAuthSession';
 
 export interface HasilAktivasiLangganan {
@@ -101,32 +101,15 @@ export async function aktifkanLangganan(
     }
   }
 
-  // Manual (qris / transfer): catat langsung (batas jujur)
+  // QRIS statis dan transfer: uangnya hanya bisa dicocokkan admin, jadi di sini tidak ada aktivasi.
   try {
-    const result = await catatPembayaran({
-      username,
-      usernameLabel,
-      orderId,
-      paketId,
-      paketLabel,
-      nominal,
-      durasi,
-      satuan,
-      metode,
-      sumber: 'manual',
-    });
-    const langganan = await loadLangganan(username);
+    await konfirmasiTagihan(orderId, metode);
     return {
       ok: true,
-      pesan: 'Pembayaran dicatat. Langganan diperpanjang.',
-      masaAkhir: result.masaAkhir,
-      tagihan: { id: orderId, status: 'lunas', nominal } as any,
-      langganan: (langganan || {
-        username,
-        masaAkhir: result.masaAkhir,
-      }) as any,
+      pesan: 'Konfirmasi terkirim. Menunggu verifikasi admin.',
+      status: 'menunggu',
     };
   } catch (err: any) {
-    return { ok: false, pesan: err?.message || 'Gagal mencatat pembayaran.' };
+    return { ok: false, pesan: err?.message || 'Gagal mengirim konfirmasi.' };
   }
 }

@@ -11,7 +11,9 @@ import {
   ShieldAlert,
   User,
 } from 'lucide-react';
+import { masukAdminCloud } from '../lib/adminCloud';
 import {
+  bersihkanSandiLama,
   verifyAdminCredentials,
   verifyAppUserPassword,
   sanitizeStr,
@@ -41,6 +43,8 @@ const MAX_PASSWORD_LEN = 128;
 const MIN_AUTH_DELAY_MS = 800;
 const LS_ATTEMPTS = 'tetuko_login_attempts';
 const LS_COOLDOWN = 'tetuko_cooldown_until';
+
+class KredensialSalah extends Error {}
 
 type AuthStatus = 'IDLE' | 'AUTHENTICATING' | 'LOCKED' | 'SUCCESS';
 interface AuthState {
@@ -260,6 +264,8 @@ export default function AppLoginScreen({
         authenticated = true;
         loginUser = createAdminAppUser(uname);
         loginPerms = DEFAULT_ADMIN_APP_PERMISSIONS;
+        await masukAdminCloud(pass);
+        void bersihkanSandiLama(pass).catch(() => {});
       }
 
       // 2) User (tetuko_users)
@@ -292,12 +298,24 @@ export default function AppLoginScreen({
         dispatch({ type: 'AUTH_SUCCESS' });
         setTimeout(() => onLogin(), 700);
       } else {
-        throw new Error('invalid');
+        throw new KredensialSalah();
       }
-    } catch {
+    } catch (err) {
       const elapsed = Date.now() - t0;
       if (elapsed < MIN_AUTH_DELAY_MS)
         await new Promise((r) => setTimeout(r, MIN_AUTH_DELAY_MS - elapsed));
+      if (!(err instanceof KredensialSalah)) {
+        // Server tidak terjangkau: bukan salah pengguna, jadi jatah percobaannya tidak berkurang.
+        console.warn('[masuk]', err);
+        dispatch({
+          type: 'AUTH_FAILED',
+          payload: {
+            attempts: state.attempts,
+            errorMsg: 'Server tidak terjangkau. Periksa koneksi internet.',
+          },
+        });
+        return;
+      }
       const nextAttempts = state.attempts + 1;
       try {
         localStorage.setItem(LS_ATTEMPTS, String(nextAttempts));

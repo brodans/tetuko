@@ -26,6 +26,14 @@ import {
 import { resetAutoLogin } from '../lib/serverAutoLogin';
 import { clearServerSessionCache } from '../lib/cacheManager';
 import { isFirebaseReady } from '../lib/firebase';
+import {
+  bacaBukti,
+  hapusBukti,
+  simpanBukti,
+  waktuServer,
+} from '../lib/aksesLangganan';
+import { siapkanAdminCloud } from '../lib/adminCloud';
+import { LayarStatusGagal } from '../features/gerbang/LayarStatusGagal';
 import { LayarTungguVerifikasi } from '../features/gerbang/LayarTungguVerifikasi';
 import { LayarLanggananHabis } from '../features/gerbang/LayarLanggananHabis';
 export {
@@ -37,6 +45,32 @@ export { LayarTungguVerifikasi } from '../features/gerbang/LayarTungguVerifikasi
 
 /** Berapa sering status langganan dicek ulang selama masa tunggu. */
 const JEDA_CEK_VERIFIKASI_MS = 5000;
+/** Jeda pemeriksaan ulang saat aplikasi sedang dipakai. */
+const JEDA_CEK_ULANG_MS = 5 * 60_000;
+
+/**
+ * Status terbaru dari server.
+ *
+ * Saat server tidak terjangkau, bukti terakhir dipakai selama masih berlaku. Tanpa bukti itu
+ * galatnya dilempar, sehingga aplikasi tetap terkunci.
+ */
+async function periksaLangganan(username: string) {
+  const { loadLangganan } = await import('../lib/langgananFirestore');
+  try {
+    if (!isFirebaseReady()) throw new Error('Server langganan belum diatur.');
+    const [dokumen, waktu] = await Promise.all([
+      loadLangganan(username),
+      waktuServer(),
+    ]);
+    if (dokumen) simpanBukti({ akun: username, dokumen, diperiksa: waktu });
+    else hapusBukti();
+    return { dokumen, waktu };
+  } catch (err) {
+    const bukti = bacaBukti(username);
+    if (!bukti) throw err;
+    return { dokumen: bukti.dokumen, waktu: Date.now() };
+  }
+}
 
 /**
  * Gerbang langganan.
@@ -114,6 +148,7 @@ export default function GerbangLangganan({
   const [pengaturan, setPengaturan] = useState<PengaturanBilling | null>(null);
   const [tagihan, setTagihan] = useState<DokumenTagihan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [gagal, setGagal] = useState(false);
   const [bayar, setBayar] = useState(false);
   /** Non-null selama masa tunggu verifikasi — lihat `LayarTungguVerifikasi`. */
   const [tunggu, setTunggu] = useState<InfoTungguVerifikasi | null>(null);
@@ -162,65 +197,52 @@ export default function GerbangLangganan({
     const seq = ++muatanSeq.current;
     const usang = () => seq !== muatanSeq.current;
     try {
-      /*
-       * Impor dinamis, bukan statis di atas file.
-       *
-       * `GerbangLangganan` ada di jalur muat awal, dan `langgananFirestore`
-       * menarik `akunFirestore` yang ikut menarik modul lain. Selama impornya
-       * statis, Vite menulis `modulepreload` untuk berkas-berkas itu ke
-       * `index.html`, jadi setiap orang membayarnya sebelum sempat melihat apa
-       * pun.
-       *
-       * ⚠️ Alasannya **bukan lagi** SDK Firestore — modul itu sudah tidak
-       * dipakai di peramban sama sekali. `firebase/firestore` (140 kB gzip,
-       * 35% bundle) hilang dari bundle karena pembacaan langganan & tagihan
-       * sekarang lewat `POST /api/panel-auth`, yang memverifikasi token.
-       *
-       * Yang dipisah modul murni tetap diimpor statis di atas: label status,
-       * format rupiah, dan perhitungan durasi itu murah, dan gerbang butuh
-       * mereka untuk menggambar tampilan sebelum data datang.
-       *
-       * `tools/analisis-graf-muat.mts` menjaga hal ini.
-       */
-      const { loadLangganan, loadPengaturanBilling, loadTagihan } =
+      // Impor dinamis: modul Firestore besar dan tidak dibutuhkan layar login.
+      const { loadPengaturanBilling, loadTagihan } =
         await import('../lib/langgananFirestore');
-
-      /*
-       * Tiga request, bukan satu Firestore read.
-       *
-       * Semuanya paralel dan ketiganya kecil: satu dokumen langganan milik
-       * pemanggil, satu dokumen pengaturan billing, dan 10 tagihan terakhir.
-       * Server yang memfilter tagihan berdasarkan nama akun dari token — jadi
-       * tidak ada permintaan yang bisa diarahkan ke akun lain.
-       */
-      const [doc, setting, daftarTagihan] = await Promise.all([
-        loadLangganan(username),
+      const [{ dokumen, waktu }, setting, daftarTagihan] = await Promise.all([
+        periksaLangganan(username),
         loadPengaturanBilling(),
         loadTagihan(username, 10),
       ]);
       if (usang()) return;
       setRingkasan(
-        ringkasanLangganan(username, doc, paketEfektif(setting), role),
+        ringkasanLangganan(
+          username,
+          dokumen,
+          paketEfektif(setting),
+          role,
+          new Date(waktu),
+        ),
       );
+      setGagal(false);
       setPengaturan(setting);
       setTagihan(daftarTagihan);
-    } catch (err: any) {
+    } catch (err) {
       if (usang()) return;
-      toast.error(err?.message ?? 'Gagal memeriksa status langganan.');
+      console.warn('[langganan] Status tidak bisa diperiksa:', err);
+      // Status lama tidak dipakai lagi: bukti luringnya sudah tidak berlaku.
+      setRingkasan(null);
+      setGagal(true);
     } finally {
       if (!usang()) setLoading(false);
     }
-  }, [username, role, toast]);
+  }, [username, role]);
 
   const muatStatusLangganan = useCallback(async () => {
     if (!username || !pengaturan) return;
     const seq = ++muatanSeq.current;
     try {
-      const { loadLangganan } = await import('../lib/langgananFirestore');
-      const doc = await loadLangganan(username);
+      const { dokumen, waktu } = await periksaLangganan(username);
       if (seq !== muatanSeq.current) return;
       setRingkasan(
-        ringkasanLangganan(username, doc, paketEfektif(pengaturan), role),
+        ringkasanLangganan(
+          username,
+          dokumen,
+          paketEfektif(pengaturan),
+          role,
+          new Date(waktu),
+        ),
       );
     } catch (err) {
       if (seq !== muatanSeq.current) return;
@@ -229,9 +251,41 @@ export default function GerbangLangganan({
   }, [username, pengaturan, role]);
 
   useEffect(() => {
+    if (role === 'admin') {
+      // Halaman admin meminta data begitu tampil, jadi identitasnya harus pulih lebih dulu.
+      void Promise.race([
+        siapkanAdminCloud(),
+        new Promise((lanjut) => setTimeout(lanjut, 3_000)),
+      ]).then(() => setLoading(false));
+      return;
+    }
     setLoading(true);
     void muat();
-  }, [muat]);
+  }, [muat, role]);
+
+  /*
+   * Periksa ulang selama dipakai, saat aplikasi dibuka lagi, dan tepat saat masa aktif habis.
+   * Tanpa ini langganan yang habis di tengah pemakaian baru terkunci setelah aplikasi ditutup.
+   */
+  const masaAkhir = ringkasan?.gratis ? '' : (ringkasan?.masaAkhir ?? '');
+  useEffect(() => {
+    if (role === 'admin') return;
+    const periksa = () => {
+      if (document.visibilityState === 'visible') void muat();
+    };
+    const berkala = setInterval(periksa, JEDA_CEK_ULANG_MS);
+    document.addEventListener('visibilitychange', periksa);
+    const sisa = masaAkhir ? Date.parse(masaAkhir) - Date.now() : 0;
+    const habis =
+      sisa > 0 && sisa < JEDA_CEK_ULANG_MS
+        ? setTimeout(periksa, sisa + 1_000)
+        : undefined;
+    return () => {
+      clearInterval(berkala);
+      clearTimeout(habis);
+      document.removeEventListener('visibilitychange', periksa);
+    };
+  }, [muat, role, masaAkhir]);
 
   /**
    * Lanjutkan masa tunggu yang tertinggal dari sebelum halaman dimuat ulang.
@@ -269,12 +323,12 @@ export default function GerbangLangganan({
       if (sisa <= 0) {
         hapusTungguVerifikasi();
         setTunggu(null);
-        setBayar(true);
-        toast.info('Waktu verifikasi habis. Silakan ulangi pembayaran.');
+        void muat();
+        toast.info('Belum diverifikasi admin. Tagihan Anda tetap tercatat.');
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [tunggu, toast]);
+  }, [tunggu, toast, muat]);
 
   /**
    * Periksa status selama masa tunggu.
@@ -338,6 +392,8 @@ export default function GerbangLangganan({
     if (bolehMasuk(ringkasan, role)) return;
     sudahAutoBuka.current = true;
     const menunggu = tagihan.filter((item) => item.status === 'menunggu');
+    // Sudah menyatakan bayar: jangan disodori pembayaran lagi.
+    if (menunggu.some((item) => item.dikonfirmasiAt)) return;
     if (menunggu.length > 0) {
       mulaiLewatTagihan(menunggu[0].orderId);
       return;
@@ -379,7 +435,9 @@ export default function GerbangLangganan({
    * tunggu, atau setelah pembayaran) tidak membuat kerangka muncul kembali.
    */
   const tampilkanKerangka =
-    loading && (!ringkasan || ringkasan.username !== username || !pengaturan);
+    loading &&
+    !gagal &&
+    (!ringkasan || ringkasan.username !== username || !pengaturan);
 
   /*
    * Lapor ke `AppShell` supaya kerangka yang sama tetap terpasang (tidak
@@ -393,33 +451,20 @@ export default function GerbangLangganan({
     return fallbackLoading ? <>{fallbackLoading}</> : null;
   }
 
-  /*
-   * ⚠️ Tanpa sumber kebenaran, gerbang **dikunci permanen** — jadi dilewati.
-   *
-   * Dua kondisi yang membuat `ringkasan` kosong:
-   *
-   * 1. `VITE_FIREBASE_*` belum terisi di peramban (`isFirebaseReady()` false).
-   * 2. Permintaan ke server gagal, jadi `loadLangganan()` mengembalikan
-   *    `null` — dokumen langganannya tidak terbaca.
-   *
-   * Kenapa gerbang dilewati, bukan diperketat: kalau gate tetap tertutup saat
-   * sumber kebacanya tidak ada, **setiap** akun terbaca "belum bayar" —
-   * termasuk yang sudah membayar. Dan tidak ada yang bisa membayar, karena
-   * pembayaran juga butuh dokumen yang sama. Hasilnya seluruh aplikasi
-   * terkunci dan tidak ada jalan keluar dari dalam aplikasi.
-   *
-   * ⚠️ Yang membuat "terkunci permanen" sulit noticed adalah bentuknya: aplikasi
-   * terbuka, tidak ada yang gagal, dan tidak ada yang complains. Perbaikan
-   * satu-satunya di luar aplikasi — `/api/health` yang melapor apakah
-   * kredensial Admin terpasang di server.
-   *
-   * Catatan: "tidak bisa login" **bukan** gejalanya. Autentikasi panel sudah
-   * pindah ke server (`POST /api/panel-auth`, yang memakai Admin SDK dan tidak
-   * butuh `VITE_*` sama sekali), jadi login tetap berhasil sementara status
-   * langganan tidak terbaca.
-   */
-  if (!isFirebaseReady() || !ringkasan) {
-    return <>{children}</>;
+  // Admin tidak berlangganan, dan harus selalu bisa masuk untuk memverifikasi pembayaran.
+  if (role === 'admin') return <>{children}</>;
+
+  if (gagal || !ringkasan) {
+    return (
+      <LayarStatusGagal
+        memeriksa={loading}
+        onCobaLagi={() => {
+          setLoading(true);
+          void muat();
+        }}
+        onKeluar={onKeluar}
+      />
+    );
   }
 
   /*

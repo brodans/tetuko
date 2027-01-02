@@ -103,10 +103,14 @@ export function PanelTagihanMenunggu({
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
-            Ada tagihan yang belum dibayar
+            {utama?.dikonfirmasiAt
+              ? 'Menunggu verifikasi admin'
+              : 'Ada tagihan yang belum dibayar'}
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-            Bayar tagihan ini, atau batalkan untuk memilih paket lain.
+            {utama?.dikonfirmasiAt
+              ? 'Pembayaran Anda sedang dicocokkan. Jangan membayar lagi.'
+              : 'Bayar tagihan ini, atau batalkan untuk memilih paket lain.'}
           </p>
         </div>
       </div>
@@ -133,7 +137,9 @@ export function PanelTagihanMenunggu({
                 </p>
               )}
             </div>
-            <Badge tone="amber">Menunggu pembayaran</Badge>
+            <Badge tone="amber">
+              {utama.dikonfirmasiAt ? 'Diverifikasi' : 'Menunggu pembayaran'}
+            </Badge>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 mt-4">

@@ -1,3 +1,4 @@
+import { gantiSandiAdminCloud } from '../../lib/adminCloud';
 import { useEffect, useState } from 'react';
 import {
   getAdminAuth,
@@ -84,6 +85,8 @@ export function AdminTab() {
           return;
         }
       }
+      // Akun server dulu: bila ditolak, kata sandi lama masih berlaku di kedua tempat.
+      await gantiSandiAdminCloud(oldP, newP);
       await setAdminPassword(newP);
       setMsgP('Password admin berhasil diperbarui.');
       setOldP('');

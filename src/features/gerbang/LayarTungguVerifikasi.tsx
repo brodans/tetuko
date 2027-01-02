@@ -129,8 +129,8 @@ export function LayarTungguVerifikasi({
             Kirim pesan di WhatsApp, lalu tunggu di halaman ini.
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
-            Bayar hanya sekali. Setelah 5 menit tanpa kabar, formulir pembayaran
-            terbuka lagi.
+            Bayar hanya sekali. Aplikasi terbuka sendiri setelah admin
+            mencocokkan pembayaran Anda.
           </p>
         </div>
 

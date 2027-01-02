@@ -19,12 +19,14 @@
     "lint": "eslint .",
     "knip": "knip --no-progress",
     "test": "vitest run",
+    "test:aturan": "npx --yes firebase-tools@14 emulators:exec --only firestore --project tetuko-uji \"vitest run --config tools/aturan/vitest.config.mts\"",
     "format": "prettier --write src api tools dev-server.ts",
     "format:check": "prettier --check src api tools dev-server.ts",
     "check": "npm run typecheck && npm run lint && npm run knip && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@firebase/rules-unit-testing": "^4.0.1",
     "@tailwindcss/postcss": "^4.3.1",
     "@tauri-apps/cli": "^2.5.0",
     "@testing-library/react": "^16.3.3",

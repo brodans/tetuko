@@ -1,8 +1,5 @@
 import type { PegawaiProfile } from '../context/AppContext';
 import { getServerProfile, type ServerProfileId } from './serverProfiles';
-import { db } from './firebase';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
-import { encryptPayload } from './encryption';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BKD unified session (profile-based, localStorage)
@@ -65,16 +62,6 @@ export function saveSession(
       nip,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    // Mirror ke Firestore (non-blocking) agar login/sesi tersimpan terpusat
-    try {
-      const key = `session_${profileId}`;
-      const encrypted = encryptPayload({ ...data, profile: data.profile });
-      void setDoc(
-        doc(db, 'settings', key),
-        { encrypted, updatedAt: new Date().toISOString() },
-        { merge: true },
-      ).catch(() => {});
-    } catch {}
   } catch {
     /* ignore */
   }
@@ -94,12 +81,6 @@ export function clearAllSessions(): void {
     }
     keysToRemove.forEach((k) => sessionStorage.removeItem(k));
   } catch {}
-  // Hapus mirror sesi di Firestore (best effort)
-  for (const pid of ['jatim', 'madiun'] as const) {
-    try {
-      void deleteDoc(doc(db, 'settings', `session_${pid}`)).catch(() => {});
-    } catch {}
-  }
 }
 
 export function tokenAktif(): string {

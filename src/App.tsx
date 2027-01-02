@@ -28,6 +28,7 @@ import GlobalPresetScheduler from './components/GlobalPresetScheduler';
 import ServerHub from './components/ServerHub';
 import { BkdShell } from './app/BkdShell';
 import GerbangLangganan from './components/GerbangLangganan';
+import { keluarAdminCloud } from './lib/adminCloud';
 import { useDarkMode } from './hooks/useDarkMode';
 import { AppErrorBoundary } from './app/AppErrorBoundary';
 import { ToastProvider } from './components/ui/Toast';
@@ -63,6 +64,7 @@ function AppRouter({
     try {
       clearAppAuthSession();
     } catch {}
+    void keluarAdminCloud();
     try {
       clearRememberedAppLogin();
     } catch {}

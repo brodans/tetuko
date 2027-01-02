@@ -592,6 +592,8 @@ export interface DokumenTagihan {
   catatan?: string;
   waktuBayar?: string;
   dibayarAt?: string;
+  /** Kapan pengguna menyatakan sudah membayar; belum tentu uangnya diterima. */
+  dikonfirmasiAt?: string;
   dibuatAt?: string;
   diperbaruiAt?: string;
   masaAkhirSetelah?: string;

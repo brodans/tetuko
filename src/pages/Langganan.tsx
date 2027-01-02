@@ -22,6 +22,7 @@ import {
 import { MonitoringLangganan } from '../features/langganan/MonitoringLangganan';
 import {
   hapusSemuaTagihan,
+  catatPembayaran,
   hapusTagihan,
   loadPengaturanBilling,
   loadSemuaTagihan,
@@ -312,15 +313,43 @@ function LanggananInner({
     status: 'lunas' | 'batal',
   ) => {
     try {
-      await setStatusTagihan(orderId, status);
+      const item = tagihan.find((t) => t.orderId === orderId);
+      if (status === 'lunas') {
+        if (!item) throw new Error('Tagihan tidak ditemukan. Muat ulang.');
+        // Tagihan dibuat di perangkat pengguna, jadi durasinya diambil dari paket resmi.
+        const resmi = paketById(paket, item.paketId);
+        if (!resmi)
+          throw new Error('Paket tagihan ini sudah tidak ada. Atur manual.');
+        if (item.nominal !== resmi.harga)
+          throw new Error(
+            `Nominal tagihan tidak sama dengan harga paket (${formatRupiah(resmi.harga)}). Atur manual.`,
+          );
+        await catatPembayaran({
+          username: item.username,
+          usernameLabel: item.usernameLabel,
+          orderId,
+          paketId: item.paketId,
+          paketLabel: item.paketLabel || item.paketId,
+          nominal: item.nominal,
+          durasi: resmi.durasi,
+          satuan: resmi.satuan,
+          metode: item.metode,
+          sumber: 'manual',
+        });
+      } else {
+        await setStatusTagihan(orderId, status);
+      }
       invalidasiCacheAdmin();
+      if (status === 'lunas') void muat();
       setTagihan((prev) =>
         prev.map((item) =>
           item.orderId === orderId ? { ...item, status } : item,
         ),
       );
       toast.success(
-        status === 'lunas' ? 'Tagihan ditandai lunas.' : 'Tagihan dibatalkan.',
+        status === 'lunas'
+          ? 'Tagihan lunas. Masa aktif diperpanjang.'
+          : 'Tagihan dibatalkan.',
       );
     } catch (err: any) {
       toast.error(err?.message ?? 'Gagal mengubah status tagihan.');

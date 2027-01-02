@@ -2,22 +2,63 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Login/konfigurasi per akun-profil & auth app (tanpa Firebase Auth, disimpan terenkripsi/hash).
+    // Admin masuk lewat Firebase Auth, dan uid-nya didaftarkan di `tetuko_admin` dari konsol Firebase.
+    function admin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/tetuko_admin/$(request.auth.uid));
+    }
+
+    match /tetuko_admin/{uid} {
+      allow read, write: if false;
+    }
+
+    // Hash kata sandi admin dibaca saat masuk, tetapi hanya admin yang boleh menggantinya.
+    match /settings/app_auth {
+      allow get: if true;
+      allow write: if admin();
+    }
+
+    // Akun server presensi per pengguna, isinya terenkripsi. Tidak bisa didaftar.
     match /settings/{docId} {
-      allow read, write: if true;
+      allow get, write: if docId.matches('login_.*');
     }
 
-    // Akun pengguna aplikasi TETUKO (admin kelola user, user verifikasi login)
     match /tetuko_users/{userId} {
-      allow read, write: if true;
+      // Masuk mencari satu username; mengunduh seluruh daftar hanya untuk admin.
+      allow list: if admin() || request.query.limit <= 1;
+      allow get, write: if admin();
     }
 
-    // Cadangan/kompatibilitas.
-    match /users/{userId} {
-      allow read, write: if true;
+    // Masa aktif hanya bisa diubah admin.
+    match /tetuko_langganan/{username} {
+      allow get: if true;
+      allow list, write: if admin();
     }
 
-    // Tolak akses ke koleksi lain secara default.
+    match /tetuko_pengaturan/{docId} {
+      allow get: if true;
+      allow write: if admin();
+    }
+
+    match /tetuko_tagihan/{orderId} {
+      allow get: if true;
+      allow list: if admin() || request.query.limit <= 30;
+      allow create: if admin() || request.resource.data.status == 'menunggu';
+      // Pengguna hanya boleh mengonfirmasi atau membatalkan; nominal dan paketnya tetap.
+      allow update: if admin() || (
+        resource.data.status == 'menunggu'
+        && request.resource.data.status in ['menunggu', 'batal']
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'metode', 'dikonfirmasiAt', 'diperbaruiAt'])
+      );
+      allow delete: if admin();
+    }
+
+    // Cadangan preset dan titik lokasi, terenkripsi. Tidak bisa didaftar.
+    match /cloud_sync/{docId} {
+      allow get, create, update: if true;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -5,18 +5,14 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   setDoc,
   deleteDoc,
   query,
   where,
   deleteField,
 } from 'firebase/firestore';
-import {
-  decryptAppCredential,
-  encryptAppCredential,
-  hashPinLayered,
-  verifyPinLayered,
-} from './encryption';
+import { decryptAppCredential, verifyPinLayered } from './encryption';
 import type { ServerProfileId } from './serverProfiles';
 import { AUTOMATION_AVAILABLE } from './deployMode';
 
@@ -179,35 +175,46 @@ export interface AppAdminAuth {
   updatedAt: number;
 }
 
+/** Melempar bila server tidak terjangkau, supaya gangguan jaringan tidak terbaca sebagai sandi salah. */
 export async function getAdminAuth(): Promise<AppAdminAuth> {
-  try {
-    const snap = await getDoc(doc(db, 'settings', AUTH_DOC));
-    if (snap.exists()) {
-      const d = snap.data() as any;
-      return {
-        adminUsername:
-          String(d.adminUsername || 'admin')
-            .toLowerCase()
-            .trim() || 'admin',
-        pinHash: d.pinHash,
-        pinEncrypted: d.pinEncrypted,
-        passwordHash: d.passwordHash,
-        updatedAt: Number(d.updatedAt || 0),
-      };
-    }
-  } catch {}
-  return { adminUsername: 'admin', updatedAt: 0 };
+  const snap = await getDoc(doc(db, 'settings', AUTH_DOC));
+  const d = (snap.data() ?? {}) as Partial<AppAdminAuth>;
+  return {
+    adminUsername:
+      String(d.adminUsername || 'admin')
+        .toLowerCase()
+        .trim() || 'admin',
+    pinHash: d.pinHash,
+    pinEncrypted: d.pinEncrypted,
+    passwordHash: d.passwordHash,
+    updatedAt: Number(d.updatedAt || 0),
+  };
 }
 
-export async function saveAdminAuth(
-  patch: Partial<AppAdminAuth>,
+async function saveAdminAuth(
+  patch: Pick<Partial<AppAdminAuth>, 'adminUsername' | 'passwordHash'>,
 ): Promise<void> {
-  const cur = await getAdminAuth();
   await setDoc(
     doc(db, 'settings', AUTH_DOC),
-    { ...cur, ...patch, updatedAt: Date.now() },
+    {
+      ...patch,
+      // Sandi versi lama bisa dibaca balik dengan kunci di aplikasi, jadi dihapus begitu ada hash.
+      ...(patch.passwordHash
+        ? { pinHash: deleteField(), pinEncrypted: deleteField() }
+        : {}),
+      updatedAt: Date.now(),
+    },
     { merge: true },
   );
+}
+
+/** Ganti sandi lama yang masih bisa dibaca balik dengan bcrypt. Dipanggil sesudah admin masuk. */
+export async function bersihkanSandiLama(password: string): Promise<void> {
+  const auth = await getAdminAuth();
+  if (!auth.pinEncrypted && !auth.pinHash) return;
+  await saveAdminAuth({
+    passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+  });
 }
 
 export async function verifyAdminCredentials(
@@ -245,9 +252,7 @@ export async function verifyAdminCredentials(
 export async function setAdminPassword(newPassword: string): Promise<void> {
   validateAppPassword(newPassword, 'Password admin');
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-  const pinHash = hashPinLayered(newPassword);
-  const pinEncrypted = encryptAppCredential(newPassword);
-  await saveAdminAuth({ passwordHash, pinHash, pinEncrypted });
+  await saveAdminAuth({ passwordHash });
 }
 
 export async function setAdminUsername(
@@ -295,6 +300,7 @@ export async function findAppUserByUsername(
   const q = query(
     collection(db, USERS_COLLECTION),
     where('username', '==', normalized),
+    limit(1),
   );
   const snap = await getDocs(q);
   if (snap.empty) return null;
