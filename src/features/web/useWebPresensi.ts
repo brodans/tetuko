@@ -233,9 +233,7 @@ export function useWebPresensi() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setCaptchaImg(null);
-      setCaptchaInfo(
-        `Gagal memuat captcha — ${msg}. Klik ikon refresh untuk coba lagi.`,
-      );
+      setCaptchaInfo(`${msg.replace(/\.$/, '')}. Muat ulang captcha.`);
     } finally {
       setLoadingCaptcha(false);
     }
