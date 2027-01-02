@@ -9,7 +9,6 @@ import {
   MapPin,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   UserCircle,
   XCircle,
 } from 'lucide-react';
@@ -66,12 +65,10 @@ function Row({
 function QuickAction({
   icon,
   title,
-  hint,
   onClick,
 }: {
   icon: React.ReactNode;
   title: string;
-  hint: string;
   onClick: () => void;
 }) {
   return (
@@ -86,9 +83,6 @@ function QuickAction({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
           {title}
-        </p>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-          {hint}
         </p>
       </div>
       <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -167,8 +161,6 @@ export default function Beranda() {
     <div className="space-y-6">
       <PageHeader
         title={`Halo, ${namaDepan}`}
-        subtitle={`${serverProfile.nama} · ${pegawai?.departemen || serverProfile.label}`}
-        icon={<Sparkles className="w-5 h-5" />}
         action={
           <>
             <ActionButton
@@ -181,7 +173,7 @@ export default function Beranda() {
               title="Sinkronkan data"
               className="!p-2 sm:!px-3 sm:!py-1.5"
             >
-              <span className="hidden sm:inline">Sync Data</span>
+              <span className="hidden sm:inline">Sinkronkan</span>
             </ActionButton>
             <ActionButton
               variant="secondary"
@@ -206,10 +198,10 @@ export default function Beranda() {
           value={jamMasukAktif ? 'Hadir' : 'Belum Absen'}
           hint={
             jamMasukAktif
-              ? `Masuk ${jamMasukAktif}`
+              ? undefined
               : todayPunches.length > 0
                 ? `${todayPunches.length} rekaman absen`
-                : 'Belum ada catatan'
+                : undefined
           }
           tone={jamMasukAktif ? 'emerald' : 'amber'}
           icon={
@@ -223,14 +215,12 @@ export default function Beranda() {
         <StatTile
           label="Jam Masuk"
           value={jamMasukAktif ?? '--:--'}
-          hint="Absen Datang hari ini"
           tone="blue"
           icon={<CalendarClock className="w-4 h-4" />}
         />
         <StatTile
           label="Jam Pulang"
           value={jamPulangAktif ?? '--:--'}
-          hint="Absen Pulang hari ini"
           tone="violet"
           icon={<CalendarClock className="w-4 h-4" />}
         />
@@ -240,7 +230,7 @@ export default function Beranda() {
           hint={
             lokasiAktif
               ? lokasiAktif.nama || lokasiAktif.nama_lokasi || 'Lokasi tersedia'
-              : 'Belum terdaftar di server pusat'
+              : undefined
           }
           tone={lokasiAktif ? 'emerald' : 'slate'}
           icon={<MapPin className="w-4 h-4" />}
@@ -251,7 +241,7 @@ export default function Beranda() {
         <Card>
           <CardTitle>Identitas Presensi</CardTitle>
           <div className="flex items-center gap-4 mb-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 overflow-hidden">
               {resolvedProfilePic ? (
                 <img
                   src={resolvedProfilePic}
@@ -279,11 +269,6 @@ export default function Beranda() {
           </div>
 
           <div className="space-y-2.5 text-sm">
-            <Row
-              label="NIP"
-              value={pegawai?.nip || loginForm.username || '-'}
-              mono
-            />
             <Row
               label="Satuan Kerja"
               value={pegawai?.departemen || '-'}
@@ -325,19 +310,16 @@ export default function Beranda() {
             <QuickAction
               icon={<Fingerprint className="w-5 h-5" />}
               title="Lakukan Absen"
-              hint="Catat kehadiran hari ini"
               onClick={() => setActivePage('tabPresensi')}
             />
             <QuickAction
               icon={<CalendarClock className="w-5 h-5" />}
               title="Ajukan Izin"
-              hint="Cuti, sakit, WFH"
               onClick={() => setActivePage('tabPerizinan')}
             />
             <QuickAction
               icon={<ShieldCheck className="w-5 h-5" />}
               title="Laporan"
-              hint="Rekap presensi"
               onClick={() => setActivePage('tabLaporan')}
             />
           </div>

@@ -716,7 +716,7 @@ export default function WebPresensi() {
         className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm space-y-4"
       >
         <div className="flex items-center gap-2">
-          <Shield className="w-4 h-4 text-indigo-500" />
+          <Shield className="w-4 h-4 text-blue-500" />
           <h2 className="font-semibold text-sm text-slate-800 dark:text-slate-200">
             Login {tampilDetail ? 'e-Presensi' : 'Web Presensi'}
           </h2>
@@ -771,7 +771,7 @@ export default function WebPresensi() {
                   placeholder="NIP 18 digit"
                   required
                   autoComplete="off"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 transition"
                 />
               </div>
               <div>
@@ -793,7 +793,7 @@ export default function WebPresensi() {
                     placeholder="Password"
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 transition"
                   />
                   <button
                     type="button"
@@ -833,7 +833,7 @@ export default function WebPresensi() {
                   autoComplete="off"
                   inputMode="numeric"
                   maxLength={6}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 transition"
                 />
               </div>
               <div className="order-1 flex items-center gap-2 sm:order-2">
@@ -859,7 +859,7 @@ export default function WebPresensi() {
                   type="button"
                   onClick={() => void refreshCaptcha()}
                   disabled={loadingCaptcha}
-                  className="h-11 w-11 shrink-0 grow rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 disabled:opacity-40 dark:hover:text-indigo-400 transition flex items-center justify-center sm:grow-0 sm:w-11"
+                  className="h-11 w-11 shrink-0 grow rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-blue-600 hover:border-blue-300 disabled:opacity-40 dark:hover:text-blue-400 transition flex items-center justify-center sm:grow-0 sm:w-11"
                   title="Muat ulang captcha"
                   aria-label="Muat ulang captcha"
                 >
@@ -878,7 +878,7 @@ export default function WebPresensi() {
           </p>
         )}
         {status && (
-          <div className="flex items-center gap-2 text-sm text-indigo-600 dark:text-indigo-400">
+          <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
             {memulihkanSesi && !loadingProses ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
             ) : (
@@ -893,7 +893,7 @@ export default function WebPresensi() {
             <button
               type="submit"
               disabled={loadingProses || loadingCaptcha || memulihkanSesi}
-              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
+              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
             >
               {loadingProses ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -935,7 +935,7 @@ export default function WebPresensi() {
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all sm:flex-none ${tab === t.id ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800'}`}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all sm:flex-none ${tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800'}`}
                 >
                   <Icon className="w-4 h-4" />
                   <span className="hidden sm:inline">{t.label}</span>
@@ -947,12 +947,12 @@ export default function WebPresensi() {
           {tab === 'imei' && (
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
               <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-indigo-500" />
+                <Cpu className="w-5 h-5 text-blue-500" />
                 IMEI Device
               </h2>
               {hasilImei?.imei ? (
                 <div className="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-5 py-4">
-                  <code className="flex-1 tabular-nums text-base font-semibold text-indigo-600 dark:text-indigo-400 tracking-wider break-all">
+                  <code className="flex-1 tabular-nums text-base font-semibold text-blue-600 dark:text-blue-400 tracking-wider break-all">
                     {hasilImei.imei}
                   </code>
                   <button
@@ -987,7 +987,7 @@ export default function WebPresensi() {
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  <Monitor className="w-5 h-5 text-indigo-500" />
+                  <Monitor className="w-5 h-5 text-blue-500" />
                   Riwayat Kehadiran
                 </h2>
                 <button
@@ -1086,7 +1086,7 @@ export default function WebPresensi() {
                             type="button"
                             onClick={() => void bukaPeta(r)}
                             disabled={r.lat == null}
-                            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-30 disabled:cursor-not-allowed dark:text-indigo-400 dark:hover:bg-indigo-950/30 transition-colors"
+                            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-30 disabled:cursor-not-allowed dark:text-blue-400 dark:hover:bg-blue-950/30 transition-colors"
                           >
                             <Map className="w-3.5 h-3.5" />
                           </button>
@@ -1115,7 +1115,7 @@ export default function WebPresensi() {
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  <UserSquare2 className="w-5 h-5 text-indigo-500" />
+                  <UserSquare2 className="w-5 h-5 text-blue-500" />
                   Detail Pegawai
                 </h2>
                 <button
@@ -1241,7 +1241,7 @@ export default function WebPresensi() {
                                 <button
                                   type="button"
                                   onClick={() => void lihatBerkas(r.berkas!)}
-                                  className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30 transition-colors"
+                                  className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30 transition-colors"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   Lihat
@@ -1274,7 +1274,7 @@ export default function WebPresensi() {
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-indigo-500" />
+                  <FileText className="w-5 h-5 text-blue-500" />
                   Perizinan / Cuti
                 </h2>
                 <div className="flex items-center gap-2">
@@ -1298,7 +1298,7 @@ export default function WebPresensi() {
                     type="button"
                     onClick={() => void muatSemuaPerizinan()}
                     disabled={memuatSemua || perizinanLoading}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg !p-2 sm:!px-3 sm:!py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 dark:text-indigo-400 dark:hover:bg-indigo-950/30 transition-colors border border-indigo-200 dark:border-indigo-800/40"
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg !p-2 sm:!px-3 sm:!py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-40 dark:text-blue-400 dark:hover:bg-blue-950/30 transition-colors border border-blue-200 dark:border-blue-800/40"
                   >
                     {memuatSemua ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1319,7 +1319,7 @@ export default function WebPresensi() {
                 </div>
               )}
               {semuaPerizinan && (
-                <div className="flex items-center justify-between rounded-xl bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/40 px-4 py-3 text-sm text-indigo-700 dark:text-indigo-300">
+                <div className="flex items-center justify-between rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/40 px-4 py-3 text-sm text-blue-700 dark:text-blue-300">
                   <span>
                     <strong>{semuaPerizinan.length}</strong> baris
                     {berkasUnik > 0 && (
@@ -1432,7 +1432,7 @@ export default function WebPresensi() {
                             <button
                               type="button"
                               onClick={() => void lihatBerkas(r.berkas!)}
-                              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/30 transition-colors"
+                              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30 transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>

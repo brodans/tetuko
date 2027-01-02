@@ -369,14 +369,10 @@ export function ServerCredsTab() {
           <Server className="w-4 h-4 text-blue-500" /> Kredensial Server
           Presensi
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-          Simpan kredensial per server (Jatim, Madiun). Anda bisa menambah
-          beberapa akun per server.
-        </p>
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">
-          Akun Aplikasi:
+          Akun Aplikasi
         </label>
         <CustomSelect
           value={targetUser}

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AlertTriangle, Info, X, XCircle } from 'lucide-react';
 import { useBackButton } from '../../hooks/useBackButton';
 import { createPortal } from 'react-dom';
+import { ActionButton } from './surface/Tombol';
 
 /**
  * Satu kerangka untuk semua modal dan konfirmasi: lembar bawah di ponsel, dialog di layar lebar.
@@ -17,6 +18,8 @@ import { createPortal } from 'react-dom';
  */
 let kunciGulir = 0;
 let overflowSebelum = '';
+/** Modal yang sedang terbuka, yang paling atas di akhir. Escape hanya menutup yang paling atas. */
+const tumpukan: symbol[] = [];
 
 function kunciGulirHalaman(): void {
   if (kunciGulir === 0) {
@@ -95,9 +98,11 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
 
+    const diri = Symbol('modal');
+    tumpukan.push(diri);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
+      if (event.key === 'Escape' && tumpukan[tumpukan.length - 1] === diri) {
+        event.stopImmediatePropagation();
         onCloseRef.current();
       }
     };
@@ -110,6 +115,7 @@ export function Modal({
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      tumpukan.splice(tumpukan.indexOf(diri), 1);
       bukaGulirHalaman();
     };
   }, [open]);
@@ -182,19 +188,16 @@ const CONFIRM_TONES = {
     icon: <Info className="w-5 h-5" />,
     iconClass:
       'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    button: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500',
   },
   warning: {
     icon: <AlertTriangle className="w-5 h-5" />,
     iconClass:
       'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    button: 'bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-500',
   },
   danger: {
     icon: <XCircle className="w-5 h-5" />,
     iconClass:
       'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
-    button: 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500',
   },
 } as const;
 
@@ -217,24 +220,18 @@ export function ConfirmDialog({
       onClose={onCancel}
       size="sm"
       footer={
-        <div className="flex gap-2.5">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
-          >
+        <>
+          <ActionButton variant="ghost" onClick={onCancel} disabled={loading}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </ActionButton>
+          <ActionButton
+            variant={tone === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}
-            disabled={loading}
-            className={`flex-1 py-3 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${konf.button}`}
+            loading={loading}
           >
-            {loading ? 'Memproses...' : confirmLabel}
-          </button>
-        </div>
+            {confirmLabel}
+          </ActionButton>
+        </>
       }
     >
       <div className="flex gap-3.5">

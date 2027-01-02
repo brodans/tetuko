@@ -16,7 +16,7 @@ export function ConfirmLogoutModal({
       open={open}
       tone="warning"
       title="Keluar atau ganti server?"
-      message="Sesi server saat ini berakhir dan Anda kembali ke pilihan server."
+      message="Anda akan kembali ke pilihan server."
       confirmLabel="Ya, keluar"
       loading={busy}
       onCancel={() => {

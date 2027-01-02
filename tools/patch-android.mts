@@ -293,7 +293,7 @@ if (existsSync(gradlePath)) {
   }
   // Template Tauri sudah mengecilkan kode di release saja, dengan semua berkas *.pro ikut dibaca.
   // Jangan menyalakannya di debug: tanpa aturan -keep, metode yang dipanggil Rust ikut terbuang.
-  if (!gradle.includes('isMinifyEnabled = true'))
+  if (!/optimization\s*\{\s*enable = true/.test(gradle))
     throw new Error('Build release tidak lagi dikecilkan oleh template Tauri.');
   if (!gradle.includes('manifestPlaceholders["usesCleartextTraffic"]')) {
     gradle = gradle.replace(

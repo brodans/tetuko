@@ -275,14 +275,14 @@ export default function PresetFormModal({
         title={modeEdit ? 'Edit Preset' : 'Tambah Preset'}
         icon={<Zap className="w-4 h-4 text-amber-500" />}
         footer={
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <ActionButton variant="ghost" size="sm" onClick={onTutup}>
+          <>
+            <ActionButton variant="ghost" onClick={onTutup}>
               Batal
             </ActionButton>
-            <ActionButton variant="primary" size="sm" onClick={handleSimpan}>
+            <ActionButton variant="primary" onClick={handleSimpan}>
               {modeEdit ? 'Simpan Perubahan' : 'Tambah Preset'}
             </ActionButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-5">
@@ -541,10 +541,10 @@ export default function PresetFormModal({
         title="Tambah Lokasi"
         icon={<MapPin className="w-4 h-4 text-blue-500" />}
         footer={
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <>
             <ActionButton
               variant="ghost"
-              size="sm"
+
               onClick={() => setAddLokOpen(false)}
               disabled={addLokBusy}
             >
@@ -552,13 +552,13 @@ export default function PresetFormModal({
             </ActionButton>
             <ActionButton
               variant="primary"
-              size="sm"
+
               onClick={() => void handleTambahLokasi()}
               disabled={addLokBusy}
             >
               {addLokBusy ? 'Menyimpan...' : 'Simpan Lokasi'}
             </ActionButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3">
@@ -611,10 +611,6 @@ export default function PresetFormModal({
               className="h-[min(40dvh,320px)]"
             />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Klik peta untuk memilih titik, lalu beri nama dan simpan. Lokasi
-            akan tersimpan dan bisa langsung dipilih di preset.
-          </p>
         </div>
       </Modal>
     </>

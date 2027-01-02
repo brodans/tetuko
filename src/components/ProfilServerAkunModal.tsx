@@ -164,13 +164,12 @@ export default function ProfilServerAkunModal({
       title="Profil Akun Server"
       icon={<ShieldCheck className="w-5 h-5 text-blue-500" />}
       footer={
-        <div className="flex items-center gap-2">
-          <ActionButton variant="ghost" size="sm" onClick={onClose}>
+        <>
+          <ActionButton variant="ghost" onClick={onClose}>
             Tutup
           </ActionButton>
           {mode === 'password' ? (
             <ActionButton
-              className="flex-1"
               loading={gantiSibuk}
               onClick={() => void handleGantiPassword()}
               icon={<KeyRound className="w-4 h-4" />}
@@ -179,7 +178,6 @@ export default function ProfilServerAkunModal({
             </ActionButton>
           ) : (
             <ActionButton
-              className="flex-1"
               loading={unggahSibuk}
               disabled={!fotoBerkas}
               onClick={() => void handleUnggahFoto()}
@@ -188,7 +186,7 @@ export default function ProfilServerAkunModal({
               Unggah Foto
             </ActionButton>
           )}
-        </div>
+        </>
       }
     >
       <div className="min-h-[22rem] space-y-4">

@@ -268,20 +268,16 @@ export function MonitoringLangganan({
         >
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-blue-500" />
-            <span>Monitoring Langganan Pengguna</span>
+            <span>Langganan Pengguna</span>
           </div>
         </CardTitle>
-        <p className="mt-1 mb-4 text-xs text-slate-500 dark:text-slate-400">
-          Atur status langganan per akun user (gratis, perpanjang, set masa
-          aktif, riwayat).
-        </p>
 
         {loading ? (
           <SkeletonTable columns={5} rows={5} />
         ) : rows.length === 0 ? (
           <EmptyState
             message="Belum ada akun user."
-            hint="Tambahkan user di tab Pengguna & Akses, lalu atur langganannya di sini."
+            hint="Tambahkan dulu di tab Pengguna."
           />
         ) : (
           <DataTable columns={kolom} rows={rows} keyOf={(r) => r.username} />

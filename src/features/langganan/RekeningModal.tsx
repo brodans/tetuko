@@ -6,7 +6,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Modal } from '../../components/ui/Modal';
 import { Landmark } from 'lucide-react';
-import { Field, Input } from '../../components/ui/Surface';
+import { ActionButton, Field, Input } from '../../components/ui/Surface';
 
 // ═══════════════════════════════════════════════════════════════════════
 //  Dialog: rekening
@@ -49,23 +49,14 @@ export function RekeningModal({
       icon={<Landmark className="w-5 h-5 text-blue-500" />}
       size="sm"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="sm:flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
-          >
+        <>
+          <ActionButton variant="ghost" onClick={onClose}>
             Batal
-          </button>
-          <button
-            type="button"
-            onClick={() => void simpan()}
-            disabled={menyimpan}
-            className="sm:flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
-          >
-            {menyimpan ? 'Menyimpan...' : 'Simpan'}
-          </button>
-        </div>
+          </ActionButton>
+          <ActionButton loading={menyimpan} onClick={() => void simpan()}>
+            Simpan
+          </ActionButton>
+        </>
       }
     >
       <div className="space-y-3">
@@ -122,10 +113,6 @@ export function RekeningModal({
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
-            Hanya lima bank ini yang didukung — ikonnya dipakai di layar
-            pembayaran pengguna.
-          </p>
         </div>
         <Field label="Nomor Rekening">
           <Input

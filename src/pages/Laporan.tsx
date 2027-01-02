@@ -407,25 +407,24 @@ function BkdLaporan() {
           value={stats.total}
           tone="blue"
           icon={<CalendarRange className="w-4 h-4" />}
-          hint={`${stats.hari} hari terliput`}
+          hint={`${stats.hari} hari`}
         />
         <StatTile
           label="Hadir"
           value={stats.hadir}
           tone="emerald"
-          hint={formatMinutes(stats.rataMasuk)}
+          hint={`Rata-rata masuk ${formatMinutes(stats.rataMasuk)}`}
         />
         <StatTile
           label="Terlambat"
           value={stats.terlambat}
           tone="amber"
-          hint={formatMinutes(stats.rataKeluar)}
+          hint={`Rata-rata pulang ${formatMinutes(stats.rataKeluar)}`}
         />
         <StatTile
           label="Belum Absen Pulang"
           value={stats.tanpaPulang}
           tone="rose"
-          hint="Absen pulang belum tercatat"
         />
       </div>
 
@@ -513,17 +512,6 @@ function BkdLaporan() {
             rows={filtered}
             keyOf={(row, index) => `${row.nama}-${row.waktu}-${index}`}
           />
-        )}
-
-        {visible.length > 0 && (
-          <p className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-400 dark:text-slate-500 print:hidden">
-            Sumber data:{' '}
-            <span className="tabular-nums">
-              {serverProfile?.gatewayUrl || 'server presensi aktif'}
-            </span>{' '}
-            · akun {(pegawai?.nip || loginForm.username || '-') ?? '-'}
-            {reportType === 'rekap' && ' · rekap dihitung lokal'}
-          </p>
         )}
       </Card>
     </div>

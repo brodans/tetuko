@@ -895,42 +895,41 @@ function BkdPresensi() {
             setDrafPeta(null);
           }}
           size="lg"
+          flush
           title="Pilih Titik Absen"
           footer={
-            <div className="flex w-full items-center justify-between gap-3">
-              <span className="min-w-0 truncate tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
+            <>
+              <span className="modal-info tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                 {drafPeta
                   ? `${drafPeta.latitude.toFixed(6)}, ${drafPeta.longitude.toFixed(6)}`
                   : 'Pilih koordinat'}
               </span>
-              <div className="flex shrink-0 gap-2">
-                <ActionButton
-                  variant="ghost"
-                  onClick={() => {
-                    setPilihOpen(false);
-                    setDrafPeta(null);
-                  }}
-                >
-                  Batal
-                </ActionButton>
-                <ActionButton
-                  variant="primary"
-                  disabled={!drafPeta}
-                  onClick={() => {
-                    if (!drafPeta) return;
-                    setKoordinatSementara(drafPeta);
-                    setDrafPeta(null);
-                    setPilihOpen(false);
-                    setDialogAbsenOpen(false);
-                  }}
-                >
-                  Gunakan sementara
-                </ActionButton>
-              </div>
-            </div>
+              <ActionButton
+                variant="ghost"
+                onClick={() => {
+                  setPilihOpen(false);
+                  setDrafPeta(null);
+                }}
+              >
+                Batal
+              </ActionButton>
+              <ActionButton
+                variant="primary"
+                disabled={!drafPeta}
+                onClick={() => {
+                  if (!drafPeta) return;
+                  setKoordinatSementara(drafPeta);
+                  setDrafPeta(null);
+                  setPilihOpen(false);
+                  setDialogAbsenOpen(false);
+                }}
+              >
+                Pakai Titik Ini
+              </ActionButton>
+            </>
           }
         >
-          <div className="aspect-square w-full overflow-hidden rounded-xl">
+          <div className="h-[min(60dvh,520px)]">
             <PetaAbsen
               titik={titikPeta}
               draggableId={drafPeta ? '__draf__' : null}

@@ -580,10 +580,7 @@ function LanggananInner({
             Riwayat Pembayaran Akun
           </CardTitle>
           {tagihan.length === 0 ? (
-            <EmptyState
-              message="Belum ada tagihan."
-              hint="Tagihan dibuat otomatis saat pengguna memilih paket."
-            />
+            <EmptyState message="Belum ada tagihan." />
           ) : (
             <DataTable
               columns={kolomTagihan}
@@ -626,7 +623,7 @@ function LanggananInner({
       <ConfirmDialog
         open={Boolean(konfirmasiHapus)}
         title="Hapus Tagihan?"
-        message={`Tagihan ${konfirmasiHapus} akan dihapus permanen. Riwayat pembayaran yang sudah tercatat di akun pengguna tidak ikut terhapus.`}
+        message={`Tagihan ${konfirmasiHapus} akan dihapus permanen.`}
         confirmLabel="Ya, Hapus"
         tone="danger"
         loading={menghapusTagihanId === konfirmasiHapus}
@@ -636,7 +633,7 @@ function LanggananInner({
       <ConfirmDialog
         open={konfirmasiHapusSemua}
         title="Hapus Semua Riwayat Pembayaran?"
-        message="Seluruh tagihan akan dihapus permanen, termasuk yang sudah lunas. Masa aktif akun yang sudah diberikan tidak berubah."
+        message="Seluruh tagihan dihapus permanen, termasuk yang lunas. Masa aktif akun tidak berubah."
         confirmLabel="Ya, Hapus Semua"
         tone="danger"
         loading={menghapusSemua}

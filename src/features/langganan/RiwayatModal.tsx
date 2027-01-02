@@ -48,17 +48,14 @@ export function RiwayatModal({
     <Modal
       open={Boolean(ringkasan)}
       onClose={onClose}
-      title={`Riwayat — ${ringkasan?.username ?? ''}`}
+      title={`Riwayat ${ringkasan?.username ?? ''}`}
       icon={<Receipt className="w-5 h-5 text-blue-500" />}
       size="lg"
     >
       {loading ? (
         <SkeletonList rows={4} />
       ) : tagihan.length === 0 ? (
-        <EmptyState
-          message="Belum ada pembayaran."
-          hint="Riwayat akan muncul setelah ada pembayaran tercatat."
-        />
+        <EmptyState message="Belum ada pembayaran." />
       ) : (
         <div className="space-y-2">
           {tagihan.map((item) => (

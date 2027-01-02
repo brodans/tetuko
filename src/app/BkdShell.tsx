@@ -197,23 +197,18 @@ export function BkdShell({
             {
               id: 'profil-server',
               label: 'Profil Akun Server',
-              hint: 'Ubah profil dan password di server',
               icon: <KeyRound className="w-4 h-4 text-blue-500" />,
               onClick: () => setProfilServerOpen(true),
             },
             {
               id: 'dev-inspector',
               label: 'Developer Inspector',
-              hint: devInspectorOpen
-                ? 'Panel dev aktif (buka/tutup)'
-                : 'Buka panel network/API inspector',
               icon: <Code2 className="w-4 h-4 text-sky-500" />,
               onClick: onToggleInspector,
             },
             {
               id: 'logout-server',
               label: 'Keluar / Ganti Server',
-              hint: 'Putuskan sesi server dan kembali ke pilihan server',
               icon: <LogOut className="w-4 h-4 text-rose-500" />,
               tone: 'danger',
               onClick: requestLogout,
@@ -222,7 +217,9 @@ export function BkdShell({
         }}
       >
         <Suspense fallback={<PageFallback pageId={page.id} />}>
-          <Page />
+          <div key={page.id} className="masuk-halus">
+            <Page />
+          </div>
         </Suspense>
       </AppShellLayout>
       {profilServerOpen && (

@@ -134,12 +134,8 @@ export function UsersTab() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-500" /> Akun Pengguna (User)
+            <Users className="w-4 h-4 text-blue-500" /> Akun Pengguna
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Atur akses server Jatim/Madiun, menu, dan kredensial server per
-            akun.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -317,10 +313,6 @@ export function UsersTab() {
           <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Belum ada akun user
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Klik “Tambah User” untuk membuat akun, lalu atur akses Jatim/Madiun
-            dan langganannya.
-          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

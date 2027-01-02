@@ -106,8 +106,7 @@ export function PanelTagihanMenunggu({
             Ada tagihan yang belum dibayar
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-            Satu akun hanya boleh punya satu tagihan aktif. Selesaikan tagihan
-            ini dulu, atau batalkan kalau mau memilih paket lain.
+            Bayar tagihan ini, atau batalkan untuk memilih paket lain.
           </p>
         </div>
       </div>
@@ -162,8 +161,7 @@ export function PanelTagihanMenunggu({
 
       {urut.length > 1 && (
         <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-3 leading-relaxed">
-          Ada {urut.length - 1} tagihan lama lain yang juga menunggu. Selesaikan
-          atau batalkan satu per satu di halaman Langganan setelah masuk.
+          Ada {urut.length - 1} tagihan lama lain yang masih menunggu.
         </p>
       )}
     </div>

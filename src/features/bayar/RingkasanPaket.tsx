@@ -10,7 +10,7 @@ export function Nominal({
   username: string;
 }) {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 p-4 text-center text-white">
+    <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 p-4 text-center text-white">
       <p className="text-[11px] font-bold text-white/70">Total Pembayaran</p>
       <p className="text-2xl font-black mt-0.5 tabular-nums tracking-tight">
         {formatRupiah(besar)}

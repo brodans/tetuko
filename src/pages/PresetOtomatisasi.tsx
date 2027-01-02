@@ -351,7 +351,6 @@ export default function PagePresetOtomatisasi() {
     <div className="space-y-5">
       <PageHeader
         title="Preset Otomatisasi"
-        subtitle={`Konfigurasi absensi otomatis untuk ${serverProfile.nama} (${serverProfile.label})`}
         icon={<Zap className="w-5 h-5" />}
         action={
           <ActionButton
@@ -430,10 +429,7 @@ export default function PagePresetOtomatisasi() {
       {sedangMemuat ? (
         <SkeletonList rows={3} />
       ) : presets.length === 0 ? (
-        <EmptyState
-          message="Belum ada preset otomatisasi"
-          hint={`Tekan "Tambah Preset" untuk membuat aturan absensi otomatis untuk ${serverProfile.nama}.`}
-        />
+        <EmptyState message="Belum ada preset otomatisasi" />
       ) : (
         <div className="space-y-3">
           {presets.map((preset) => (
@@ -489,7 +485,6 @@ export default function PagePresetOtomatisasi() {
         message={
           <>
             Preset <strong>"{hapusTarget?.nama}"</strong> akan dihapus permanen.
-            Tindakan ini tidak bisa dibatalkan.
           </>
         }
         confirmLabel="Ya, Hapus"

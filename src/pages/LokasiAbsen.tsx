@@ -323,12 +323,8 @@ export default function LokasiAbsen() {
             </Badge>
           }
         >
-          Peta Titik Absen
+          Ketuk peta untuk menambah titik
         </CardTitle>
-
-        <div className="flex flex-wrap items-center gap-4 mb-3 text-[11px] text-slate-500 dark:text-slate-400">
-          <span>Klik peta untuk menambah titik</span>
-        </div>
 
         {loading && locations.length === 0 ? (
           <Skeleton className="h-[min(56dvh,480px)] w-full rounded-2xl" />

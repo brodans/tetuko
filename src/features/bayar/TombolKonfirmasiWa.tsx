@@ -114,16 +114,13 @@ export function TombolKonfirmasiWa({
 
       <p className="text-[11px] text-emerald-700 dark:text-emerald-400 leading-relaxed flex items-start gap-1.5">
         <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-        Tekan sekali saja: WhatsApp terbuka dengan detail tagihan, dan
-        pembayaranmu langsung tercatat. Setelah itu aplikasi menunggu 5 menit —
-        jangan tutup halamannya.
+        Tekan sekali, kirim pesannya, lalu tunggu di halaman ini.
       </p>
 
       {!url && (
         <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
-          Nomor WhatsApp admin belum diisi atau formatnya salah, jadi konfirmasi
-          tidak bisa dikirim. Bayar dulu, lalu minta administrator mengaktifkan
-          langgananmu.
+          Nomor WhatsApp admin belum diatur. Setelah membayar, hubungi
+          administrator.
         </p>
       )}
 

@@ -676,7 +676,7 @@ export default function BayarLanggananModal({
         title={
           langkah === 'selesai'
             ? 'Pembayaran Berhasil'
-            : `Perpanjang Langganan — ${ringkasan.username}`
+            : `Perpanjang ${ringkasan.username}`
         }
         icon={
           langkah === 'selesai' ? undefined : (
@@ -691,13 +691,6 @@ export default function BayarLanggananModal({
           {/* ── Pilih paket ──────────────────────────────────────────── */}
           {langkah === 'pilih-paket' && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Masa aktif dihitung <strong>kalender</strong> dari tanggal
-                pembayaran — bukan jumlah hari. Contoh: bayar 1 bulan tanggal 31
-                Januari berakhir 28 Februari, bayar lagi 1 bulan berakhir 28
-                Maret.
-              </p>
-
               {paket.length === 0 ? (
                 <Alert tone="amber">
                   Belum ada paket yang tersedia. Hubungi administrator untuk
@@ -1031,15 +1024,6 @@ export default function BayarLanggananModal({
           title="Kode QR Pembayaran"
           icon={<Maximize2 className="w-5 h-5 text-blue-500" />}
           size="sm"
-          footer={
-            <button
-              type="button"
-              onClick={() => setPerbesar(false)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
-            >
-              Tutup
-            </button>
-          }
         >
           <div className="flex justify-center">
             <img

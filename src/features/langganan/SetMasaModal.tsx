@@ -6,7 +6,7 @@ import {
 } from '../../lib/dateFormatter';
 import { Modal } from '../../components/ui/Modal';
 import { Clock } from 'lucide-react';
-import { Field } from '../../components/ui/Surface';
+import { ActionButton, Field } from '../../components/ui/Surface';
 import DatePicker from '../../components/ui/DatePicker';
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -39,25 +39,19 @@ export function SetMasaModal({
       icon={<Clock className="w-5 h-5 text-blue-500" />}
       size="sm"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="sm:flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
-          >
+        <>
+          <ActionButton variant="ghost" onClick={onClose}>
             Batal
-          </button>
-          <button
-            type="button"
+          </ActionButton>
+          <ActionButton
+            disabled={!tanggal}
             onClick={() =>
               onSimpan(new Date(`${tanggal}T23:59:59+07:00`).toISOString())
             }
-            disabled={!tanggal}
-            className="sm:flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
           >
             Simpan
-          </button>
-        </div>
+          </ActionButton>
+        </>
       }
     >
       <div className="space-y-3">
@@ -75,10 +69,7 @@ export function SetMasaModal({
          * `DatePicker` sudah menampilkan kalender dan mengembalikan
          * `YYYY-MM-DD` lewat `getTodayWIB()`, jadi sumbernya satu: WIB.
          */}
-        <Field
-          label="Tanggal Berakhir"
-          hint="Setel 23:59:59 WIB — akun baru terkunci setelah waktu ini lewat."
-        >
+        <Field label="Tanggal Berakhir" hint="Berlaku sampai pukul 23.59 WIB">
           <DatePicker
             value={tanggal}
             onChange={setTanggal}

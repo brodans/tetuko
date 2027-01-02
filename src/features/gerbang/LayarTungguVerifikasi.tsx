@@ -126,13 +126,11 @@ export function LayarTungguVerifikasi({
         <div className="mt-4 space-y-2.5">
           <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed flex items-start gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            Jangan tutup halaman ini. Selesaikan kirim pesan di WhatsApp, lalu
-            tunggu administrator memeriksa tagihan.
+            Kirim pesan di WhatsApp, lalu tunggu di halaman ini.
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
-            Kalau 5 menit berlalu tanpa perubahan, halaman ini otomatis kembali
-            ke formulir pembayaran. Bayar hanya sekali — jangan transfer dua
-            kali.
+            Bayar hanya sekali. Setelah 5 menit tanpa kabar, formulir pembayaran
+            terbuka lagi.
           </p>
         </div>
 

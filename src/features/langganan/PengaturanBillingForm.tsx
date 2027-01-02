@@ -3,10 +3,8 @@ import {
   BATAS_PESAN_WA,
   LABEL_SATUAN,
   TEMPLATE_WA_DEFAULT,
-  deskripsiDurasi,
   formatRuang,
   formatRuang as formatRuangWa,
-  formatRupiah,
   infoBank,
   normalisasiNomorWa,
   paketEfektif,
@@ -297,8 +295,7 @@ function PengaturanBillingForm({
             QRIS Manual
           </CardTitle>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-            Tempel string QRIS statis dari aplikasi bank. Nominal akan
-            ditambahkan otomatis per tagihan.
+            Tempel string QRIS statis. Nominal terisi otomatis.
           </p>
           <div className="grid grid-cols-1 gap-4 sm:items-stretch sm:grid-cols-[minmax(0,1fr)_160px]">
             <div className="flex min-w-0 flex-col gap-3">
@@ -462,10 +459,7 @@ function PengaturanBillingForm({
             Rekening Transfer
           </CardTitle>
           {draft.rekening.filter((r) => r.aktif).length === 0 ? (
-            <EmptyState
-              message="Belum ada rekening aktif."
-              hint="Tambahkan minimal satu rekening supaya transfer bank bisa dipilih."
-            />
+            <EmptyState message="Belum ada rekening aktif." />
           ) : (
             <div className="space-y-2">
               {draft.rekening.map((rek) => (
@@ -683,15 +677,6 @@ function PengaturanBillingForm({
                   </div>
                 </div>
               </div>
-
-              {/* Ringkasan yang dibaca orang, bukan yang diketik. */}
-              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Dipakai pengguna sebagai{' '}
-                <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                  {formatRupiah(item.harga)}
-                </strong>{' '}
-                per {deskripsiDurasi(item.durasi, item.satuan)}
-              </p>
             </div>
           ))}
         </div>
