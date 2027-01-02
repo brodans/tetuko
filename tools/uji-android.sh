@@ -44,7 +44,7 @@ adb shell pm grant $paket android.permission.POST_NOTIFICATIONS
 adb root > /dev/null; adb wait-for-device; sleep 2; rekam
 pref=/data/data/$paket/shared_prefs
 adb shell "mkdir -p $pref && echo '<map><boolean name=\"scheduler_aktif\" value=\"true\" /></map>' > $pref/tetuko_automasi.xml && chown -R \$(stat -c %u:%g /data/data/$paket) $pref && restorecon -R $pref"
-adb shell am force-stop $paket
+# Bukan force-stop: Android sengaja menahan semua siaran ke aplikasi yang dihentikan paksa.
 adb install -r "$apk"
 for _ in $(seq 15); do adb shell dumpsys notification --noredact | grep -q 'Otomatisasi aktif kembali' && break; sleep 2; done
 adb shell dumpsys notification --noredact > "$hasil/notifikasi.txt"

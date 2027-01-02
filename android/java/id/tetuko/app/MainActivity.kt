@@ -34,6 +34,15 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    /** Halaman dengan kepala gelap (login) butuh ikon status bar terang walaupun temanya terang. */
+    @JavascriptInterface
+    fun setDarkHeader(dark: Boolean) {
+      mainHandler.post {
+        darkHeader = dark
+        applySystemBarTheme()
+      }
+    }
+
     /** Jarak aman layar dalam dp (sama dengan px CSS). */
     @JavascriptInterface
     fun getInsets(): String = insets
@@ -235,6 +244,7 @@ class MainActivity : TauriActivity() {
   private var webView: WebView? = null
   private var pendingApk: File? = null
   private var appThemeIsDark = false
+  private var darkHeader = false
 
   @Volatile private var pageReady = false
   @Volatile private var insets = """{"top":0,"bottom":0,"left":0,"right":0}"""
@@ -305,6 +315,12 @@ class MainActivity : TauriActivity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && packageManager.canRequestPackageInstalls()) openInstaller(apk)
   }
 
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    val dark = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    webView?.evaluateJavascript("window.dispatchEvent(new CustomEvent('tetuko-system-theme',{detail:$dark}))", null)
+  }
+
   override fun onDestroy() {
     webView = null
     super.onDestroy()
@@ -336,7 +352,7 @@ class MainActivity : TauriActivity() {
     // Warna ini terlihat sesaat ketika keyboard dibuka atau layar diputar.
     window.decorView.setBackgroundColor(Color.parseColor(if (appThemeIsDark) "#0B1424" else "#F6FAFF"))
     WindowCompat.getInsetsController(window, window.decorView).apply {
-      isAppearanceLightStatusBars = !appThemeIsDark
+      isAppearanceLightStatusBars = !appThemeIsDark && !darkHeader
       isAppearanceLightNavigationBars = !appThemeIsDark
     }
   }

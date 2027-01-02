@@ -12,6 +12,7 @@ interface AndroidTetukoInterface {
   isIgnoringBatteryOptimizations?: () => boolean;
   showNotification?: (title: string, message: string) => boolean;
   setTheme?: (dark: boolean) => void;
+  setDarkHeader?: (dark: boolean) => void;
   openReportBase64?: (base64: string, filename: string, mime: string) => void;
   saveReportBase64?: (
     base64: string,
@@ -57,6 +58,15 @@ export function ambilPenghentianAndroid(): boolean {
     return getAndroidBridge()?.ambilPenghentian?.() ?? false;
   } catch {
     return false;
+  }
+}
+
+/** Ikon status bar terang selama layar dengan kepala gelap tampil. */
+export function setKepalaGelapAndroid(gelap: boolean): void {
+  try {
+    getAndroidBridge()?.setDarkHeader?.(gelap);
+  } catch {
+    /* Aplikasi versi lama belum punya jembatan ini. */
   }
 }
 

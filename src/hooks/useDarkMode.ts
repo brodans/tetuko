@@ -68,11 +68,8 @@ function applyTheme(isDark: boolean) {
 export function useDarkMode() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => resolveIsDark());
 
-  // Terapkan tema saat state berubah & persist (single source via localStorage + event)
-  useEffect(() => {
-    applyTheme(isDarkMode);
-    writeTheme(isDarkMode ? 'dark' : 'light');
-  }, [isDarkMode]);
+  // Yang disimpan hanya pilihan pengguna. Tanpa pilihan, tema terus mengikuti perangkat.
+  useEffect(() => applyTheme(isDarkMode), [isDarkMode]);
 
   // Sinkronkan antar instance hook dan antar tab
   useEffect(() => {
@@ -96,17 +93,27 @@ export function useDarkMode() {
       sync(e.matches);
     };
 
+    // WebView Android tidak selalu meneruskan perubahan tema sistem lewat matchMedia.
+    const onAndroid = (e: Event) => {
+      if (!readTheme()) sync((e as CustomEvent<boolean>).detail);
+    };
+
+    window.addEventListener('tetuko-system-theme', onAndroid);
     window.addEventListener(THEME_EVENT, onThemeEvent as EventListener);
     window.addEventListener('storage', onStorage);
     mq.addEventListener?.('change', onSystem);
     return () => {
+      window.removeEventListener('tetuko-system-theme', onAndroid);
       window.removeEventListener(THEME_EVENT, onThemeEvent as EventListener);
       window.removeEventListener('storage', onStorage);
       mq.removeEventListener?.('change', onSystem);
     };
   }, []);
 
-  const toggleDarkMode = useCallback(() => setIsDarkMode((prev) => !prev), []);
+  const toggleDarkMode = useCallback(() => {
+    writeTheme(isDarkMode ? 'light' : 'dark');
+    setIsDarkMode(!isDarkMode);
+  }, [isDarkMode]);
 
   return { isDarkMode, toggleDarkMode };
 }

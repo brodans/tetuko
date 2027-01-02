@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   User,
 } from 'lucide-react';
+import { setKepalaGelapAndroid } from '../lib/androidNative';
 import { masukAdminCloud } from '../lib/adminCloud';
 import {
   bersihkanSandiLama,
@@ -126,6 +127,11 @@ export default function AppLoginScreen({
   const authInFlight = useRef(false);
   const autoLoginTried = useRef(false);
   const loginViewportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setKepalaGelapAndroid(true);
+    return () => setKepalaGelapAndroid(false);
+  }, []);
 
   // Ikuti area yang benar-benar terlihat agar kolom isian tidak tertutup keyboard.
   useEffect(() => {
