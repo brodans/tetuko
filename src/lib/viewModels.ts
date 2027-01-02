@@ -1,7 +1,7 @@
 /**
- * 
+ *
  *  NORMALISASI BALASAN SERVER  BENTUK YANG DIPAKAI HALAMAN
- * 
+ *
  *
  *  `presensiContract.ts` berisi bentuk payloads apa adanya, disalin
  *  persis dari balasan gateway `presensi.bkd.jatimprov.go.id` (version 89).
@@ -30,9 +30,9 @@ import {
 } from './presensiContract';
 import { timeToMinutes } from './dateFormatter';
 
-// 
+//
 //  Tanggal
-// 
+//
 
 const BULAN = [
   'Januari',
@@ -72,7 +72,9 @@ export function tanggalKeIso(value: unknown): string | null {
   // Indonesia: "09 September 2026".
   const indo = text.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
   if (indo) {
-    const bulan = BULAN.findIndex(item => item.toLowerCase() === indo[2].toLowerCase());
+    const bulan = BULAN.findIndex(
+      (item) => item.toLowerCase() === indo[2].toLowerCase(),
+    );
     if (bulan >= 0) {
       return `${indo[3]}-${String(bulan + 1).padStart(2, '0')}-${indo[1].padStart(2, '0')}`;
     }
@@ -88,9 +90,9 @@ export function jamTampil(value: unknown): string | null {
   return match ? match[1].padStart(5, '0') : null;
 }
 
-// 
+//
 //  Lokasi absen
-// 
+//
 
 /** Bentuk `getlokasiabsen` setelah diratakan untuk komponen. */
 export interface LokasiView {
@@ -123,7 +125,7 @@ export interface LokasiView {
  */
 export function toLokasiView(row: LokasiModel): LokasiView {
   const latlong = String(row.latlong ?? '').trim();
-  const [lat, lon] = latlong.split(',').map(part => Number(part.trim()));
+  const [lat, lon] = latlong.split(',').map((part) => Number(part.trim()));
   return {
     id: String(row.id ?? ''),
     kode: row.tipe ? `${row.tipe}-${row.id}` : String(row.id ?? ''),
@@ -139,9 +141,9 @@ export function toLokasiView(row: LokasiModel): LokasiView {
   };
 }
 
-// 
+//
 //  Work code
-// 
+//
 
 /** `getworkcode`  bentuk datar; `jam` diambil dari `hari.jam`. */
 export interface WorkCodeView {
@@ -190,7 +192,10 @@ export function toWorkCodeView(row: WorkCodeModel): WorkCodeView {
  * ambil kode pertama; nama yang diawali "(EVENT)" hanya dipakai bila
  * tidak ada kode biasa yang cocok.
  */
-export function pilihWorkCodeUntukHari(codes: WorkCodeView[], isoDate: string): WorkCodeView | null {
+export function pilihWorkCodeUntukHari(
+  codes: WorkCodeView[],
+  isoDate: string,
+): WorkCodeView | null {
   if (codes.length === 0) return null;
   const dayName = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
@@ -199,14 +204,23 @@ export function pilihWorkCodeUntukHari(codes: WorkCodeView[], isoDate: string): 
     .format(new Date(`${isoDate}T00:00:00Z`))
     .toLowerCase();
 
-  const byName = codes.filter(code => code.nama.toLowerCase().startsWith(dayName));
-  const biasa = byName.filter(code => !code.nama.toUpperCase().startsWith('(EVENT)'));
-  return biasa[0] ?? byName[0] ?? codes.find(code => !code.nama.toUpperCase().startsWith('(EVENT)')) ?? codes[0];
+  const byName = codes.filter((code) =>
+    code.nama.toLowerCase().startsWith(dayName),
+  );
+  const biasa = byName.filter(
+    (code) => !code.nama.toUpperCase().startsWith('(EVENT)'),
+  );
+  return (
+    biasa[0] ??
+    byName[0] ??
+    codes.find((code) => !code.nama.toUpperCase().startsWith('(EVENT)')) ??
+    codes[0]
+  );
 }
 
-// 
+//
 //  Master jenis izin
-// 
+//
 
 /** `getmastertipeijin`  bentuk datar. */
 export interface MasterTipeIjinView {
@@ -217,7 +231,9 @@ export interface MasterTipeIjinView {
 }
 
 /** `getmastertipeijin`  bentuk datar (Id/Nama/Tipe  id/nama/tipe). */
-export function toMasterTipeIjinView(row: MasterTipeIjinModel): MasterTipeIjinView {
+export function toMasterTipeIjinView(
+  row: MasterTipeIjinModel,
+): MasterTipeIjinView {
   return {
     id: Number(row.Id ?? 0),
     nama: String(row.Nama ?? ''),
@@ -254,20 +270,20 @@ export function toJenisIjinView(row: JenisIjinModel): JenisIjinView {
   };
 }
 
-// 
+//
 //  Pengajuan izin
-// 
+//
 
 /**
  * Status izin.
  *
- * `list_ijin` mengirim `approval` (boolean) **dan** `status` (int) 
+ * `list_ijin` mengirim `approval` (boolean) **dan** `status` (int)
  * keduanya dibaca aplikasi v89 (`ListIjinFragment` /
  * `ListIjinBawahanFragment`). Nilai `status` yang dikenal: 1 disetujui,
  * 2 menunggu, 3 ditolak.
  *
  *  Belum diverifikasi live apakah server selalu mengirim `status`.
- * Bila tidak ada, `toIjinView` memakai `approval` sebagai cadangan 
+ * Bila tidak ada, `toIjinView` memakai `approval` sebagai cadangan
  * jadi `ditolak` hanya muncul bila `status` = 3, dan permintaan lama
  * tanpa `status` tetap tampil "menunggu".
  */
@@ -360,9 +376,9 @@ export function toIjinView(row: IjinModel): IjinView {
   };
 }
 
-// 
+//
 //  Riwayat absensi
-// 
+//
 
 export type StatusAbsensi = 'hadir' | 'terlambat';
 
@@ -408,7 +424,7 @@ const TOLERANSI_TERLAMBAT = 15;
  */
 export function terlambatCompared(
   jamMasuk: string | null | undefined,
-  jamMasukAwal: string | null | undefined
+  jamMasukAwal: string | null | undefined,
 ): boolean {
   // `timeToMinutes` (bukan implementasi sendiri) karena ia yang lebih ketat:
   // menolak "25:00" dan "08:99". Versi longgar yang diganti di sini
@@ -425,8 +441,10 @@ export function terlambatCompared(
 export function isCheckType(value: unknown, expected: number): boolean {
   if (typeof value !== 'string') return false;
   const text = value.trim().toLowerCase();
-  if (expected === ABSEN_CHECK_TYPE.DATANG) return text === 'datang' || text === 'masuk' || text === '1';
-  if (expected === ABSEN_CHECK_TYPE.PULANG) return text === 'pulang' || text === 'keluar' || text === '2';
+  if (expected === ABSEN_CHECK_TYPE.DATANG)
+    return text === 'datang' || text === 'masuk' || text === '1';
+  if (expected === ABSEN_CHECK_TYPE.PULANG)
+    return text === 'pulang' || text === 'keluar' || text === '2';
   return text === 'siang' || text === '3';
 }
 

@@ -79,7 +79,7 @@ export default function Dropzone({
       if (inputRef.current) inputRef.current.value = '';
       onPilih(file);
     },
-    [onPilih]
+    [onPilih],
   );
 
   const onDrop = useCallback(
@@ -94,7 +94,7 @@ export default function Dropzone({
       if (disabled) return;
       pilih(event.dataTransfer.files?.[0] ?? null);
     },
-    [disabled, pilih]
+    [disabled, pilih],
   );
 
   const adaBerkas = value !== '';
@@ -107,7 +107,7 @@ export default function Dropzone({
         className="hidden"
         accept={accept}
         disabled={disabled}
-        onChange={event => pilih(event.target.files?.[0] ?? null)}
+        onChange={(event) => pilih(event.target.files?.[0] ?? null)}
       />
 
       {adaBerkas ? (
@@ -132,7 +132,7 @@ export default function Dropzone({
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled || undefined}
           onClick={() => !disabled && inputRef.current?.click()}
-          onKeyDown={event => {
+          onKeyDown={(event) => {
             if (disabled) return;
             // Enter dan Space adalah aktivasi yang diharapkan untuk elemen
             // `role="button"`. Tanpa keduanya, area ini hanya bisa dipakai
@@ -143,20 +143,20 @@ export default function Dropzone({
               inputRef.current?.click();
             }
           }}
-          onDragEnter={event => {
+          onDragEnter={(event) => {
             event.preventDefault();
             event.stopPropagation();
             depthRef.current += 1;
             if (!disabled) setSeret(true);
           }}
-          onDragOver={event => {
+          onDragOver={(event) => {
             // Wajib: tanpa `preventDefault` di `dragover`, `drop` tidak pernah
             // menyala dan peramban menganggap area ini bukan tujuan seret.
             event.preventDefault();
             event.stopPropagation();
             if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
           }}
-          onDragLeave={event => {
+          onDragLeave={(event) => {
             event.preventDefault();
             event.stopPropagation();
             depthRef.current = Math.max(0, depthRef.current - 1);
@@ -179,7 +179,11 @@ export default function Dropzone({
           <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
             {seret ? 'Lepaskan di sini' : label}
           </p>
-          {hint && <p className="text-[11px] text-slate-400 dark:text-slate-500">{hint}</p>}
+          {hint && (
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              {hint}
+            </p>
+          )}
         </div>
       )}
     </div>

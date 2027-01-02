@@ -51,9 +51,11 @@ const TINGGI_DAFTAR_MAKS = 256;
  */
 const TINGGI_MINIMUM = 120;
 
-function readSafeAreaInset(property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri') {
+function readSafeAreaInset(
+  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
+) {
   const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property)
+    getComputedStyle(document.documentElement).getPropertyValue(property),
   );
   return Number.isFinite(value) ? value : 0;
 }
@@ -108,14 +110,18 @@ export default function Dropdown({
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const terpilih = useMemo(() => opsi.find(item => item.value === value) ?? null, [opsi, value]);
+  const terpilih = useMemo(
+    () => opsi.find((item) => item.value === value) ?? null,
+    [opsi, value],
+  );
 
   // Tutup saat klik di luar atau tekan Escape.
   useEffect(() => {
     if (!open) return;
 
     const onPointerDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(event.target as Node))
+        setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -134,22 +140,23 @@ export default function Dropdown({
 
   // Fokuskan kolom cari ketika daftar dibuka dengan mode pencarian.
   useEffect(() => {
-    if (open && searchable) requestAnimationFrame(() => searchRef.current?.focus());
+    if (open && searchable)
+      requestAnimationFrame(() => searchRef.current?.focus());
   }, [open, searchable]);
 
   const tersaring = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!searchable || !q) return opsi;
     return opsi.filter(
-      item =>
+      (item) =>
         item.label.toLowerCase().includes(q) ||
         item.hint?.toLowerCase().includes(q) ||
-        item.value.toLowerCase().includes(q)
+        item.value.toLowerCase().includes(q),
     );
   }, [opsi, query, searchable]);
 
   // Kelompok hanya dipakai bila ada opsi yang menyatakannya.
-  const pakaiGrup = useMemo(() => opsi.some(item => item.group), [opsi]);
+  const pakaiGrup = useMemo(() => opsi.some((item) => item.group), [opsi]);
 
   /*
    * Arah buka & tinggi maksimum.
@@ -184,8 +191,13 @@ export default function Dropdown({
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     const tinggiLayar = vv?.height ?? window.innerHeight;
     const offsetLayar = vv?.offsetTop ?? 0;
-    const batasAtas = Math.max(offsetLayar, readSafeAreaInset('--poni-atas')) + JARAK_TEPI;
-    const batasBawah = offsetLayar + tinggiLayar - readSafeAreaInset('--poni-bawah') - JARAK_TEPI;
+    const batasAtas =
+      Math.max(offsetLayar, readSafeAreaInset('--poni-atas')) + JARAK_TEPI;
+    const batasBawah =
+      offsetLayar +
+      tinggiLayar -
+      readSafeAreaInset('--poni-bawah') -
+      JARAK_TEPI;
 
     // Ruang yang benar-benar bisa dipakai, dikurangi jarak aman tepi.
     const ruangBawah = Math.max(0, batasBawah - pemicu.bottom);
@@ -250,7 +262,9 @@ export default function Dropdown({
   useEffect(() => {
     if (!open) return;
     const list = listRef.current;
-    const item = list?.querySelector<HTMLElement>(`[data-index="${highlight}"]`);
+    const item = list?.querySelector<HTMLElement>(
+      `[data-index="${highlight}"]`,
+    );
     item?.scrollIntoView({ block: 'nearest' });
   }, [highlight, open]);
 
@@ -266,7 +280,12 @@ export default function Dropdown({
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
         event.preventDefault();
         setOpen(true);
-        setHighlight(Math.max(0, tersaring.findIndex(item => item.value === value)));
+        setHighlight(
+          Math.max(
+            0,
+            tersaring.findIndex((item) => item.value === value),
+          ),
+        );
       }
       return;
     }
@@ -274,11 +293,11 @@ export default function Dropdown({
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        setHighlight(prev => (jml === 0 ? 0 : (prev + 1) % jml));
+        setHighlight((prev) => (jml === 0 ? 0 : (prev + 1) % jml));
         break;
       case 'ArrowUp':
         event.preventDefault();
-        setHighlight(prev => (jml === 0 ? 0 : (prev - 1 + jml) % jml));
+        setHighlight((prev) => (jml === 0 ? 0 : (prev - 1 + jml) % jml));
         break;
       case 'Enter': {
         event.preventDefault();
@@ -305,7 +324,7 @@ export default function Dropdown({
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => {
-          setOpen(prev => !prev);
+          setOpen((prev) => !prev);
           setQuery('');
         }}
         onKeyDown={onKeyDown}
@@ -321,7 +340,9 @@ export default function Dropdown({
       >
         <span
           className={`truncate min-w-0 text-left ${
-            terpilih ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'
+            terpilih
+              ? 'text-slate-700 dark:text-slate-200'
+              : 'text-slate-400 dark:text-slate-500'
           }`}
         >
           {terpilih ? terpilih.label : placeholder}
@@ -354,18 +375,24 @@ export default function Dropdown({
                 <input
                   ref={searchRef}
                   value={query}
-                  onChange={event => {
+                  onChange={(event) => {
                     setQuery(event.target.value);
                     setHighlight(0);
                   }}
-                  onKeyDown={event => {
+                  onKeyDown={(event) => {
                     if (event.key === 'ArrowDown') {
                       event.preventDefault();
-                      setHighlight(prev => (tersaring.length === 0 ? 0 : (prev + 1) % tersaring.length));
+                      setHighlight((prev) =>
+                        tersaring.length === 0
+                          ? 0
+                          : (prev + 1) % tersaring.length,
+                      );
                     } else if (event.key === 'ArrowUp') {
                       event.preventDefault();
-                      setHighlight(prev =>
-                        tersaring.length === 0 ? 0 : (prev - 1 + tersaring.length) % tersaring.length
+                      setHighlight((prev) =>
+                        tersaring.length === 0
+                          ? 0
+                          : (prev - 1 + tersaring.length) % tersaring.length,
                       );
                     } else if (event.key === 'Enter') {
                       event.preventDefault();
@@ -478,7 +505,9 @@ function OptionRow({
       <span className="min-w-0 flex-1">
         <span
           className={`block text-xs font-semibold truncate ${
-            terpilih ? 'text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-slate-200'
+            terpilih
+              ? 'text-blue-700 dark:text-blue-300'
+              : 'text-slate-700 dark:text-slate-200'
           }`}
         >
           {item.label}
@@ -509,7 +538,10 @@ function GroupedList({
 }) {
   // `data-index` harus memakai indeks global supaya sorotan keyboard dan
   // `scrollIntoView` tetap cocok.
-  const groups: { name: string; items: { item: OpsiDropdown; index: number }[] }[] = [];
+  const groups: {
+    name: string;
+    items: { item: OpsiDropdown; index: number }[];
+  }[] = [];
   opsi.forEach((item, index) => {
     const name = item.group ?? '';
     const last = groups[groups.length - 1];
@@ -519,10 +551,10 @@ function GroupedList({
 
   return (
     <>
-      {groups.map(group => (
+      {groups.map((group) => (
         <div key={group.name || '_'} className="mb-1 last:mb-0">
           {group.name && (
-            <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-bold text-slate-400 dark:text-slate-500">
               {group.name}
             </p>
           )}

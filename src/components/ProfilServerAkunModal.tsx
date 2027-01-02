@@ -4,7 +4,14 @@ import { useAppContext } from '../context/AppContext';
 import { useServerContext } from '../hooks/useServerContext';
 import { useToast } from './ui/Toast';
 import { Modal } from './ui/Modal';
-import { ActionButton, Alert, Card, CardTitle, Field, PasswordField } from './ui/Surface';
+import {
+  ActionButton,
+  Alert,
+  Card,
+  CardTitle,
+  Field,
+  PasswordField,
+} from './ui/Surface';
 import { rpcUpdateFoto, rpcUpdateProfil } from '../lib/apiCalls';
 import { fotoProfileValid } from '../lib/viewModels';
 
@@ -14,11 +21,16 @@ function validasiPassword(pw: string): string | null {
   if (pw.length < 8) return 'Password baru minimal 8 karakter.';
   if (!/[A-Z]/.test(pw)) return 'Password baru harus memuat huruf besar.';
   if (!/[0-9]/.test(pw)) return 'Password baru harus memuat angka.';
-  if (!/[^A-Za-z0-9]/.test(pw)) return 'Password baru harus memuat karakter spesial.';
+  if (!/[^A-Za-z0-9]/.test(pw))
+    return 'Password baru harus memuat karakter spesial.';
   return null;
 }
 
-export default function ProfilServerAkunModal({ onClose }: { onClose: () => void }) {
+export default function ProfilServerAkunModal({
+  onClose,
+}: {
+  onClose: () => void;
+}) {
   const { pegawai, setPegawai } = useAppContext();
   const { context, ready } = useServerContext();
   const toast = useToast();
@@ -53,16 +65,28 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
     setGantiError(null);
     if (!passwordLama) return setGantiError('Password lama wajib diisi.');
     if (!passwordBaru) return setGantiError('Password baru wajib diisi.');
-    if (passwordBaru !== konfirmasi) return setGantiError('Password baru tidak sama dengan konfirmasi.');
+    if (passwordBaru !== konfirmasi)
+      return setGantiError('Password baru tidak sama dengan konfirmasi.');
     const masalah = validasiPassword(passwordBaru);
     if (masalah) return setGantiError(masalah);
 
     setGantiSibuk(true);
     try {
-      const result = await rpcUpdateProfil(context, { passwordLama, passwordBaru });
-      if (result === null) return setGantiError('Server pusat menolak. Periksa password lama Anda.');
-      if (result.result === false) return setGantiError(result.message || 'Server menolak penggantian password.');
-      toast.success(result.message || 'Password server pusat berhasil diganti.');
+      const result = await rpcUpdateProfil(context, {
+        passwordLama,
+        passwordBaru,
+      });
+      if (result === null)
+        return setGantiError(
+          'Server pusat menolak. Periksa password lama Anda.',
+        );
+      if (result.result === false)
+        return setGantiError(
+          result.message || 'Server menolak penggantian password.',
+        );
+      toast.success(
+        result.message || 'Password server pusat berhasil diganti.',
+      );
       setPasswordLama('');
       setPasswordBaru('');
       setKonfirmasi('');
@@ -76,8 +100,12 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
   const handlePilihFoto = (file: File | null) => {
     setUnggahError(null);
     if (!file) return;
-    if (file.size > MAX_PHOTO_BYTES) return setUnggahError(`Foto maksimal ${Math.round(MAX_PHOTO_BYTES / 1_000_000)} MB.`);
-    if (!/^image\/(jpeg|jpg|png)$/i.test(file.type)) return setUnggahError('Foto harus berupa JPG atau PNG.');
+    if (file.size > MAX_PHOTO_BYTES)
+      return setUnggahError(
+        `Foto maksimal ${Math.round(MAX_PHOTO_BYTES / 1_000_000)} MB.`,
+      );
+    if (!/^image\/(jpeg|jpg|png)$/i.test(file.type))
+      return setUnggahError('Foto harus berupa JPG atau PNG.');
     setFotoBerkas(file);
     handleGantiPratinjau(URL.createObjectURL(file));
   };
@@ -89,11 +117,20 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
     try {
       const base64 = await bacaBase64(fotoBerkas);
       const result = await rpcUpdateFoto(context, { image64: base64 });
-      if (result === null) return setUnggahError('Server pusat menolak unggahan foto.');
-      if (result.result === false) return setUnggahError(result.message || 'Server menolak unggahan foto.');
+      if (result === null)
+        return setUnggahError('Server pusat menolak unggahan foto.');
+      if (result.result === false)
+        return setUnggahError(
+          result.message || 'Server menolak unggahan foto.',
+        );
       const urlBaru = fotoProfileValid((result as any).url);
-      if (urlBaru) setPegawai((prev: any) => (prev ? { ...prev, profilePic: urlBaru } : prev));
-      toast.success((result as any).message || 'Foto profil berhasil diperbarui.');
+      if (urlBaru)
+        setPegawai((prev: any) =>
+          prev ? { ...prev, profilePic: urlBaru } : prev,
+        );
+      toast.success(
+        (result as any).message || 'Foto profil berhasil diperbarui.',
+      );
       setFotoBerkas(null);
       handleGantiPratinjau('');
     } catch (err: any) {
@@ -105,8 +142,16 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
 
   if (!pegawai || !ready) {
     return (
-      <Modal open onClose={onClose} size="sm" title="Profil Akun Server" icon={<ShieldCheck className="w-5 h-5 text-blue-500" />}>
-        <Alert tone="amber">Hubungkan akun ke server pusat terlebih dahulu.</Alert>
+      <Modal
+        open
+        onClose={onClose}
+        size="sm"
+        title="Profil Akun Server"
+        icon={<ShieldCheck className="w-5 h-5 text-blue-500" />}
+      >
+        <Alert tone="amber">
+          Hubungkan akun ke server pusat terlebih dahulu.
+        </Alert>
       </Modal>
     );
   }
@@ -120,13 +165,26 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
       icon={<ShieldCheck className="w-5 h-5 text-blue-500" />}
       footer={
         <div className="flex items-center gap-2">
-          <ActionButton variant="ghost" size="sm" onClick={onClose}>Tutup</ActionButton>
+          <ActionButton variant="ghost" size="sm" onClick={onClose}>
+            Tutup
+          </ActionButton>
           {mode === 'password' ? (
-            <ActionButton className="flex-1" loading={gantiSibuk} onClick={() => void handleGantiPassword()} icon={<KeyRound className="w-4 h-4" />}>
+            <ActionButton
+              className="flex-1"
+              loading={gantiSibuk}
+              onClick={() => void handleGantiPassword()}
+              icon={<KeyRound className="w-4 h-4" />}
+            >
               Ganti Password
             </ActionButton>
           ) : (
-            <ActionButton className="flex-1" loading={unggahSibuk} disabled={!fotoBerkas} onClick={() => void handleUnggahFoto()} icon={<Upload className="w-4 h-4" />}>
+            <ActionButton
+              className="flex-1"
+              loading={unggahSibuk}
+              disabled={!fotoBerkas}
+              onClick={() => void handleUnggahFoto()}
+              icon={<Upload className="w-4 h-4" />}
+            >
               Unggah Foto
             </ActionButton>
           )}
@@ -154,14 +212,32 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
         {mode === 'password' ? (
           <>
             {gantiError && <Alert tone="rose">{gantiError}</Alert>}
-            <Field label="Password Lama" hint="Masukkan password server pusat yang sedang digunakan.">
-              <PasswordField value={passwordLama} onChange={(v) => setPasswordLama(v.replace(/\s/g, ''))} autoComplete="current-password" />
+            <Field
+              label="Password Lama"
+              hint="Masukkan password server pusat yang sedang digunakan."
+            >
+              <PasswordField
+                value={passwordLama}
+                onChange={(v) => setPasswordLama(v.replace(/\s/g, ''))}
+                autoComplete="current-password"
+              />
             </Field>
-            <Field label="Password Baru" hint="Min. 8 karakter, huruf besar, angka, dan simbol.">
-              <PasswordField value={passwordBaru} onChange={(v) => setPasswordBaru(v.replace(/\s/g, ''))} autoComplete="new-password" />
+            <Field
+              label="Password Baru"
+              hint="Min. 8 karakter, huruf besar, angka, dan simbol."
+            >
+              <PasswordField
+                value={passwordBaru}
+                onChange={(v) => setPasswordBaru(v.replace(/\s/g, ''))}
+                autoComplete="new-password"
+              />
             </Field>
             <Field label="Ulangi Password Baru">
-              <PasswordField value={konfirmasi} onChange={(v) => setKonfirmasi(v.replace(/\s/g, ''))} autoComplete="new-password" />
+              <PasswordField
+                value={konfirmasi}
+                onChange={(v) => setKonfirmasi(v.replace(/\s/g, ''))}
+                autoComplete="new-password"
+              />
             </Field>
           </>
         ) : (
@@ -171,22 +247,36 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
               <CardTitle>Foto Saat Ini</CardTitle>
               <div className="flex items-center gap-4">
                 {(pegawai as any).profilePic ? (
-                  <img src={(pegawai as any).profilePic} alt="Foto profil server" className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700" />
+                  <img
+                    src={(pegawai as any).profilePic}
+                    alt="Foto profil server"
+                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700"
+                  />
                 ) : (
                   <div className="w-16 h-16 rounded-2xl bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
                     <Camera className="w-6 h-6 text-slate-400" />
                   </div>
                 )}
-                <p className="text-xs text-slate-500 dark:text-slate-400">Ubah foto profil akun server pusat (JPG/PNG, maks. 3 MB).</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ubah foto profil akun server pusat (JPG/PNG, maks. 3 MB).
+                </p>
               </div>
             </Card>
 
             {fotoPratinjau && (
               <div className="flex items-center gap-4">
-                <img src={fotoPratinjau} alt="Pratinjau foto" className="w-16 h-16 rounded-2xl object-cover border border-blue-200 dark:border-blue-500/40" />
+                <img
+                  src={fotoPratinjau}
+                  alt="Pratinjau foto"
+                  className="w-16 h-16 rounded-2xl object-cover border border-blue-200 dark:border-blue-500/40"
+                />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{fotoBerkas?.name}</p>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">{fotoBerkas ? Math.round(fotoBerkas.size / 1000) : 0} KB</p>
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
+                    {fotoBerkas?.name}
+                  </p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                    {fotoBerkas ? Math.round(fotoBerkas.size / 1000) : 0} KB
+                  </p>
                 </div>
               </div>
             )}
@@ -194,7 +284,12 @@ export default function ProfilServerAkunModal({ onClose }: { onClose: () => void
             <Field label="Pilih Foto" hint="JPG atau PNG, maksimal 3 MB.">
               <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 <Upload className="w-4 h-4" /> Pilih Berkas
-                <input type="file" className="hidden" accept="image/jpeg,image/png" onChange={(e) => handlePilihFoto(e.target.files?.[0] ?? null)} />
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/jpeg,image/png"
+                  onChange={(e) => handlePilihFoto(e.target.files?.[0] ?? null)}
+                />
               </label>
             </Field>
           </>

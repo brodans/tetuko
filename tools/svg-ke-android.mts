@@ -7,20 +7,36 @@
 
 type Attrs = Record<string, string>;
 type Box = { x1: number; y1: number; x2: number; y2: number };
-interface Stop { offset: number; color: string }
-interface Gradient { userSpace: boolean; from: [number, number]; to: [number, number]; stops: Stop[] }
+interface Stop {
+  offset: number;
+  color: string;
+}
+interface Gradient {
+  userSpace: boolean;
+  from: [number, number];
+  to: [number, number];
+  stops: Stop[];
+}
 
 const attributes = (source: string): Attrs =>
-  Object.fromEntries([...source.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]));
+  Object.fromEntries(
+    [...source.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [
+      name,
+      value,
+    ]),
+  );
 
 /** Persen menjadi pecahan, selain itu angka biasa. */
-const ratio = (value: string) => (value.endsWith('%') ? parseFloat(value) / 100 : parseFloat(value));
+const ratio = (value: string) =>
+  value.endsWith('%') ? parseFloat(value) / 100 : parseFloat(value);
 
 const round = (value: number) => String(Math.round(value * 100) / 100);
 
 function readGradients(svg: string): Map<string, Gradient> {
   const gradients = new Map<string, Gradient>();
-  for (const [, head, body] of svg.matchAll(/<linearGradient\b([^>]*)>([\s\S]*?)<\/linearGradient>/g)) {
+  for (const [, head, body] of svg.matchAll(
+    /<linearGradient\b([^>]*)>([\s\S]*?)<\/linearGradient>/g,
+  )) {
     const a = attributes(head);
     gradients.set(a.id, {
       userSpace: a.gradientUnits === 'userSpaceOnUse',
@@ -45,9 +61,14 @@ function cubicRange(p0: number, p1: number, p2: number, p3: number): number[] {
     if (Math.abs(b) > 1e-9) roots.push(-c / b);
   } else {
     const d = b * b - 4 * a * c;
-    if (d >= 0) roots.push((-b + Math.sqrt(d)) / (2 * a), (-b - Math.sqrt(d)) / (2 * a));
+    if (d >= 0)
+      roots.push((-b + Math.sqrt(d)) / (2 * a), (-b - Math.sqrt(d)) / (2 * a));
   }
-  const at = (t: number) => (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3;
+  const at = (t: number) =>
+    (1 - t) ** 3 * p0 +
+    3 * (1 - t) ** 2 * t * p1 +
+    3 * (1 - t) * t * t * p2 +
+    t ** 3 * p3;
   return [p0, p3, ...roots.filter((t) => t > 0 && t < 1).map(at)];
 }
 
@@ -59,7 +80,8 @@ export function pathBox(data: string): Box {
     const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number);
     if (command === 'Z') continue;
     const size = { M: 2, L: 2, C: 6 }[command];
-    if (!size || n.length % size) throw new Error(`Perintah path "${command}" belum didukung.`);
+    if (!size || n.length % size)
+      throw new Error(`Perintah path "${command}" belum didukung.`);
     for (let i = 0; i < n.length; i += size) {
       const [ex, ey] = [n[i + size - 2], n[i + size - 1]];
       if (command === 'C') {
@@ -71,11 +93,18 @@ export function pathBox(data: string): Box {
       [x, y] = [ex, ey];
     }
   }
-  return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  return {
+    x1: Math.min(...xs),
+    y1: Math.min(...ys),
+    x2: Math.max(...xs),
+    y2: Math.max(...ys),
+  };
 }
 
 function rectPath(a: Attrs): string {
-  const [x, y, w, h, r] = [a.x, a.y, a.width, a.height, a.rx ?? '0'].map(Number);
+  const [x, y, w, h, r] = [a.x, a.y, a.width, a.height, a.rx ?? '0'].map(
+    Number,
+  );
   // Busur A memakai radius yang sama di kedua sumbu.
   return `M ${x + r} ${y} H ${x + w - r} A ${r} ${r} 0 0 1 ${x + w} ${y + r} V ${y + h - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} H ${x + r} A ${r} ${r} 0 0 1 ${x} ${y + h - r} V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
 }
@@ -85,17 +114,28 @@ function circlePath(a: Attrs): string {
   return `M ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy} Z`;
 }
 
-function fillTag(fill: string, box: Box, gradients: Map<string, Gradient>): { attr: string; child: string } {
+function fillTag(
+  fill: string,
+  box: Box,
+  gradients: Map<string, Gradient>,
+): { attr: string; child: string } {
   if (fill === 'none') return { attr: '', child: '' };
   const id = /^url\(#(.+)\)$/.exec(fill)?.[1];
   if (!id) return { attr: ` android:fillColor="${fill}"`, child: '' };
   const gradient = gradients.get(id);
   if (!gradient) throw new Error(`Gradien ${id} tidak ditemukan.`);
   const point = ([px, py]: [number, number]): [number, number] =>
-    gradient.userSpace ? [px, py] : [box.x1 + px * (box.x2 - box.x1), box.y1 + py * (box.y2 - box.y1)];
+    gradient.userSpace
+      ? [px, py]
+      : [box.x1 + px * (box.x2 - box.x1), box.y1 + py * (box.y2 - box.y1)];
   const [x1, y1] = point(gradient.from);
   const [x2, y2] = point(gradient.to);
-  const stops = gradient.stops.map((s) => `<item android:offset="${round(s.offset)}" android:color="${s.color}" />`).join('');
+  const stops = gradient.stops
+    .map(
+      (s) =>
+        `<item android:offset="${round(s.offset)}" android:color="${s.color}" />`,
+    )
+    .join('');
   return {
     attr: '',
     child: `<aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="${round(x1)}" android:startY="${round(y1)}" android:endX="${round(x2)}" android:endY="${round(y2)}">${stops}</gradient></aapt:attr>`,
@@ -108,25 +148,49 @@ function shapes(svg: string): string[] {
   const body = svg.replace(/<defs>[\s\S]*?<\/defs>/, '');
   const groups: Attrs[] = [];
   const result: string[] = [];
-  for (const [, closing, tag, source] of body.matchAll(/<(\/?)(g|rect|circle|path)\b([^>]*)>/g)) {
+  for (const [, closing, tag, source] of body.matchAll(
+    /<(\/?)(g|rect|circle|path)\b([^>]*)>/g,
+  )) {
     if (tag === 'g') {
       if (closing) groups.pop();
       else groups.push(attributes(source));
       continue;
     }
-    const inherited = Object.assign({}, ...groups.map(({ fill }) => (fill ? { fill } : {}))) as Attrs;
+    const inherited = Object.assign(
+      {},
+      ...groups.map(({ fill }) => (fill ? { fill } : {})),
+    ) as Attrs;
     const a = { ...inherited, ...attributes(source) };
-    const data = tag === 'path' ? a.d.replace(/\s+/g, ' ').trim() : tag === 'rect' ? rectPath(a) : circlePath(a);
-    const box = tag === 'path' ? pathBox(data)
-      : tag === 'rect' ? { x1: +a.x, y1: +a.y, x2: +a.x + +a.width, y2: +a.y + +a.height }
-      : { x1: +a.cx - +a.r, y1: +a.cy - +a.r, x2: +a.cx + +a.r, y2: +a.cy + +a.r };
+    const data =
+      tag === 'path'
+        ? a.d.replace(/\s+/g, ' ').trim()
+        : tag === 'rect'
+          ? rectPath(a)
+          : circlePath(a);
+    const box =
+      tag === 'path'
+        ? pathBox(data)
+        : tag === 'rect'
+          ? { x1: +a.x, y1: +a.y, x2: +a.x + +a.width, y2: +a.y + +a.height }
+          : {
+              x1: +a.cx - +a.r,
+              y1: +a.cy - +a.r,
+              x2: +a.cx + +a.r,
+              y2: +a.cy + +a.r,
+            };
     const fill = fillTag(a.fill ?? '#000000', box, gradients);
-    const stroke = a.stroke && a.stroke !== 'none'
-      ? ` android:strokeColor="${a.stroke}" android:strokeWidth="${a['stroke-width'] ?? 1}"`
-        + (a['stroke-linejoin'] ? ` android:strokeLineJoin="${a['stroke-linejoin']}"` : '')
-        + (a['stroke-linecap'] ? ` android:strokeLineCap="${a['stroke-linecap']}"` : '')
-      : '';
-    const rule = a['fill-rule'] === 'evenodd' ? ' android:fillType="evenOdd"' : '';
+    const stroke =
+      a.stroke && a.stroke !== 'none'
+        ? ` android:strokeColor="${a.stroke}" android:strokeWidth="${a['stroke-width'] ?? 1}"` +
+          (a['stroke-linejoin']
+            ? ` android:strokeLineJoin="${a['stroke-linejoin']}"`
+            : '') +
+          (a['stroke-linecap']
+            ? ` android:strokeLineCap="${a['stroke-linecap']}"`
+            : '')
+        : '';
+    const rule =
+      a['fill-rule'] === 'evenodd' ? ' android:fillType="evenOdd"' : '';
     let xml = `<path android:pathData="${data}"${fill.attr}${stroke}${rule}${fill.child ? `>${fill.child}</path>` : ' />'}`;
     for (const { transform } of groups) {
       if (!transform) continue;
@@ -157,7 +221,10 @@ export function androidDrawables(svg: string): Record<string, string> {
   const all = shapes(svg);
   // Dua bentuk pertama adalah bingkai dan latar lencana; di ikon adaptif bentuknya ditentukan peluncur.
   const [, background, ...figure] = all;
-  const fullBleed = background.replace(/android:pathData="[^"]*"/, 'android:pathData="M -200 -200 H 800 V 800 H -200 Z"');
+  const fullBleed = background.replace(
+    /android:pathData="[^"]*"/,
+    'android:pathData="M -200 -200 H 800 V 800 H -200 Z"',
+  );
   return {
     tetuko_icon_background: vector(108, 766, [fullBleed]),
     tetuko_icon_foreground: vector(108, 766, figure),

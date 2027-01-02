@@ -61,7 +61,10 @@ function kunciTitikAktif(username: string, profileId?: string): string {
 }
 
 function bukaDatabase(): Promise<IDBDatabase> {
-  if (!isBrowser()) return Promise.reject(new Error('IndexedDB tidak tersedia di perangkat ini.'));
+  if (!isBrowser())
+    return Promise.reject(
+      new Error('IndexedDB tidak tersedia di perangkat ini.'),
+    );
   if (databasePromise) return databasePromise;
   const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -71,10 +74,16 @@ function bukaDatabase(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Gagal membuka penyimpanan lokasi.'));
-    request.onblocked = () => reject(new Error('Tutup tab aplikasi lain untuk memperbarui penyimpanan lokasi.'));
+    request.onerror = () =>
+      reject(request.error ?? new Error('Gagal membuka penyimpanan lokasi.'));
+    request.onblocked = () =>
+      reject(
+        new Error(
+          'Tutup tab aplikasi lain untuk memperbarui penyimpanan lokasi.',
+        ),
+      );
   });
-  databasePromise = opening.catch(error => {
+  databasePromise = opening.catch((error) => {
     databasePromise = null;
     throw error;
   });
@@ -86,7 +95,8 @@ function saringTitik(item: any): TitikAbsen | null {
   const latitude = Number(item.latitude);
   const longitude = Number(item.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
+    return null;
   return {
     id: String(item.id ?? `lokal-${Math.random().toString(36).slice(2, 10)}`),
     nama: String(item.nama ?? 'Tanpa nama').slice(0, 120),
@@ -101,26 +111,43 @@ function normalisasiRekaman(value: unknown, akun: string): RekamanTitik | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Partial<RekamanTitik>;
   const titik = Array.isArray(record.titik)
-    ? record.titik.map(saringTitik).filter((item): item is TitikAbsen => item !== null).slice(0, MAX_TITIK)
+    ? record.titik
+        .map(saringTitik)
+        .filter((item): item is TitikAbsen => item !== null)
+        .slice(0, MAX_TITIK)
     : [];
-  const aktifId = typeof record.aktifId === 'string' && titik.some(item => item.id === record.aktifId)
-    ? record.aktifId
-    : null;
+  const aktifId =
+    typeof record.aktifId === 'string' &&
+    titik.some((item) => item.id === record.aktifId)
+      ? record.aktifId
+      : null;
   return { akun, titik, aktifId };
 }
 
-async function bacaRekamanDatabase(username: string, profileId?: string): Promise<RekamanTitik | null> {
+async function bacaRekamanDatabase(
+  username: string,
+  profileId?: string,
+): Promise<RekamanTitik | null> {
   const database = await bukaDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readonly');
-    const request = transaction.objectStore(STORE_NAME).get(kunciAkun(username, profileId));
+    const request = transaction
+      .objectStore(STORE_NAME)
+      .get(kunciAkun(username, profileId));
     let result: RekamanTitik | null = null;
     request.onsuccess = () => {
-      result = normalisasiRekaman(request.result, kunciAkun(username, profileId));
+      result = normalisasiRekaman(
+        request.result,
+        kunciAkun(username, profileId),
+      );
     };
     transaction.oncomplete = () => resolve(result);
-    transaction.onerror = () => reject(transaction.error ?? new Error('Gagal membaca titik absen.'));
-    transaction.onabort = () => reject(transaction.error ?? new Error('Pembacaan titik absen dibatalkan.'));
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Gagal membaca titik absen.'));
+    transaction.onabort = () =>
+      reject(
+        transaction.error ?? new Error('Pembacaan titik absen dibatalkan.'),
+      );
   });
 }
 
@@ -130,23 +157,37 @@ async function tulisRekaman(record: RekamanTitik): Promise<void> {
     const transaction = database.transaction(STORE_NAME, 'readwrite');
     transaction.objectStore(STORE_NAME).put(record);
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error('Gagal menyimpan titik absen.'));
-    transaction.onabort = () => reject(transaction.error ?? new Error('Penyimpanan titik absen dibatalkan.'));
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Gagal menyimpan titik absen.'));
+    transaction.onabort = () =>
+      reject(
+        transaction.error ?? new Error('Penyimpanan titik absen dibatalkan.'),
+      );
   });
 }
 
-async function hapusRekamanDatabase(username: string, profileId?: string): Promise<void> {
+async function hapusRekamanDatabase(
+  username: string,
+  profileId?: string,
+): Promise<void> {
   const database = await bukaDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readwrite');
     transaction.objectStore(STORE_NAME).delete(kunciAkun(username, profileId));
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error('Gagal menghapus titik absen.'));
-    transaction.onabort = () => reject(transaction.error ?? new Error('Penghapusan titik absen dibatalkan.'));
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('Gagal menghapus titik absen.'));
+    transaction.onabort = () =>
+      reject(
+        transaction.error ?? new Error('Penghapusan titik absen dibatalkan.'),
+      );
   });
 }
 
-async function bacaRekaman(username: string, profileId?: string): Promise<RekamanTitik | null> {
+async function bacaRekaman(
+  username: string,
+  profileId?: string,
+): Promise<RekamanTitik | null> {
   if (!username) return null;
   const tersimpan = await bacaRekamanDatabase(username, profileId);
   if (tersimpan) return tersimpan;
@@ -171,9 +212,17 @@ async function bacaRekaman(username: string, profileId?: string): Promise<Rekama
     return null;
   }
   if (!Array.isArray(parsed)) return null;
-  const titik = parsed.map(saringTitik).filter((item): item is TitikAbsen => item !== null).slice(0, MAX_TITIK);
-  const requestedActive = localStorage.getItem(kunciTitikAktif(username, profileId));
-  const aktifId = requestedActive && titik.some(item => item.id === requestedActive) ? requestedActive : null;
+  const titik = parsed
+    .map(saringTitik)
+    .filter((item): item is TitikAbsen => item !== null)
+    .slice(0, MAX_TITIK);
+  const requestedActive = localStorage.getItem(
+    kunciTitikAktif(username, profileId),
+  );
+  const aktifId =
+    requestedActive && titik.some((item) => item.id === requestedActive)
+      ? requestedActive
+      : null;
   const record = { akun: kunciAkun(username, profileId), titik, aktifId };
   await tulisRekaman(record);
   localStorage.removeItem(kunciDaftar);
@@ -182,12 +231,20 @@ async function bacaRekaman(username: string, profileId?: string): Promise<Rekama
 }
 
 /** Pindahkan titik akun lama saat username berubah; data titik tidak dikirim ke server. */
-export async function migrasiTitikUsernameLokal(usernameBaru: string, usernameSebelumnya: string[], profileId?: string): Promise<void> {
+export async function migrasiTitikUsernameLokal(
+  usernameBaru: string,
+  usernameSebelumnya: string[],
+  profileId?: string,
+): Promise<void> {
   if (!usernameBaru || !Array.isArray(usernameSebelumnya)) return;
   const tujuan = await bacaRekaman(usernameBaru, profileId);
   if (tujuan) return;
   for (const usernameLama of usernameSebelumnya) {
-    if (!usernameLama || kunciAkun(usernameLama, profileId) === kunciAkun(usernameBaru, profileId)) continue;
+    if (
+      !usernameLama ||
+      kunciAkun(usernameLama, profileId) === kunciAkun(usernameBaru, profileId)
+    )
+      continue;
     const asal = await bacaRekaman(usernameLama, profileId);
     if (!asal) continue;
     await tulisRekaman({ ...asal, akun: kunciAkun(usernameBaru, profileId) });
@@ -205,17 +262,34 @@ function namaKosong(): never {
 }
 
 /** Baca daftar titik akun dari IndexedDB. */
-export async function bacaTitik(username: string, profileId?: string): Promise<TitikAbsen[]> {
+export async function bacaTitik(
+  username: string,
+  profileId?: string,
+): Promise<TitikAbsen[]> {
   return (await bacaRekaman(username, profileId))?.titik ?? [];
 }
 
 /** Simpan daftar titik akun ke IndexedDB. */
-export async function simpanTitik(username: string, items: TitikAbsen[], profileId?: string): Promise<TitikAbsen[]> {
+export async function simpanTitik(
+  username: string,
+  items: TitikAbsen[],
+  profileId?: string,
+): Promise<TitikAbsen[]> {
   if (!username) namaKosong();
-  const trimmed = items.map(saringTitik).filter((item): item is TitikAbsen => item !== null).slice(0, MAX_TITIK);
+  const trimmed = items
+    .map(saringTitik)
+    .filter((item): item is TitikAbsen => item !== null)
+    .slice(0, MAX_TITIK);
   const current = await bacaRekaman(username, profileId);
-  const aktifId = current?.aktifId && trimmed.some(item => item.id === current.aktifId) ? current.aktifId : null;
-  await tulisRekaman({ akun: kunciAkun(username, profileId), titik: trimmed, aktifId });
+  const aktifId =
+    current?.aktifId && trimmed.some((item) => item.id === current.aktifId)
+      ? current.aktifId
+      : null;
+  await tulisRekaman({
+    akun: kunciAkun(username, profileId),
+    titik: trimmed,
+    aktifId,
+  });
   return trimmed;
 }
 
@@ -223,7 +297,7 @@ export async function simpanTitik(username: string, items: TitikAbsen[], profile
 export async function tambahTitik(
   username: string,
   titik: Omit<TitikAbsen, 'id' | 'dibuatPada'>,
-  profileId?: string
+  profileId?: string,
 ): Promise<TitikAbsen> {
   if (!username) namaKosong();
   const entry: TitikAbsen = {
@@ -231,20 +305,35 @@ export async function tambahTitik(
     id: `lokal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     dibuatPada: Date.now(),
   };
-  await simpanTitik(username, [entry, ...(await bacaTitik(username, profileId))], profileId);
+  await simpanTitik(
+    username,
+    [entry, ...(await bacaTitik(username, profileId))],
+    profileId,
+  );
   return entry;
 }
 
 /** Hapus satu titik milik `username`. */
-export async function hapusTitik(username: string, id: string, profileId?: string): Promise<TitikAbsen[]> {
+export async function hapusTitik(
+  username: string,
+  id: string,
+  profileId?: string,
+): Promise<TitikAbsen[]> {
   const current = await bacaRekaman(username, profileId);
-  const titik = (current?.titik ?? []).filter(item => item.id !== id);
-  await tulisRekaman({ akun: kunciAkun(username, profileId), titik, aktifId: current?.aktifId === id ? null : current?.aktifId ?? null });
+  const titik = (current?.titik ?? []).filter((item) => item.id !== id);
+  await tulisRekaman({
+    akun: kunciAkun(username, profileId),
+    titik,
+    aktifId: current?.aktifId === id ? null : (current?.aktifId ?? null),
+  });
   return titik;
 }
 
 /** Bersihkan seluruh titik milik `username`  dan hanya miliknya. */
-export async function bersihkanSemua(username: string, profileId?: string): Promise<void> {
+export async function bersihkanSemua(
+  username: string,
+  profileId?: string,
+): Promise<void> {
   if (!username) return;
   await hapusRekamanDatabase(username, profileId);
   if (typeof localStorage !== 'undefined') {
@@ -267,8 +356,11 @@ export interface RingkasanTitik {
   dipakai: boolean;
 }
 
-export async function ringkasanTitik(username: string, profileId?: string): Promise<RingkasanTitik[]> {
-  return (await bacaTitik(username, profileId)).map(item => ({
+export async function ringkasanTitik(
+  username: string,
+  profileId?: string,
+): Promise<RingkasanTitik[]> {
+  return (await bacaTitik(username, profileId)).map((item) => ({
     nama: item.nama,
     latitude: item.latitude,
     longitude: item.longitude,
@@ -276,9 +368,9 @@ export async function ringkasanTitik(username: string, profileId?: string): Prom
   }));
 }
 
-// 
+//
 //  Titik yang dipakai untuk absensi
-// 
+//
 
 /**
  * Titik yang ditandai "dipakai" di halaman Lokasi, milik `username`.
@@ -288,33 +380,43 @@ export async function ringkasanTitik(username: string, profileId?: string): Prom
  * sekali. Kalau akun ini belum punya yang ditandai, pemanggil harus
  * menanyakan lewat peta  **bukan** jatuh ke titik milik akun lain.
  */
-export async function bacaTitikAktif(username: string, profileId?: string): Promise<TitikAbsen | null> {
+export async function bacaTitikAktif(
+  username: string,
+  profileId?: string,
+): Promise<TitikAbsen | null> {
   const record = await bacaRekaman(username, profileId);
-  return record?.titik.find(item => item.id === record.aktifId) ?? null;
+  return record?.titik.find((item) => item.id === record.aktifId) ?? null;
 }
 
 /** Tandai titik sebagai koordinat absen (radio  satu titik saja). */
-export async function setTitikAktif(username: string, id: string, profileId?: string): Promise<void> {
+export async function setTitikAktif(
+  username: string,
+  id: string,
+  profileId?: string,
+): Promise<void> {
   if (!username) return;
   const record = await bacaRekaman(username, profileId);
   const sekarang = record?.titik ?? [];
-  const ada = sekarang.some(item => item.id === id);
+  const ada = sekarang.some((item) => item.id === id);
   if (!ada) return;
   await tulisRekaman({
     akun: kunciAkun(username, profileId),
-    titik: sekarang.map(item => ({ ...item, dipakai: item.id === id })),
+    titik: sekarang.map((item) => ({ ...item, dipakai: item.id === id })),
     aktifId: id,
   });
 }
 
 /** Kosongkan pilihan titik absen milik `username`. */
-export async function clearTitikAktif(username: string, profileId?: string): Promise<void> {
+export async function clearTitikAktif(
+  username: string,
+  profileId?: string,
+): Promise<void> {
   const record = await bacaRekaman(username, profileId);
   if (!record) return;
   await tulisRekaman({
     ...record,
     aktifId: null,
-    titik: record.titik.map(item => ({ ...item, dipakai: false })),
+    titik: record.titik.map((item) => ({ ...item, dipakai: false })),
   });
 }
 
@@ -325,17 +427,29 @@ export async function clearTitikAktif(username: string, profileId?: string): Pro
  * koordinat yang dikirim, jadi memindahkan titik "dipakai" ke lokasi yang
  * baru saja dipakai membuat absen berikutnya konsisten.
  */
-export async function jadikanAktif(username: string, titik: Omit<TitikAbsen, 'id' | 'dibuatPada'>, profileId?: string): Promise<TitikAbsen[]> {
+export async function jadikanAktif(
+  username: string,
+  titik: Omit<TitikAbsen, 'id' | 'dibuatPada'>,
+  profileId?: string,
+): Promise<TitikAbsen[]> {
   const record = await bacaRekaman(username, profileId);
   const list = record?.titik ?? [];
   const ada = list.find(
-    item =>
-      Math.abs(item.latitude - titik.latitude) < 1e-6 && Math.abs(item.longitude - titik.longitude) < 1e-6
+    (item) =>
+      Math.abs(item.latitude - titik.latitude) < 1e-6 &&
+      Math.abs(item.longitude - titik.longitude) < 1e-6,
   );
 
   if (ada) {
-    const aktif = list.map(item => ({ ...item, dipakai: item.id === ada.id }));
-    await tulisRekaman({ akun: kunciAkun(username), titik: aktif, aktifId: ada.id });
+    const aktif = list.map((item) => ({
+      ...item,
+      dipakai: item.id === ada.id,
+    }));
+    await tulisRekaman({
+      akun: kunciAkun(username),
+      titik: aktif,
+      aktifId: ada.id,
+    });
     return aktif;
   }
 
@@ -343,10 +457,10 @@ export async function jadikanAktif(username: string, titik: Omit<TitikAbsen, 'id
    * Titik baru.
    *
    *  Penunjuk aktif **harus** ditulis di sini juga, bukan cuma flag
-  * `dipakai`. `bacaTitikAktif()` memakai `aktifId` pada record IndexedDB,
-  * jadi kalau hanya flag-nya yang di-set, fungsi itu mengembalikan `null`,
-  * `useServerContext` mengirim `last_latlong: ''`, dan tombol "Cek Absensi"
-  * tetap terkunci walaupun titik baru saja dibuat.
+   * `dipakai`. `bacaTitikAktif()` memakai `aktifId` pada record IndexedDB,
+   * jadi kalau hanya flag-nya yang di-set, fungsi itu mengembalikan `null`,
+   * `useServerContext` mengirim `last_latlong: ''`, dan tombol "Cek Absensi"
+   * tetap terkunci walaupun titik baru saja dibuat.
    *
    * Gejalanya menipu: pengguna melihat "Kantor Pusat" ditandai aktif
    * di daftar, lalu absennya ditolak karena koordinat kosong  dan tidak ada
@@ -359,13 +473,17 @@ export async function jadikanAktif(username: string, titik: Omit<TitikAbsen, 'id
     dipakai: true,
   };
   const hasil = [baru, ...list].slice(0, MAX_TITIK);
-  await tulisRekaman({ akun: kunciAkun(username), titik: hasil, aktifId: baru.id });
+  await tulisRekaman({
+    akun: kunciAkun(username),
+    titik: hasil,
+    aktifId: baru.id,
+  });
   return hasil;
 }
 
-// 
+//
 //  Kebersihan
-// 
+//
 
 /**
  * Kunci lama yang menyimpan daftar titik **bersama**.
@@ -374,7 +492,10 @@ export async function jadikanAktif(username: string, titik: Omit<TitikAbsen, 'id
  * akun yang sedang login justru meneruskan kebocoran yang sama: data yang
  * tidak diketahui asalnya dipindahkan ke orang yang kebetulan masuk terakhir.
  */
-const KUNCI_LEGACY = ['epresensi_jatim_lokasi_saya', 'epresensi_jatim_lokasi_aktif'] as const;
+const KUNCI_LEGACY = [
+  'epresensi_jatim_lokasi_saya',
+  'epresensi_jatim_lokasi_aktif',
+] as const;
 
 /** Buang kunci lama yang menyimpan titik bersama antar akun. */
 export function buangTitikLegacy(): void {
@@ -386,15 +507,21 @@ export function buangTitikLegacy(): void {
   }
 }
 
-
 // --- Cloud sync (Firestore) ---
 
 function normalizeCloudTitik(input: any): TitikAbsen[] {
   if (!Array.isArray(input)) return [];
-  return input.map(saringTitik).filter((x): x is TitikAbsen => !!x).slice(0, MAX_TITIK);
+  return input
+    .map(saringTitik)
+    .filter((x): x is TitikAbsen => !!x)
+    .slice(0, MAX_TITIK);
 }
 
-export async function syncLokasiFromCloud(accountKey: string, profileId: string, username: string): Promise<RekamanTitik | null> {
+export async function syncLokasiFromCloud(
+  accountKey: string,
+  profileId: string,
+  username: string,
+): Promise<RekamanTitik | null> {
   if (!accountKey || !profileId || !username) return null;
   const cloud = await pullCloudData('lokasi', accountKey, profileId, username);
   if (!cloud) return await bacaRekaman(username, profileId);
@@ -404,18 +531,33 @@ export async function syncLokasiFromCloud(accountKey: string, profileId: string,
   const cloudTitik = normalizeCloudTitik(cloud.titik);
   const cloudAktifId = typeof cloud.aktifId === 'string' ? cloud.aktifId : null;
   if (!local || cloudUpdatedAt >= localUpdatedAt) {
-    const rec: any = { akun: kunciAkun(username, profileId), titik: cloudTitik, aktifId: cloudAktifId && cloudTitik.some(t => t.id === cloudAktifId) ? cloudAktifId : null, updatedAt: cloudUpdatedAt || Date.now() };
+    const rec: any = {
+      akun: kunciAkun(username, profileId),
+      titik: cloudTitik,
+      aktifId:
+        cloudAktifId && cloudTitik.some((t) => t.id === cloudAktifId)
+          ? cloudAktifId
+          : null,
+      updatedAt: cloudUpdatedAt || Date.now(),
+    };
     await tulisRekaman(rec);
     return rec as RekamanTitik;
   }
   // local newer -> push
-  await pushLokasiToCloud(accountKey, profileId, username, local).catch(() => {});
+  await pushLokasiToCloud(accountKey, profileId, username, local).catch(
+    () => {},
+  );
   return local;
 }
 
-export async function pushLokasiToCloud(accountKey: string, profileId: string, username: string, rec?: RekamanTitik | null): Promise<void> {
+export async function pushLokasiToCloud(
+  accountKey: string,
+  profileId: string,
+  username: string,
+  rec?: RekamanTitik | null,
+): Promise<void> {
   if (!accountKey || !profileId || !username) return;
-  const record = rec || await bacaRekaman(username, profileId);
+  const record = rec || (await bacaRekaman(username, profileId));
   if (!record) return;
   const payload = {
     titik: (record.titik || []).slice(0, MAX_TITIK),
@@ -423,5 +565,7 @@ export async function pushLokasiToCloud(accountKey: string, profileId: string, u
     updatedAt: Date.now(),
   };
   await pushCloudData('lokasi', accountKey, profileId, username, payload);
-  try { await tulisRekaman({ ...(record as any), updatedAt: payload.updatedAt }); } catch {}
+  try {
+    await tulisRekaman({ ...(record as any), updatedAt: payload.updatedAt });
+  } catch {}
 }

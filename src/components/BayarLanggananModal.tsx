@@ -1,127 +1,60 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  Banknote,
-  CheckCircle2,
-  ClipboardCopy,
-  Download,
-  Landmark,
-  Loader2,
-  Maximize2,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
-import { useToast } from './ui/Toast';
-import { Alert } from './ui/Surface';
-import { Modal } from './ui/Modal';
-import IkonWa from './ui/IkonWa';
-import {
+  deskripsiDurasi,
   formatRupiah,
   idTagihan,
-  type MetodePembayaran,
-  type PaketLangganan,
-  type DokumenTagihan,
-  type PengaturanBilling,
-  type RekeningBank,
-  type RingkasanLangganan,
   infoBank,
-  deskripsiDurasi,
   isiPesanWa,
   tambahDurasi,
   tautanWa,
+  type DokumenTagihan,
+  type MetodePembayaran,
+  type PaketLangganan,
+  type PengaturanBilling,
+  type RekeningBank,
+  type RingkasanLangganan,
 } from '../lib/langganan';
-import { qrisDinamis } from '../lib/qris';
-import { aktifkanLangganan } from '../lib/aktivasiLangganan';
+import { useToast } from './ui/Toast';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   buatTransaksi,
   cekMidtransServer,
   midtransTersedia,
   muatSnap,
 } from '../lib/midtrans';
-import { APP_NAME } from '../lib/envConfig';
+import { qrisDinamis } from '../lib/qris';
+import { aktifkanLangganan } from '../lib/aktivasiLangganan';
 import { formatTanggalLokal, formatTanggalWaktuLokal } from '../lib/tanggal';
+import { APP_NAME } from '../lib/envConfig';
+import { Modal } from './ui/Modal';
+import {
+  Banknote,
+  CheckCircle2,
+  ClipboardCopy,
+  Download,
+  Loader2,
+  Maximize2,
+} from 'lucide-react';
+import { Alert } from './ui/Surface';
+import { Nominal, RingkasanPaket } from '../features/bayar/RingkasanPaket';
+import {
+  METODE_HINT,
+  METODE_ICON,
+  METODE_LABEL,
+} from '../features/bayar/metode';
+import { KartuQris, KartuQrisSkeleton } from '../features/bayar/KartuQris';
+import { TombolKonfirmasiWa } from '../features/bayar/TombolKonfirmasiWa';
+export { TombolKonfirmasiWa } from '../features/bayar/TombolKonfirmasiWa';
 
 /** Langkah di dalam dialog pembayaran. */
-type Langkah = 'pilih-paket' | 'pilih-metode' | 'qris' | 'transfer' | 'menunggu' | 'selesai';
-
-/**
- * Kartu QRIS di-bundle terpisah.
- *
- * `qrcode-generator` berukuran ~50 KB dan HANYA dibutuhkan saat dialog
- * pembayaran terbuka. Kalau diimpor langsung, itu masuk ke chunk `vendor`
- * yang dimuat di setiap halaman — termasuk halaman yang tidak pernah
- * membayar. `lazy()` menundanya sampai benar-benar dipakai.
- */
-const KartuQris = lazy(() => import('./KartuQris'));
-
-/**
- * Placeholder selagi bundel `KartuQris` diunduh.
- *
- * ⚠️ Ini HANYA untuk `lazy()` — saat modulnya belum sampai. Setelah modul
- * Loaded, `KartuQris` sendiri yang menampilkan placeholder-nya (lihat
- * `RangkaKartu` di sana).
- *
- * Gelap dan datar karena memang belum ada yang bisa digambar, tapi tetap
- * memakai siluet kartu yang sama supaya transisinya dari "belum ada" ke "sedang
- * digambar" tidak melompat. Spin pucat di kotak putih polos — yang dulu
- * dipakai di sini — terbaca sebagai gambar gagal dimuat, dan pengguna menekan
- * "Periksa lagi" berulang kali.
- *
- * `aspectRatio`, bukan tinggi piksel: di layar 320 px ruang dialog hanya
- * ~248 px, dan skeleton yang dipaksa 383 px membuat layout melompat begitu QR
- * benar-benar muncul.
- */
-function KartuQrisSkeleton({ lebar }: { lebar: number }) {
-  return (
-    <div
-      className="flex flex-col items-center justify-center overflow-hidden rounded-[20px] bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 h-auto"
-      style={{ width: lebar, maxWidth: '100%', aspectRatio: '400 / 580' }}
-      role="status"
-      aria-live="polite"
-    >
-      {/*
-       * Spinner tunggal, sama persis dengan `RangkaKartu` di `KartuQris.tsx`.
-       *
-       * Skeleton 5×5 modul QR pernah dipakai di sini juga, dan placeholder-nya
-       * dibiarkan sama dengan placeholder "memuat" di `KartuQris` — jadi
-       * `KartuQrisSkeleton` (saat `lazy()` belum selesai) dan `RangkaKartu`
-       * (saat QR sedang digambar) tampil berbeda padahal keduanya menjawab
-       * pertanyaan yang sama: "sedang memuat, tunggu". Dua bentuk untuk satu
-       * keadaan berarti ada momen saat tampilan melompat dari satu ke yang lain.
-       *
-       * Bentuk 5×5 juga punya masalah yang sama seperti di `KartuQris`: kotak
-       * berkedip berdenyut terbaca seperti QR yang rusak, dan tidak ada yang
-       * mau memindai QR setengah jadi.
-       */}
-      <Loader2
-        className="w-7 h-7 text-slate-400 dark:text-slate-500 motion-safe:animate-spin"
-        strokeWidth={2}
-        aria-hidden="true"
-      />
-      <p className="mt-3 px-4 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-        Memuat QR pembayaran…
-      </p>
-    </div>
-  );
-}
-
-const METODE_LABEL: Record<MetodePembayaran, string> = {
-  qris: 'QRIS',
-  qris_midtrans: 'QRIS (Midtrans)',
-  transfer: 'Transfer Bank',
-};
-
-const METODE_ICON: Record<MetodePembayaran, typeof Landmark> = {
-  qris: Landmark,
-  qris_midtrans: Smartphone,
-  transfer: Banknote,
-};
-
-const METODE_HINT: Record<MetodePembayaran, string> = {
-  qris: 'Scan QR dari GoPay, OVO, DANA, atau m-banking',
-  qris_midtrans: 'QRIS dari Midtrans, terverifikasi otomatis',
-  transfer: 'Transfer ke rekening merchant, verifikasi manual',
-};
+type Langkah =
+  'pilih-paket' | 'pilih-metode' | 'qris' | 'transfer' | 'menunggu' | 'selesai';
 
 /**
  * Dialog pembayaran mandiri.
@@ -265,7 +198,7 @@ export default function BayarLanggananModal({
     }
     setMidtransAda(null);
     let hidup = true;
-    void cekMidtransServer().then(ada => {
+    void cekMidtransServer().then((ada) => {
       if (hidup) setMidtransAda(ada && midtransTersedia());
     });
     return () => {
@@ -331,11 +264,11 @@ export default function BayarLanggananModal({
      * terlihat seperti bekerja lalu gagal di langkah terakhir.
      */
     const idPaket = lanjutkanOrderId
-      ? tagihan.find(item => item.orderId === lanjutkanOrderId)?.paketId
+      ? tagihan.find((item) => item.orderId === lanjutkanOrderId)?.paketId
       : paketTerpilihAwal;
 
     if (!idPaket) return;
-    const paketFound = paket.find(item => item.id === idPaket);
+    const paketFound = paket.find((item) => item.id === idPaket);
     if (!paketFound) {
       /*
        * Paket tagihan sudah tidak dijual (dihapus dari pengaturan, atau
@@ -346,7 +279,7 @@ export default function BayarLanggananModal({
       setLangkah('pilih-paket');
       setGalat(
         'Paket pada tagihan ini sudah tidak tersedia, jadi tidak bisa dilanjutkan. ' +
-          'Batalkan tagihannya dulu, lalu pilih paket yang lain.'
+          'Batalkan tagihannya dulu, lalu pilih paket yang lain.',
       );
       return;
     }
@@ -364,7 +297,8 @@ export default function BayarLanggananModal({
    */
   const metodeTersedia = useMemo(() => {
     const daftar: MetodePembayaran[] = [];
-    if (pengaturan.metodeAktif.includes('qris') && pengaturan.qrisStatis.trim()) daftar.push('qris');
+    if (pengaturan.metodeAktif.includes('qris') && pengaturan.qrisStatis.trim())
+      daftar.push('qris');
     if (
       pengaturan.midtransAktif &&
       pengaturan.metodeAktif.includes('qris_midtrans') &&
@@ -372,8 +306,11 @@ export default function BayarLanggananModal({
     ) {
       daftar.push('qris_midtrans');
     }
-    const rekAktif = pengaturan.rekening.filter(item => item.aktif && item.nomorRekening.trim());
-    if (pengaturan.metodeAktif.includes('transfer') && rekAktif.length > 0) daftar.push('transfer');
+    const rekAktif = pengaturan.rekening.filter(
+      (item) => item.aktif && item.nomorRekening.trim(),
+    );
+    if (pengaturan.metodeAktif.includes('transfer') && rekAktif.length > 0)
+      daftar.push('transfer');
     return daftar;
   }, [pengaturan, midtransAda]);
   const memeriksaMidtrans = pengaturan.midtransAktif && midtransAda === null;
@@ -398,7 +335,8 @@ export default function BayarLanggananModal({
        * dokumen yang sudah ada yang dipakai.
        */
       const idLanjut = lanjutkanOrderId?.trim() || null;
-      const id = idLanjut ?? tagihanLokalPaket?.orderId ?? idTagihan(paketDipilih.id);
+      const id =
+        idLanjut ?? tagihanLokalPaket?.orderId ?? idTagihan(paketDipilih.id);
       setOrderId(id);
 
       try {
@@ -430,19 +368,31 @@ export default function BayarLanggananModal({
         const idPakai = idLanjut ?? id;
 
         if (idLanjut) {
-          const lanjut = tagihan.find(item => item.orderId === idLanjut);
+          const lanjut = tagihan.find((item) => item.orderId === idLanjut);
           const nominalLanjut = Number(lanjut?.nominal);
-          if (lanjutkanOrderId && Number.isFinite(nominalLanjut) && nominalLanjut > 0) {
+          if (
+            lanjutkanOrderId &&
+            Number.isFinite(nominalLanjut) &&
+            nominalLanjut > 0
+          ) {
             if (metode === 'qris') {
-              setQrTeks(qrisDinamis(pengaturan.qrisStatis, { nominal: nominalLanjut }));
+              setQrTeks(
+                qrisDinamis(pengaturan.qrisStatis, { nominal: nominalLanjut }),
+              );
               setLangkah('qris');
             } else if (metode === 'transfer') {
-              const rekAktif = pengaturan.rekening.filter(item => item.aktif && item.nomorRekening.trim());
+              const rekAktif = pengaturan.rekening.filter(
+                (item) => item.aktif && item.nomorRekening.trim(),
+              );
               setRekening(rekAktif[0] ?? null);
               setLangkah('transfer');
             } else {
               setPerluCekMidtrans(true);
-              const hasil = await terapkan(idPakai, paketDipilih, 'qris_midtrans');
+              const hasil = await terapkan(
+                idPakai,
+                paketDipilih,
+                'qris_midtrans',
+              );
               if (hasil.ok) {
                 selesaikanLangganan(hasil.masaAkhir);
               } else {
@@ -458,7 +408,8 @@ export default function BayarLanggananModal({
           await buatTagihan({
             orderId: id,
             username: ringkasan.username,
-            usernameLabel: (ringkasan as any).usernameLabel || ringkasan.username,
+            usernameLabel:
+              (ringkasan as any).usernameLabel || ringkasan.username,
             paketId: paketDipilih.id,
             paketLabel: paketDipilih.label,
             nominal: paketDipilih.harga,
@@ -472,10 +423,14 @@ export default function BayarLanggananModal({
         if (metode === 'qris') {
           // QRIS statis → dinamis. Nominal terkunci di dalam QR, jadi
           // pengguna tidak bisa membayar kurang dari yang ditagih.
-          setQrTeks(qrisDinamis(pengaturan.qrisStatis, { nominal: paketDipilih.harga }));
+          setQrTeks(
+            qrisDinamis(pengaturan.qrisStatis, { nominal: paketDipilih.harga }),
+          );
           setLangkah('qris');
         } else if (metode === 'transfer') {
-          const rekAktif = pengaturan.rekening.filter(item => item.aktif && item.nomorRekening.trim());
+          const rekAktif = pengaturan.rekening.filter(
+            (item) => item.aktif && item.nomorRekening.trim(),
+          );
           setRekening(rekAktif[0] ?? null);
           setLangkah('transfer');
         } else {
@@ -490,7 +445,7 @@ export default function BayarLanggananModal({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ringkasan, pengaturan, lanjutkanOrderId, tagihan, tagihanLokal]
+    [ringkasan, pengaturan, lanjutkanOrderId, tagihan, tagihanLokal],
   );
 
   /**
@@ -499,9 +454,15 @@ export default function BayarLanggananModal({
    * Snap hanya mendukung satu popup aktif; membuka yang kedua tanpa
    * menunggu yang pertama membuat keduanya tidak bisa dipakai.
    */
-  const jalankanSnap = async (id: string, paketDipilih: PaketLangganan, metode: MetodePembayaran) => {
+  const jalankanSnap = async (
+    id: string,
+    paketDipilih: PaketLangganan,
+    metode: MetodePembayaran,
+  ) => {
     if (snapAktifRef.current) {
-      setGalat('Jendela Midtrans masih terbuka. Tutup dulu sebelum membuka lagi.');
+      setGalat(
+        'Jendela Midtrans masih terbuka. Tutup dulu sebelum membuka lagi.',
+      );
       setLangkah('pilih-paket');
       return;
     }
@@ -511,7 +472,12 @@ export default function BayarLanggananModal({
 
     try {
       await muatSnap();
-      const token = await snapToken(id, paketDipilih.harga, paketDipilih.label, ringkasan!.username);
+      const token = await snapToken(
+        id,
+        paketDipilih.harga,
+        paketDipilih.label,
+        ringkasan!.username,
+      );
       if (!window.snap) throw new Error('Midtrans Snap belum siap.');
 
       window.snap.pay(token, {
@@ -523,7 +489,9 @@ export default function BayarLanggananModal({
         onPending: () => {
           snapAktifRef.current = false;
           setLangkah('pilih-metode');
-          setGalat('Transaksi masih menunggu. Selesaikan pembayaran di aplikasi Midtrans lalu ulangi.');
+          setGalat(
+            'Transaksi masih menunggu. Selesaikan pembayaran di aplikasi Midtrans lalu ulangi.',
+          );
         },
         onError: () => {
           snapAktifRef.current = false;
@@ -562,11 +530,12 @@ export default function BayarLanggananModal({
   async function terapkan(
     id: string,
     paketDipilih: PaketLangganan,
-    metode: MetodePembayaran
+    metode: MetodePembayaran,
   ): Promise<{ ok: boolean; pesan: string; masaAkhir: string }> {
     const gagal = (pesan: string) => ({ ok: false, pesan, masaAkhir: '' });
     if (!ringkasan) return gagal('Sesi tidak valid. Muat ulang halaman.');
-    if (aktivasiBerjalan.current) return gagal('Pembayaran sedang diproses. Tunggu sebentar.');
+    if (aktivasiBerjalan.current)
+      return gagal('Pembayaran sedang diproses. Tunggu sebentar.');
     aktivasiBerjalan.current = true;
     setBekerja(true);
     setGalat(null);
@@ -582,7 +551,8 @@ export default function BayarLanggananModal({
         satuan: paketDipilih.satuan,
         metode,
       });
-      if (!hasil.ok) return gagal(hasil.pesan ?? 'Server menolak pembayaran ini.');
+      if (!hasil.ok)
+        return gagal(hasil.pesan ?? 'Server menolak pembayaran ini.');
       return { ok: true, pesan: '', masaAkhir: hasil.masaAkhir ?? '' };
     } catch (err: any) {
       return gagal(err?.message ?? 'Gagal menghubungi server pembayaran.');
@@ -608,7 +578,11 @@ export default function BayarLanggananModal({
    * di server (`/api/billing/aktivasi`), satu-satunya tempat yang punya
    * `Server Key`.
    */
-  const setelahMidtrans = async (id: string, paketDipilih: PaketLangganan, metode: MetodePembayaran) => {
+  const setelahMidtrans = async (
+    id: string,
+    paketDipilih: PaketLangganan,
+    metode: MetodePembayaran,
+  ) => {
     // `bekerja` sudah ditangani di dalam `terapkan()`.
     const hasil = await terapkan(id, paketDipilih, metode);
     if (!hasil.ok) {
@@ -678,7 +652,7 @@ export default function BayarLanggananModal({
 
   const urlWa = useMemo(
     () => (pesanWa ? tautanWa(pengaturan.nomorWa, pesanWa) : null),
-    [pesanWa, pengaturan.nomorWa]
+    [pesanWa, pengaturan.nomorWa],
   );
 
   const unduh = () => {
@@ -704,7 +678,11 @@ export default function BayarLanggananModal({
             ? 'Pembayaran Berhasil'
             : `Perpanjang Langganan — ${ringkasan.username}`
         }
-        icon={langkah === 'selesai' ? undefined : <Banknote className="w-5 h-5 text-blue-500" />}
+        icon={
+          langkah === 'selesai' ? undefined : (
+            <Banknote className="w-5 h-5 text-blue-500" />
+          )
+        }
         size="md"
         hideFooter
       >
@@ -715,37 +693,52 @@ export default function BayarLanggananModal({
           {langkah === 'pilih-paket' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Masa aktif dihitung <strong>kalender</strong> dari tanggal pembayaran — bukan jumlah hari.
-                Contoh: bayar 1 bulan tanggal 31 Januari berakhir 28 Februari, bayar lagi 1 bulan berakhir
-                28 Maret.
+                Masa aktif dihitung <strong>kalender</strong> dari tanggal
+                pembayaran — bukan jumlah hari. Contoh: bayar 1 bulan tanggal 31
+                Januari berakhir 28 Februari, bayar lagi 1 bulan berakhir 28
+                Maret.
               </p>
 
               {paket.length === 0 ? (
                 <Alert tone="amber">
-                  Belum ada paket yang tersedia. Hubungi administrator untuk mengaktifkan langganan.
+                  Belum ada paket yang tersedia. Hubungi administrator untuk
+                  mengaktifkan langganan.
                 </Alert>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {paket.map(item => (
+                  {paket.map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      disabled={bekerja || (metodeTersedia.length === 0 && !memeriksaMidtrans)}
+                      disabled={
+                        bekerja ||
+                        (metodeTersedia.length === 0 && !memeriksaMidtrans)
+                      }
                       onClick={() => {
                         setTerpilih(item);
                         setLangkah('pilih-metode');
                       }}
                       className="p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-left transition-colors hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 disabled:opacity-50"
                     >
-                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{item.label}</p>
-                      <p className="text-xl font-black text-blue-600 dark:text-blue-400 mt-1 font-mono">
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        {item.label}
+                      </p>
+                      <p className="text-xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
                         {formatRupiah(item.harga)}
                       </p>
                       <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                        {deskripsiDurasi(item.durasi, item.satuan)} sejak tanggal bayar
+                        {deskripsiDurasi(item.durasi, item.satuan)} sejak
+                        tanggal bayar
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                        berakhir {formatTanggalLokal(tambahDurasi(new Date(), item.durasi, item.satuan).toISOString())}
+                        berakhir{' '}
+                        {formatTanggalLokal(
+                          tambahDurasi(
+                            new Date(),
+                            item.durasi,
+                            item.satuan,
+                          ).toISOString(),
+                        )}
                       </p>
                       {item.keterangan && (
                         <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
@@ -760,14 +753,18 @@ export default function BayarLanggananModal({
               {paket.length > 0 && metodeTersedia.length === 0 && (
                 <Alert tone="amber">
                   {memeriksaMidtrans ? (
-                    <span className="inline-flex items-center gap-2" role="status">
+                    <span
+                      className="inline-flex items-center gap-2"
+                      role="status"
+                    >
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Memeriksa metode pembayaran…
                     </span>
                   ) : (
                     <>
-                      Belum ada metode pembayaran yang siap. Hubungi administrator — atau minta
-                      akunmu ditandai gratis sementara.
+                      Belum ada metode pembayaran yang siap. Hubungi
+                      administrator — atau minta akunmu ditandai gratis
+                      sementara.
                     </>
                   )}
                 </Alert>
@@ -783,23 +780,25 @@ export default function BayarLanggananModal({
                 onKembali={() => setLangkah('pilih-paket')}
                 onUbah={() => {
                   setTerpilih(null);
-                                setOrderId('');
+                  setOrderId('');
                   setLangkah('pilih-paket');
                 }}
               />
 
               {orderId && (
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">Tagihan: {orderId}</p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                  Tagihan: {orderId}
+                </p>
               )}
 
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 Metode Pembayaran
               </p>
               {perluCekMidtrans ? (
                 <div className="space-y-2">
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Pembayaran sudah dikirim ke Midtrans. Cek statusnya untuk mengaktifkan langganan;
-                    tidak perlu membayar lagi.
+                    Pembayaran sudah dikirim ke Midtrans. Cek statusnya untuk
+                    mengaktifkan langganan; tidak perlu membayar lagi.
                   </p>
                   <button
                     type="button"
@@ -813,7 +812,7 @@ export default function BayarLanggananModal({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {metodeTersedia.map(metode => {
+                  {metodeTersedia.map((metode) => {
                     const Icon = METODE_ICON[metode];
                     return (
                       <button
@@ -840,7 +839,10 @@ export default function BayarLanggananModal({
                 </div>
               )}
               {metodeTersedia.length === 0 && memeriksaMidtrans && (
-                <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400" role="status">
+                <p
+                  className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
+                  role="status"
+                >
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Memeriksa metode pembayaran…
                 </p>
@@ -851,7 +853,10 @@ export default function BayarLanggananModal({
           {/* ── QRIS ─────────────────────────────────────────────────── */}
           {langkah === 'qris' && (
             <div className="space-y-3.5">
-              <Nominal besar={terpilih?.harga ?? 0} username={ringkasan.username} />
+              <Nominal
+                besar={terpilih?.harga ?? 0}
+                username={ringkasan.username}
+              />
 
               {/* Kartu bisa diklik untuk memperbesar — pemindai di HP
                   sering struggled dengan QR yang tampil kecil. */}
@@ -864,7 +869,11 @@ export default function BayarLanggananModal({
                   aria-label="Perbesar kode QR"
                 >
                   <Suspense fallback={<KartuQrisSkeleton lebar={lebarKartu} />}>
-                    <KartuQris qrisString={qrTeks} lebar={lebarKartu} onSiap={setQrDataUrl} />
+                    <KartuQris
+                      qrisString={qrTeks}
+                      lebar={lebarKartu}
+                      onSiap={setQrDataUrl}
+                    />
                   </Suspense>
                   {qrDataUrl && (
                     <span className="absolute inset-0 flex items-center justify-center rounded-[20px] bg-slate-900/0 group-hover:bg-slate-900/40 transition-colors duration-200">
@@ -916,7 +925,9 @@ export default function BayarLanggananModal({
                   <div className="flex flex-col items-center gap-2 mb-3">
                     <span
                       className="w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden shadow-sm"
-                      style={{ backgroundColor: infoBank(rekening.kodeBank)!.warna }}
+                      style={{
+                        backgroundColor: infoBank(rekening.kodeBank)!.warna,
+                      }}
                     >
                       <img
                         src={infoBank(rekening.kodeBank)!.ikon}
@@ -929,21 +940,29 @@ export default function BayarLanggananModal({
                     </p>
                   </div>
                 )}
-                <p className="text-2xl font-black font-mono text-slate-800 dark:text-slate-100 mt-1.5 tracking-tight">
+                <p className="text-2xl font-black tabular-nums text-slate-800 dark:text-slate-100 mt-1.5 tracking-tight">
                   {rekening.nomorRekening}
                 </p>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">a.n. {rekening.atasNama}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                  a.n. {rekening.atasNama}
+                </p>
                 {rekening.catatan && (
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">{rekening.catatan}</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
+                    {rekening.catatan}
+                  </p>
                 )}
                 <button
                   type="button"
                   onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(rekening.nomorRekening);
+                      await navigator.clipboard.writeText(
+                        rekening.nomorRekening,
+                      );
                       toast.success('Nomor rekening tersalin.');
                     } catch {
-                      toast.error('Tidak bisa menyalin. Catat manual nomornya.');
+                      toast.error(
+                        'Tidak bisa menyalin. Catat manual nomornya.',
+                      );
                     }
                   }}
                   className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
@@ -953,7 +972,7 @@ export default function BayarLanggananModal({
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono text-center break-all">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums text-center break-all">
                 Tagihan: {orderId}
               </p>
 
@@ -973,8 +992,8 @@ export default function BayarLanggananModal({
                 Menunggu pembayaran di Midtrans…
               </p>
               <p className="text-xs text-slate-400 dark:text-slate-500 max-w-xs">
-                Selesaikan pembayaran di jendela Midtrans. Status akan dicek otomatis setelah kamu menekan
-                &quot;Kembali&quot;.
+                Selesaikan pembayaran di jendela Midtrans. Status akan dicek
+                otomatis setelah kamu menekan &quot;Kembali&quot;.
               </p>
             </div>
           )}
@@ -985,10 +1004,13 @@ export default function BayarLanggananModal({
               <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
               </div>
-              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">Langganan Aktif</p>
+              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                Langganan Aktif
+              </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-                {ringkasan.username} aktif sampai <strong>{formatTanggalLokal(masaAkhir)}</strong>. Kamu
-                sekarang bisa login ke server pusat dan memakai semua menu.
+                {ringkasan.username} aktif sampai{' '}
+                <strong>{formatTanggalLokal(masaAkhir)}</strong>. Kamu sekarang
+                bisa login ke server pusat dan memakai semua menu.
               </p>
               <button
                 type="button"
@@ -1038,14 +1060,16 @@ async function snapToken(
   orderId: string,
   nominal: number,
   labelPaket: string,
-  username: string
+  username: string,
 ): Promise<string> {
   const hasil = await buatTransaksi({
     transaction_details: {
       order_id: orderId,
       gross_amount: nominal,
     },
-    item_details: [{ price: nominal, quantity: 1, name: `${APP_NAME} — ${labelPaket}` }],
+    item_details: [
+      { price: nominal, quantity: 1, name: `${APP_NAME} — ${labelPaket}` },
+    ],
     customer_details: { first_name: username },
     enabled_payments: ['other_qris'],
   });
@@ -1054,197 +1078,4 @@ async function snapToken(
     throw new Error('Token Midtrans tidak diterima. Hubungi administrator.');
   }
   return token;
-}
-
-/** Nominal besar di atas QR / rekening. */
-function Nominal({ besar, username }: { besar: number; username: string }) {
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 p-4 text-center text-white">
-      <p className="text-[10px] uppercase tracking-wider font-bold text-white/70">Total Pembayaran</p>
-      <p className="text-2xl font-black mt-0.5 font-mono tracking-tight">{formatRupiah(besar)}</p>
-      <p className="text-xs text-white/75 mt-1">{username}</p>
-    </div>
-  );
-}
-
-/** Ringkasan paket di langkah kedua, dengan tombol kembali. */
-function RingkasanPaket({
-  paket,
-  onKembali,
-  onUbah,
-}: {
-  paket: PaketLangganan;
-  onKembali: () => void;
-  onUbah: () => void;
-}) {
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
-      <button
-        type="button"
-        onClick={onKembali}
-        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-        aria-label="Kembali ke pilihan paket"
-      >
-        <ArrowLeft className="w-4 h-4" />
-      </button>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{paket.label}</p>
-        <p className="text-base font-black text-slate-800 dark:text-slate-100 font-mono mt-0.5">
-          {formatRupiah(paket.harga)}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onUbah}
-        className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
-      >
-        Ubah
-      </button>
-    </div>
-  );
-}
-
-/**
- * Satu-satunya tombol konfirmasi untuk QRIS manual dan transfer bank.
- *
- * ## Kenapa digabung
- *
- * Sebelumnya ada dua tombol terpisah: "Konfirmasi via WhatsApp" (memberi tahu
- * admin) dan "Saya Sudah Bayar" (mengaktifkan langganan). Keduanya menyatakan
- * hal yang sama — *saya sudah bayar* — dan tidak ada keadaan di mana salah satu
- * melakukan lebih banyak dari yang lain. Yang terjadi di lapangan: pengguna
- * menekan yang WhatsApp, mengira sudah selesai, lalu menunggu jawaban yang
- * tidak pernah datang.
- *
- * Sekarang satu tekanan tombol berarti dua hal sekaligus:
- *
- * 1. `onKonfirmasi()` → server menerima "saya sudah bayar" (menghitung
- *    durasi, menulis Firestore lewat Admin SDK).
- * 2. Tautan `wa.me` terbuka dengan pesan konfirmasi yang sudah terisi.
- *
- * ## Kenapa ikonnya inline, bukan `<img>`
- *
- * Tombolnya hijau `#25D366` — warna resmi WhatsApp — jadi ikon WhatsApp
- * berwarna hijau di atas hijau akan lenyap. Dulu ada `public/ico/wa.svg` untuk
- * dimuat lewat `<img>`, dan itu salah: `fill` di dalam SVG tidak mewarisi
- * `currentColor`, jadi warna ikonnya terkunci di hijau apa pun warna tombol.
- * Karena itu ikonnya `IkonWa`, komponen JSX dengan `fill="currentColor"`,
- * dan kelas `text-white` pada elemen induknya yang menentukan warnanya.
- *
- * Berkas `wa.svg`-nya sendiri sudah dihapus. Tidak ada yang memakainya —
- * favicon memakai PNG di `public/assets/`, dan satu-satunya tempat ikon WhatsApp
- * muncul adalah `IkonWa`. Berkas yang tidak dirujuk hanya menambah ukuran
- * unggahan dan menahan salinan glif yang sama dua kali.
- *
- * ## Tanpa nomor WhatsApp
- *
- * `url` null berarti nomor admin belum diisi atau formatnya salah. Tombolnya
- * tetap ada — kali ini sebagai `<button>` biasa yang hanya mengaktifkan —
- * beserta peringatan. Sembunyikan tombolnya sama dengan mengunci pengguna
- * yang uangnya sudah keluar di luar aplikasi.
- *
- * Diekspor supaya bisa diuji dengan `renderToStaticMarkup`. Tombol ini
- * berada di langkah yang butuh interaksi (pilih paket → pilih metode → QR),
- * sehingga tidak akan pernah muncul di render statis apa adanya.
- */
-export function TombolKonfirmasiWa({
-  url,
-  bekerja,
-  onKonfirmasi,
-}: {
-  url: string | null;
-  bekerja: boolean;
-  onKonfirmasi: () => void;
-}) {
-  const gayaTombol =
-    'w-full px-4 py-3 rounded-xl text-white transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
-
-  /*
-   * Label dua baris, bukan satu.
-   *
-   * Satu baris harus memaksakan satu kalimat untuk dua hal yang berbeda:
-   * memberitahu server "saya sudah bayar" dan membuka WhatsApp. Hasilnya
-   * kalimat yang tidak jelas artinya. Dua baris menyelesaikannya tanpa
-   * menambah tombol: baris pertama menyatakan niat, baris kedua akibatnya.
-   */
-  const isi = bekerja ? (
-    <span className="text-sm font-bold">Memproses…</span>
-  ) : (
-    <span className="text-left leading-tight">
-      <span className="block text-sm font-bold">Saya Sudah Bayar</span>
-      <span className="block text-[11px] font-medium text-white/85">
-        Buka WhatsApp &amp; kirim tagihan
-      </span>
-    </span>
-  );
-
-  return (
-    <div className="space-y-2 pt-1">
-      {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={event => {
-            // ⚠️ `preventDefault` hanya dipanggil saat sedang memproses.
-            // Yang normal justru navigasi itu sendiri yang dibutuhkan:
-            // membuka WhatsApp adalah bagian dari aksi ini, bukan efek
-            // samping yang perlu ditahan.
-            if (bekerja) {
-              event.preventDefault();
-              return;
-            }
-            onKonfirmasi();
-          }}
-          className={`${gayaTombol} bg-[#25D366] hover:bg-[#1eb855] active:bg-[#199c4a] ${
-            bekerja ? 'pointer-events-none' : ''
-          }`}
-        >
-          <IkonWa className="w-6 h-6 text-white shrink-0" />
-          {isi}
-        </a>
-      ) : (
-        <button
-          type="button"
-          onClick={onKonfirmasi}
-          disabled={bekerja}
-          className={`${gayaTombol} bg-[#25D366] hover:bg-[#1eb855] active:bg-[#199c4a]`}
-        >
-          <IkonWa className="w-6 h-6 text-white shrink-0" />
-          {isi}
-        </button>
-      )}
-
-      <p className="text-[11px] text-emerald-700 dark:text-emerald-400 leading-relaxed flex items-start gap-1.5">
-        <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-        Tekan sekali saja: WhatsApp terbuka dengan detail tagihan, dan pembayaranmu langsung tercatat.
-        Setelah itu aplikasi menunggu 5 menit — jangan tutup halamannya.
-      </p>
-
-      {!url && (
-        <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
-          Nomor WhatsApp admin belum diisi atau formatnya salah, jadi konfirmasi tidak bisa dikirim. Bayar
-          dulu, lalu minta administrator mengaktifkan langgananmu.
-        </p>
-      )}
-
-      {/*
-       * Tidak ada tombol "kembali ke pilihan metode" di sini.
-       *
-       * Semula ada, dan itu membuat **dua** jalan keluar dari langkah QR yang
-       * melakukan hal sama: tombol itu dan tombol tutup (X) di header modal.
-       * Hanya salah satunya yang terlihat, jadi yang lain Diam dan jelas tidak
-       * melakukan apa-apa.
-       *
-       * Yang tersisa sekarang hanya tombol tutup, dan itu sudah cukup. Menutup
-       * dialog sama dengan kembali ke "pilih paket": efek yang di atas me-reset
-       * langkah ke `pilih-paket` setiap kali dialog dibuka — kuncinya nama akun,
-       * bukan objek `ringkasan`, jadi tidak ikut ter-reset oleh render ulang.
-       *
-       * Yang **tidak** hilang adalah kemampuan ganti paket: tombol "Ubah" di
-       * `RingkasanPaket` masih ada, dan `GerbangLangganan` menampilkannya lagi
-       * begitu tagihan dibatalkan.
-       */}
-    </div>
-  );
 }

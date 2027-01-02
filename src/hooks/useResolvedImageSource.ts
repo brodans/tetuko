@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 
 function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
+  return (
+    typeof window !== 'undefined' &&
+    ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
+  );
 }
 
-async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+async function invokeTauri<T>(
+  cmd: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core');
   return invoke<T>(cmd, args as any);
 }
@@ -13,7 +19,10 @@ const IMAGE_PROXY_PATH = '/api/proxy-image';
 const LOCAL_PROXY_BASE = 'http://127.0.0.1:14200';
 const IMAGE_CACHE_LIMIT = 80;
 const IMAGE_CACHE_TTL_MS = 5 * 60 * 1000;
-const resolvedImageCache = new Map<string, { source: string; expiresAt: number }>();
+const resolvedImageCache = new Map<
+  string,
+  { source: string; expiresAt: number }
+>();
 const pendingImageRequests = new Map<string, Promise<string>>();
 
 function toProxyImageUrl(path: string, useBaseUrl = false, absolute = false) {
@@ -29,9 +38,15 @@ function normalizeForBrowser(source: string): string {
 
   // If already a local/proxy-image URL, keep as-is (works in dev) or make absolute in tauri
   try {
-    const url = new URL(source, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+    const url = new URL(
+      source,
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://localhost',
+    );
     if (url.pathname === IMAGE_PROXY_PATH) {
-      if (isTauriRuntime() && !/^https?:/i.test(source)) return `${LOCAL_PROXY_BASE}${url.pathname}${url.search}`;
+      if (isTauriRuntime() && !/^https?:/i.test(source))
+        return `${LOCAL_PROXY_BASE}${url.pathname}${url.search}`;
       return source;
     }
     const host = url.hostname.toLowerCase();
@@ -41,7 +56,11 @@ function normalizeForBrowser(source: string): string {
   }
 
   // relative asset paths (uploads/foto/etc.) -> proxy
-  if (/^\/?(uploads|img|file|storage|images|assets|foto|photos|lampiran|berkas|_next|public)\b/i.test(source)) {
+  if (
+    /^\/?(uploads|img|file|storage|images|assets|foto|photos|lampiran|berkas|_next|public)\b/i.test(
+      source,
+    )
+  ) {
     const clean = source.startsWith('/') ? source : `/${source}`;
     return toProxyImageUrl(clean, false, isTauriRuntime());
   }
@@ -68,8 +87,11 @@ export const resolveImageSource = async (source: string): Promise<string> => {
     const url = new URL(source, window.location.origin);
 
     if (url.pathname === IMAGE_PROXY_PATH) {
-      imagePath = url.searchParams.get('path') || url.searchParams.get('url') || '';
-      useBaseUrl = url.searchParams.get('use_base_url') === 'true' || url.searchParams.get('useBaseUrl') === 'true';
+      imagePath =
+        url.searchParams.get('path') || url.searchParams.get('url') || '';
+      useBaseUrl =
+        url.searchParams.get('use_base_url') === 'true' ||
+        url.searchParams.get('useBaseUrl') === 'true';
       if (/^https?:\/\//i.test(imagePath)) {
         // unknown remote; go through local HTTP proxy
         return toProxyImageUrl(imagePath, false, true);
@@ -100,7 +122,10 @@ export const resolveImageSource = async (source: string): Promise<string> => {
   const pendingRequest = pendingImageRequests.get(cacheKey);
   if (pendingRequest) return pendingRequest;
 
-  const request = invokeTauri<string>('absensi_image_proxy', { path: imagePath, useBaseUrl })
+  const request = invokeTauri<string>('absensi_image_proxy', {
+    path: imagePath,
+    useBaseUrl,
+  })
     .then((resolved) => {
       if (resolved) {
         resolvedImageCache.set(cacheKey, {
@@ -125,7 +150,9 @@ export const resolveImageSource = async (source: string): Promise<string> => {
 };
 
 export const useResolvedImageSource = (source: string): string => {
-  const [resolvedSource, setResolvedSource] = useState(() => normalizeForBrowser(source || ''));
+  const [resolvedSource, setResolvedSource] = useState(() =>
+    normalizeForBrowser(source || ''),
+  );
 
   useEffect(() => {
     let active = true;

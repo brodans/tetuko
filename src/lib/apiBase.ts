@@ -1,10 +1,13 @@
 function isTauriRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   const win = window as unknown as Record<string, unknown>;
-  return Boolean(win.__TAURI__ || win.__TAURI_INTERNALS__ || win.__TAURI_METADATA__);
+  return Boolean(
+    win.__TAURI__ || win.__TAURI_INTERNALS__ || win.__TAURI_METADATA__,
+  );
 }
 
-const LOCAL_PORT_START = Number(import.meta.env?.VITE_LOCAL_API_PORT || 14200) || 14200;
+const LOCAL_PORT_START =
+  Number(import.meta.env?.VITE_LOCAL_API_PORT || 14200) || 14200;
 const LOCAL_PORT_END = LOCAL_PORT_START + 5;
 
 let tauriApiBase = `http://127.0.0.1:${LOCAL_PORT_START}`;
@@ -21,7 +24,10 @@ async function probeTauriLocalBase(force = false): Promise<string> {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 1200);
-      const res = await fetch(`${base}/api/health`, { signal: ctrl.signal, cache: 'no-store' });
+      const res = await fetch(`${base}/api/health`, {
+        signal: ctrl.signal,
+        cache: 'no-store',
+      });
       clearTimeout(t);
       if (!res.ok) continue;
       const data = await res.json().catch(() => null);
@@ -42,7 +48,10 @@ async function probeTauriLocalBase(force = false): Promise<string> {
 export async function ensureTauriApiBase(force = false): Promise<string> {
   if (!isTauriRuntime()) return '';
   if (!force && tauriBaseResolved) return tauriApiBase;
-  if (!tauriBaseResolvePromise) tauriBaseResolvePromise = probeTauriLocalBase(force).finally(() => { tauriBaseResolvePromise = null; });
+  if (!tauriBaseResolvePromise)
+    tauriBaseResolvePromise = probeTauriLocalBase(force).finally(() => {
+      tauriBaseResolvePromise = null;
+    });
   return tauriBaseResolvePromise;
 }
 
@@ -54,7 +63,7 @@ export function rebaseTauriApiUrlToCurrent(url: string): string {
   if (!isTauriRuntime()) return url;
   try {
     const u = new URL(url);
-    const isLocal = (u.hostname === '127.0.0.1' || u.hostname === 'localhost');
+    const isLocal = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
     const port = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
     if (isLocal && port >= LOCAL_PORT_START && port <= LOCAL_PORT_END) {
       return `${tauriApiBase}${u.pathname}${u.search}${u.hash}`;
@@ -90,11 +99,18 @@ export function apiUrl(path: string): string {
  * Fetch ke API/proxy lokal dengan retry probe port Tauri saat koneksi gagal.
  * Membantu kasus startup race atau proxy lokal pindah ke port fallback (14201-14205).
  */
-export async function tauriResilientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export async function tauriResilientFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   const toUrlString = (v: RequestInfo | URL): string => {
     if (typeof v === 'string') return v;
     if (v instanceof URL) return v.toString();
-    try { return (v as Request).url; } catch { return String(v); }
+    try {
+      return (v as Request).url;
+    } catch {
+      return String(v);
+    }
   };
 
   if (isTauriRuntime()) {
@@ -105,7 +121,8 @@ export async function tauriResilientFetch(input: RequestInfo | URL, init?: Reque
     }
   }
 
-  const tryFetch = async (target: RequestInfo | URL) => await fetch(target, init);
+  const tryFetch = async (target: RequestInfo | URL) =>
+    await fetch(target, init);
 
   try {
     // Jika input string URL lokal Tauri, gunakan apiUrl hasil probe terbaru.

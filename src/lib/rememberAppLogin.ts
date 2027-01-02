@@ -20,13 +20,21 @@ function readRaw(): string | null {
 }
 
 function writeRaw(val: string): void {
-  try { appStorage.setItem(KEY, val); } catch {}
-  try { if (typeof window !== 'undefined') window.localStorage.setItem(KEY, val); } catch {}
+  try {
+    appStorage.setItem(KEY, val);
+  } catch {}
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(KEY, val);
+  } catch {}
 }
 
 function removeRaw(): void {
-  try { appStorage.removeItem(KEY); } catch {}
-  try { if (typeof window !== 'undefined') window.localStorage.removeItem(KEY); } catch {}
+  try {
+    appStorage.removeItem(KEY);
+  } catch {}
+  try {
+    if (typeof window !== 'undefined') window.localStorage.removeItem(KEY);
+  } catch {}
 }
 
 export function loadRememberedAppLogin(): RememberedAppLogin | null {
@@ -51,7 +59,11 @@ export function loadRememberedAppLogin(): RememberedAppLogin | null {
 export function saveRememberedAppLogin(data: RememberedAppLogin): void {
   if (!isTauriRuntime()) return;
   try {
-    const payload = encryptPayload({ username: data.username, password: data.password, t: Date.now() });
+    const payload = encryptPayload({
+      username: data.username,
+      password: data.password,
+      t: Date.now(),
+    });
     writeRaw(JSON.stringify({ remember: true, payload }));
   } catch {
     // ignore

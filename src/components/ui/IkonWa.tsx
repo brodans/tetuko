@@ -10,7 +10,11 @@
  * Path-nya glif WhatsApp asli; warnanya adalah hijau merek `#25D366`, dipakai
  * lewat `currentColor` supaya pemanggil yang menentukan.
  */
-export default function IkonWa({ className = 'w-4 h-4' }: { className?: string }) {
+export default function IkonWa({
+  className = 'w-4 h-4',
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"

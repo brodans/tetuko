@@ -12,9 +12,14 @@ interface AppStorage {
  * Kunci yang memang dibaca lewat `appStorage`. Kunci lain (tema, sesi server, IMEI, dan seterusnya)
  * dibaca langsung dari `localStorage`, jadi tidak boleh dipindahkan dari sana.
  */
-const KUNCI_MILIK = /^(tetuko_app_session_|tetuko_remember_app_login_|native_session_ctx__)/;
-/** Terlanjur dipindahkan versi lama; dikembalikan ke `localStorage` satu kali. */
-const KUNCI_DIPULIHKAN = /^(theme$|presensi_imei_)/;
+const KUNCI_MILIK =
+  /^(tetuko_app_session_|tetuko_remember_app_login_|native_session_ctx__)/;
+/**
+ * Versi lama memindahkan semua kunci ke sini. Isinya (id perangkat, titik lokasi aktif, tagihan yang
+ * menunggu, tema) dikembalikan ke `localStorage` satu kali. Sesi dan hitungan login sudah basi.
+ */
+const KUNCI_BASI =
+  /^(presensi_local_session_|presensi_session_cache_|tetuko_login_attempts$|tetuko_cooldown_until$)/;
 
 const values = new Map<string, string>();
 let databasePromise: Promise<IDBDatabase> | null = null;
@@ -23,16 +28,21 @@ let initialized = false;
 let persistenceUnavailable = false;
 let writeQueue: Promise<void> = Promise.resolve();
 
-const requestResult = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error || new Error('IndexedDB request failed.'));
-});
+const requestResult = <T>(request: IDBRequest<T>): Promise<T> =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () =>
+      reject(request.error || new Error('IndexedDB request failed.'));
+  });
 
-const transactionComplete = (transaction: IDBTransaction): Promise<void> => new Promise((resolve, reject) => {
-  transaction.oncomplete = () => resolve();
-  transaction.onabort = () => reject(transaction.error || new Error('IndexedDB transaction aborted.'));
-  transaction.onerror = () => reject(transaction.error || new Error('IndexedDB transaction failed.'));
-});
+const transactionComplete = (transaction: IDBTransaction): Promise<void> =>
+  new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error || new Error('IndexedDB transaction aborted.'));
+    transaction.onerror = () =>
+      reject(transaction.error || new Error('IndexedDB transaction failed.'));
+  });
 
 const openDatabase = (): Promise<IDBDatabase> => {
   if (databasePromise) return databasePromise;
@@ -53,8 +63,10 @@ const openDatabase = (): Promise<IDBDatabase> => {
       request.result.onversionchange = () => request.result.close();
       resolve(request.result);
     };
-    request.onerror = () => reject(request.error || new Error('Unable to open IndexedDB.'));
-    request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked.'));
+    request.onerror = () =>
+      reject(request.error || new Error('Unable to open IndexedDB.'));
+    request.onblocked = () =>
+      reject(new Error('IndexedDB upgrade is blocked.'));
   }).catch((error) => {
     databasePromise = null;
     throw error;
@@ -76,7 +88,10 @@ const readLegacyStorage = (): Map<string, string> => {
       if (value !== null) legacyValues.set(key, value);
     }
   } catch (error) {
-    console.warn('[appStorage] Could not read legacy localStorage values:', error);
+    console.warn(
+      '[appStorage] Could not read legacy localStorage values:',
+      error,
+    );
   }
 
   return legacyValues;
@@ -98,12 +113,21 @@ export const initializeAppStorage = (): Promise<void> => {
       ]);
       await done;
 
-      keys.forEach((key, index) => values.set(String(key), String(storedValues[index])));
+      keys.forEach((key, index) =>
+        values.set(String(key), String(storedValues[index])),
+      );
 
       const lokal = readLegacyStorage();
-      const dipindah = [...lokal].filter(([key]) => KUNCI_MILIK.test(key) && !values.has(key));
+      const dipindah = [...lokal].filter(
+        ([key]) => KUNCI_MILIK.test(key) && !values.has(key),
+      );
       const salahTempat = [...values].filter(([key]) => !KUNCI_MILIK.test(key));
       if (dipindah.length > 0 || salahTempat.length > 0) {
+        // Dikembalikan sebelum dihapus: bila penyimpanan penuh, salinan lama tetap ada.
+        salahTempat.forEach(([key, value]) => {
+          if (!KUNCI_BASI.test(key) && !lokal.has(key))
+            window.localStorage.setItem(key, value);
+        });
         const migration = database.transaction(STORE_NAME, 'readwrite');
         const migrationDone = transactionComplete(migration);
         const store = migration.objectStore(STORE_NAME);
@@ -111,13 +135,13 @@ export const initializeAppStorage = (): Promise<void> => {
         salahTempat.forEach(([key]) => store.delete(key));
         await migrationDone;
         dipindah.forEach(([key, value]) => values.set(key, value));
-        salahTempat.forEach(([key, value]) => {
-          values.delete(key);
-          if (KUNCI_DIPULIHKAN.test(key) && !lokal.has(key)) window.localStorage.setItem(key, value);
-        });
+        salahTempat.forEach(([key]) => values.delete(key));
       }
     } catch (error) {
-      console.error('[appStorage] IndexedDB initialization failed; using in-memory values:', error);
+      console.error(
+        '[appStorage] IndexedDB initialization failed; using in-memory values:',
+        error,
+      );
       persistenceUnavailable = true;
       readLegacyStorage().forEach((value, key) => values.set(key, value));
     } finally {
@@ -129,9 +153,11 @@ export const initializeAppStorage = (): Promise<void> => {
           : window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.classList.toggle('light', !isDark);
-        if (document.body) document.body.style.background = isDark ? '#0b1424' : '#f6faff';
+        if (document.body)
+          document.body.style.background = isDark ? '#0b1424' : '#f6faff';
         const themeColor = document.getElementById('theme-color-meta');
-        if (themeColor) themeColor.setAttribute('content', isDark ? '#0b1424' : '#f6faff');
+        if (themeColor)
+          themeColor.setAttribute('content', isDark ? '#0b1424' : '#f6faff');
       }
     }
   })();

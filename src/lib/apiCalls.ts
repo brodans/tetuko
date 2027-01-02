@@ -74,7 +74,13 @@ export {
   modulAktif,
   type LoginModulKey,
 } from './presensiContract';
-export type { IjinView, JenisIjinView, LokasiView, MasterTipeIjinView, WorkCodeView } from './viewModels';
+export type {
+  IjinView,
+  JenisIjinView,
+  LokasiView,
+  MasterTipeIjinView,
+  WorkCodeView,
+} from './viewModels';
 
 /** Konteks yang wajib ada di hampir semua panggilan. */
 export interface ServerContext {
@@ -108,9 +114,13 @@ export interface ServerContext {
  */
 function withContext<T extends Record<string, unknown>>(
   param: T,
-  ctx: ServerContext
+  ctx: ServerContext,
 ): T & { api_key: string; last_latlong: string; imei: string } {
-  const hasil = { ...param } as T & { api_key: string; last_latlong: string; imei: string };
+  const hasil = { ...param } as T & {
+    api_key: string;
+    last_latlong: string;
+    imei: string;
+  };
   const disuntik: Record<string, string> = {
     api_key: ctx.apiKey ?? '',
     last_latlong: ctx.lastLatLong ?? '',
@@ -132,9 +142,9 @@ function toRows<T>(result: unknown): T[] {
   return [];
 }
 
-// 
+//
 //  Autentikasi
-// 
+//
 
 /**
  * `login.latlong` dikirim apa adanya sebagai `0,0`.
@@ -207,7 +217,7 @@ export type HasilLogin =
 export async function rpcLogin(
   nip: string,
   password: string,
-  options: { latLong?: string; imei?: string; signal?: AbortSignal } = {}
+  options: { latLong?: string; imei?: string; signal?: AbortSignal } = {},
 ): Promise<HasilLogin> {
   const latlong = options.latLong ?? LATLONG_TANPA_GPS;
   try {
@@ -222,7 +232,7 @@ export async function rpcLogin(
         // terkunci  jadi string kosong tetap dikirim apa adanya.
         imei: options.imei ?? '',
       },
-      { signal: options.signal }
+      { signal: options.signal },
     );
     if (data === null) {
       return {
@@ -235,16 +245,29 @@ export async function rpcLogin(
   } catch (err: any) {
     const kode = typeof err?.code === 'number' ? err.code : undefined;
     const rawMsg = err?.message ?? err?.error ?? err;
-    const pesan = typeof rawMsg === 'string'
-      ? rawMsg
-      : (rawMsg && typeof rawMsg === 'object' && typeof (rawMsg as any).message === 'string')
-        ? String((rawMsg as any).message)
-        : (() => { try { return JSON.stringify(rawMsg ?? 'Gagal menghubungi server pusat.'); } catch { return 'Gagal menghubungi server pusat.'; } })();
+    const pesan =
+      typeof rawMsg === 'string'
+        ? rawMsg
+        : rawMsg &&
+            typeof rawMsg === 'object' &&
+            typeof (rawMsg as any).message === 'string'
+          ? String((rawMsg as any).message)
+          : (() => {
+              try {
+                return JSON.stringify(
+                  rawMsg ?? 'Gagal menghubungi server pusat.',
+                );
+              } catch {
+                return 'Gagal menghubungi server pusat.';
+              }
+            })();
     return {
       ok: false,
       kode,
       pesan: pesan || 'Gagal menghubungi server pusat.',
-      perangkatTerikat: kode === GATE_PERANGKAH_TERIKAT || /imei|perangkat|device|terikat|terkunci/i.test(pesan),
+      perangkatTerikat:
+        kode === GATE_PERANGKAH_TERIKAT ||
+        /imei|perangkat|device|terikat|terkunci/i.test(pesan),
     };
   }
 }
@@ -273,14 +296,15 @@ export interface ProfilPegawai extends LoginResult {
 export async function rpcLengkapiProfil(
   ctx: ServerContext,
   login: LoginResult,
-  nip: string
+  nip: string,
 ): Promise<ProfilPegawai> {
   const base: ProfilPegawai = { ...login, nama: login.nama ?? '', nip };
   if (base.nama.trim().length > 0) return base;
 
   const rows = await rpcListIjin(ctx, { page: 1, limit: 1 });
   const first = rows[0];
-  if (first?.nama) return { ...base, nama: first.nama, departemen: first.departemen };
+  if (first?.nama)
+    return { ...base, nama: first.nama, departemen: first.departemen };
 
   const hariIni = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
@@ -288,7 +312,11 @@ export async function rpcLengkapiProfil(
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
-  const punches = await rpcHistoryAbsen(ctx, { tgl: hariIni, page: 1, limit: 1 });
+  const punches = await rpcHistoryAbsen(ctx, {
+    tgl: hariIni,
+    page: 1,
+    limit: 1,
+  });
   const row = punches[0];
   if (row?.nama) return { ...base, nama: row.nama, departemen: row.departemen };
 
@@ -300,9 +328,9 @@ export async function rpcLogout(ctx: ServerContext): Promise<unknown> {
   return rpc(RPC_OBJECTS.LOGOUT, withContext({}, ctx));
 }
 
-// 
+//
 //  Data referensi
-// 
+//
 
 /**
  * object: "getworkcode"  konfigurasi jam kerja pegawai. Tanpa param khusus.
@@ -312,15 +340,24 @@ export async function rpcLogout(ctx: ServerContext): Promise<unknown> {
  */
 export async function rpcGetWorkCode(
   ctx: ServerContext,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal } = {},
 ): Promise<WorkCodeView[]> {
-  const rows = await rpc<unknown>(RPC_OBJECTS.GET_WORK_CODE, withContext({}, ctx), options);
+  const rows = await rpc<unknown>(
+    RPC_OBJECTS.GET_WORK_CODE,
+    withContext({}, ctx),
+    options,
+  );
   return toRows<WorkCodeModel>(rows).map(toWorkCodeView);
 }
 
 /** object: "getlokasiabsen"  titik absen / geofence pegawai. */
-export async function rpcGetLokasiAbsen(ctx: ServerContext): Promise<LokasiView[]> {
-  const rows = await rpc<unknown>(RPC_OBJECTS.GET_LOKASI_ABSEN, withContext({}, ctx));
+export async function rpcGetLokasiAbsen(
+  ctx: ServerContext,
+): Promise<LokasiView[]> {
+  const rows = await rpc<unknown>(
+    RPC_OBJECTS.GET_LOKASI_ABSEN,
+    withContext({}, ctx),
+  );
   return toRows<LokasiModel>(rows).map(toLokasiView);
 }
 
@@ -330,8 +367,13 @@ export async function rpcGetLokasiAbsen(ctx: ServerContext): Promise<LokasiView[
  * Hasilnya [{ Id, Nama, Tipe: [id tipe yang valid] }]. Dipakai untuk
  * mengelompokkan katalog dari `jenis_ijin`.
  */
-export async function rpcGetMasterTipeIjin(ctx: ServerContext): Promise<MasterTipeIjinView[]> {
-  const rows = await rpc<unknown>(RPC_OBJECTS.GET_MASTER_TIPE_IJIN, withContext({}, ctx));
+export async function rpcGetMasterTipeIjin(
+  ctx: ServerContext,
+): Promise<MasterTipeIjinView[]> {
+  const rows = await rpc<unknown>(
+    RPC_OBJECTS.GET_MASTER_TIPE_IJIN,
+    withContext({}, ctx),
+  );
   return toRows<MasterTipeIjinModel>(rows).map(toMasterTipeIjinView);
 }
 
@@ -344,7 +386,7 @@ export async function rpcGetMasterTipeIjin(ctx: ServerContext): Promise<MasterTi
  */
 export async function rpcJenisIjin(
   ctx: ServerContext,
-  options: { absen?: number; masterTipeIjin?: number } = {}
+  options: { absen?: number; masterTipeIjin?: number } = {},
 ): Promise<JenisIjinView[]> {
   const rows = await rpc<unknown>(
     RPC_OBJECTS.JENIS_IJIN,
@@ -353,8 +395,8 @@ export async function rpcJenisIjin(
         absen: options.absen ?? 0,
         master_tipe_ijin: options.masterTipeIjin ?? 0,
       } satisfies JenisIjinParam,
-      ctx
-    )
+      ctx,
+    ),
   );
   return toRows<JenisIjinModel>(rows).map(toJenisIjinView);
 }
@@ -366,7 +408,10 @@ export async function rpcJenisIjin(
  *   { "": "-- Pilih Tipe Ijin --", "1": "ijin penuh", "2": ..., "3": ... }
  */
 export async function rpcTipeIjin(ctx: ServerContext): Promise<TipeIjinMap> {
-  const result = await rpc<unknown>(RPC_OBJECTS.TIPE_IJIN, withContext({}, ctx));
+  const result = await rpc<unknown>(
+    RPC_OBJECTS.TIPE_IJIN,
+    withContext({}, ctx),
+  );
   if (result && typeof result === 'object' && !Array.isArray(result)) {
     return result as TipeIjinMap;
   }
@@ -374,13 +419,15 @@ export async function rpcTipeIjin(ctx: ServerContext): Promise<TipeIjinMap> {
 }
 
 /** object: "syncdata"  tarik ulang data referensi ke perangkat. */
-export async function rpcSyncData(ctx: ServerContext): Promise<SimpleResult | null> {
+export async function rpcSyncData(
+  ctx: ServerContext,
+): Promise<SimpleResult | null> {
   return rpc<SimpleResult>(RPC_OBJECTS.SYNC_DATA, withContext({}, ctx));
 }
 
-// 
+//
 //  Absensi
-// 
+//
 
 export interface CekAbsenOptions {
   checkType: AbsenCheckType | number;
@@ -406,7 +453,7 @@ export interface CekAbsenOptions {
  */
 export async function rpcCekAbsen(
   ctx: ServerContext,
-  options: CekAbsenOptions
+  options: CekAbsenOptions,
 ): Promise<CekAbsenResult | null> {
   return rpc<CekAbsenResult>(
     RPC_OBJECTS.CEK_ABSEN,
@@ -416,8 +463,8 @@ export async function rpcCekAbsen(
         work_code: options.workCode,
         iswfh: options.isWfh ? 1 : 0,
       } satisfies CekAbsenParam,
-      ctx
-    )
+      ctx,
+    ),
   );
 }
 
@@ -457,7 +504,7 @@ export interface AbsenOptions {
  */
 export async function rpcAbsen(
   ctx: ServerContext,
-  options: AbsenOptions
+  options: AbsenOptions,
 ): Promise<AbsenResult | null> {
   const withIjin = options.withIjin ?? false;
   return rpc<AbsenResult>(
@@ -472,15 +519,15 @@ export async function rpcAbsen(
         type_ijin: options.typeIjin ?? 0,
         mock: options.mock ? 1 : 0,
       } satisfies AbsenParam,
-      ctx
-    )
+      ctx,
+    ),
   );
 }
 
 /** object: "history_absen"  riwayat absensi satu tanggal. Wajib: `tgl`+`page`+`limit`. */
 export async function rpcHistoryAbsen(
   ctx: ServerContext,
-  params: { tgl: string; page?: number; limit?: number }
+  params: { tgl: string; page?: number; limit?: number },
 ): Promise<HistoryAbsenModel[]> {
   return toRows<HistoryAbsenModel>(
     await rpc<unknown>(
@@ -491,15 +538,15 @@ export async function rpcHistoryAbsen(
           page: params.page ?? 1,
           limit: params.limit ?? 30,
         } satisfies HistoryParam,
-        ctx
-      )
-    )
+        ctx,
+      ),
+    ),
   );
 }
 
-// 
+//
 //  Perizinan
-// 
+//
 
 export interface AddIjinPayload {
   /** id dari `jenis_ijin`. */
@@ -516,7 +563,7 @@ export interface AddIjinPayload {
  * object: "add_ijin"  ajukan izin/cuti. Lima param wajib, lihat AddIjinParam.
  *
  *  Lampiran TIDAK ikut di sini. Aplikasi v89 mengunggah berkas
- * terpisah ke `POST /importfile` memakai `id` yang dikembalikan server 
+ * terpisah ke `POST /importfile` memakai `id` yang dikembalikan server
  * kirim base64 pada `berkas` hanya menghasilkan file 0 byte (dan
  * menimpa lampiran lama dengan sampah). Pakai `rpcUploadLampiranIjin`.
  *
@@ -525,7 +572,7 @@ export interface AddIjinPayload {
  */
 export async function rpcAddIjin(
   ctx: ServerContext,
-  payload: AddIjinPayload
+  payload: AddIjinPayload,
 ): Promise<SimpleResult | null> {
   return rpc<SimpleResult>(
     RPC_OBJECTS.ADD_IJIN,
@@ -538,8 +585,8 @@ export async function rpcAddIjin(
         jenis_ijin: payload.jenisIjin,
         tipe_ijin: payload.tipeIjin,
       } satisfies AddIjinParam,
-      ctx
-    )
+      ctx,
+    ),
   );
 }
 
@@ -554,7 +601,7 @@ export async function rpcAddIjin(
  */
 export async function rpcListIjin(
   ctx: ServerContext,
-  params: { page?: number; limit?: number } = {}
+  params: { page?: number; limit?: number } = {},
 ): Promise<IjinView[]> {
   const rows = await rpc<unknown>(
     RPC_OBJECTS.LIST_IJIN,
@@ -563,8 +610,8 @@ export async function rpcListIjin(
         page: params.page ?? 1,
         limit: params.limit ?? 50,
       } satisfies ListIjinParam,
-      ctx
-    )
+      ctx,
+    ),
   );
   return toRows<IjinModel>(rows).map(toIjinView);
 }
@@ -572,13 +619,17 @@ export async function rpcListIjin(
 /** object: "delete_ijin"  hapus pengajuan izin. Wajib: `id`. */
 export async function rpcDeleteIjin(
   ctx: ServerContext,
-  id: number | string): Promise<SimpleResult | null> {
-  return rpc<SimpleResult>(RPC_OBJECTS.DELETE_IJIN, withContext({ id } satisfies DeleteIjinParam, ctx));
+  id: number | string,
+): Promise<SimpleResult | null> {
+  return rpc<SimpleResult>(
+    RPC_OBJECTS.DELETE_IJIN,
+    withContext({ id } satisfies DeleteIjinParam, ctx),
+  );
 }
 
-// 
+//
 //  Profil
-// 
+//
 
 /**
  * object: "update_foto"  simpan foto profil (dan opsional vektor wajah).
@@ -597,7 +648,7 @@ export async function rpcDeleteIjin(
  */
 export async function rpcUpdateFoto(
   ctx: ServerContext,
-  payload: { image64: string; image?: string; vektor?: string }
+  payload: { image64: string; image?: string; vektor?: string },
 ): Promise<UpdateFotoResult | null> {
   /*
    * `vektor` ikut spreading, bukan di-assign terpisah.
@@ -613,7 +664,10 @@ export async function rpcUpdateFoto(
     image64: payload.image64,
     ...(payload.vektor ? { vektor: payload.vektor } : {}),
   } satisfies UpdateFotoParam;
-  return rpc<UpdateFotoResult>(RPC_OBJECTS.UPDATE_FOTO, withContext(param, ctx));
+  return rpc<UpdateFotoResult>(
+    RPC_OBJECTS.UPDATE_FOTO,
+    withContext(param, ctx),
+  );
 }
 
 /**
@@ -625,7 +679,7 @@ export async function rpcUpdateFoto(
  */
 export async function rpcUpdateProfil(
   ctx: ServerContext,
-  payload: { passwordLama: string; passwordBaru: string }
+  payload: { passwordLama: string; passwordBaru: string },
 ): Promise<SimpleResult | null> {
   return rpc<SimpleResult>(
     RPC_OBJECTS.UPDATE_PROFIL,
@@ -634,21 +688,21 @@ export async function rpcUpdateProfil(
         password_lama: payload.passwordLama,
         password: payload.passwordBaru,
       } satisfies UpdateProfilParam,
-      ctx
-    )
+      ctx,
+    ),
   );
 }
 
-// 
+//
 //  Lampiran izin  endpoint multipart (bukan JSON-RPC)
-// 
+//
 
 /**
  * `POST /service/importfile`  unggah lampiran (scan/foto) pengajuan izin.
  *
  *  Ini satu-satunya endpoint di luar `/service` itu sendiri, dan bukan
  * JSON-RPC: formatnya `multipart/form-data` (lihat
- * `PRESENSI_IMPORTFILE_URL`). Karena itu tidak bisa lewat `rpc()` 
+ * `PRESENSI_IMPORTFILE_URL`). Karena itu tidak bisa lewat `rpc()`
  * request diteruskan apa adanya oleh route `/api/upload`.
  *
  *  **Belum terverifikasi di sisi server.** Path-nya terbukti hidup
@@ -677,7 +731,7 @@ export async function rpcUpdateProfil(
  */
 export async function rpcUploadLampiranIjin(
   ctx: ServerContext,
-  payload: { id: number | string; file: File }
+  payload: { id: number | string; file: File },
 ): Promise<UpdateFotoResult | null> {
   return uploadMultipart<UpdateFotoResult>('/importfile', {
     [IMPORTFILE_FIELDS.API_KEY]: ctx.apiKey ?? '',
@@ -689,8 +743,8 @@ export async function rpcUploadLampiranIjin(
   });
 }
 
-// 
+//
 //  Helper
-// 
+//
 
 export { ABSEN_CHECK_TYPE, formatLatLong };

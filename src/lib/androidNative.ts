@@ -12,7 +12,11 @@ interface AndroidTetukoInterface {
   showNotification?: (title: string, message: string) => boolean;
   setTheme?: (dark: boolean) => void;
   openReportBase64?: (base64: string, filename: string, mime: string) => void;
-  saveReportBase64?: (base64: string, filename: string, mime: string) => boolean;
+  saveReportBase64?: (
+    base64: string,
+    filename: string,
+    mime: string,
+  ) => boolean;
   installUpdate?: (path: string) => string;
   vibrate?: (durationMs: number) => void;
 }
@@ -20,8 +24,7 @@ interface AndroidTetukoInterface {
 function getAndroidBridge(): AndroidTetukoInterface | undefined {
   if (typeof window === 'undefined') return undefined;
   return (window as unknown as Record<string, unknown>).AndroidTetuko as
-    | AndroidTetukoInterface
-    | undefined;
+    AndroidTetukoInterface | undefined;
 }
 
 export function isAndroidTetuko(): boolean {
@@ -87,13 +90,19 @@ export function setAndroidSystemBarsDark(dark: boolean): void {
 /** Tema aplikasi saat ini menurut DOM/localStorage (fallback: terang). */
 export function currentAppThemeIsDark(): boolean {
   try {
-    if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) return true;
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('dark')
+    )
+      return true;
     if (typeof window !== 'undefined') {
       const v = window.localStorage.getItem('theme');
       if (v === 'dark') return true;
       if (v === 'light') return false;
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return false;
 }
 
@@ -104,7 +113,10 @@ export function currentAppThemeIsDark(): boolean {
  * @returns `true` bila bridge native berhasil dipanggil.
  */
 function cleanMime(mime: string | undefined, blob: Blob): string {
-  const base = String(mime || blob.type || '').split(';')[0].trim().toLowerCase();
+  const base = String(mime || blob.type || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
   return base || 'application/octet-stream';
 }
 
@@ -131,7 +143,11 @@ function readBlobAsBase64(blob: Blob): Promise<string | null> {
 }
 
 /** Buka berkas lewat aplikasi eksternal Android (Chrome/PDF viewer/Excel). */
-export async function openReportOnAndroid(blob: Blob, filename: string, mime?: string): Promise<boolean> {
+export async function openReportOnAndroid(
+  blob: Blob,
+  filename: string,
+  mime?: string,
+): Promise<boolean> {
   const bridge = getAndroidBridge();
   if (!bridge?.openReportBase64) return false;
   const base64 = await readBlobAsBase64(blob);
@@ -149,20 +165,29 @@ export async function openReportOnAndroid(blob: Blob, filename: string, mime?: s
  * Simpan berkas ke folder Unduhan Android (MediaStore) agar tetap ada dan
  * terlihat di aplikasi Files. Lebih andal daripada dialog SAF di WebView.
  */
-export async function saveReportOnAndroid(blob: Blob, filename: string, mime?: string): Promise<boolean> {
+export async function saveReportOnAndroid(
+  blob: Blob,
+  filename: string,
+  mime?: string,
+): Promise<boolean> {
   const bridge = getAndroidBridge();
   if (!bridge?.saveReportBase64) return false;
   const base64 = await readBlobAsBase64(blob);
   if (!base64) return false;
   try {
-    return bridge.saveReportBase64(base64, filename, cleanMime(mime, blob)) === true;
+    return (
+      bridge.saveReportBase64(base64, filename, cleanMime(mime, blob)) === true
+    );
   } catch (err) {
     console.warn('[AndroidBridge] Gagal menyimpan laporan:', err);
     return false;
   }
 }
 
-export function showAndroidNotification(title: string, message: string): boolean {
+export function showAndroidNotification(
+  title: string,
+  message: string,
+): boolean {
   try {
     const bridge = getAndroidBridge();
     if (bridge?.showNotification) {
@@ -177,10 +202,15 @@ export function showAndroidNotification(title: string, message: string): boolean
 
 /** Buka pemasang APK. Hasil: `ok`, `izin` (menunggu izin pasang aplikasi), atau pesan kesalahan. */
 export function installAndroidUpdate(path: string): string {
-  return getAndroidBridge()?.installUpdate?.(path) ?? 'Pemasang tidak tersedia di perangkat ini.';
+  return (
+    getAndroidBridge()?.installUpdate?.(path) ??
+    'Pemasang tidak tersedia di perangkat ini.'
+  );
 }
 
 /** Getaran singkat sebagai tanda berhasil atau gagal. Di luar Android tidak melakukan apa pun. */
 export function getar(durationMs = 40): void {
-  try { getAndroidBridge()?.vibrate?.(durationMs); } catch {}
+  try {
+    getAndroidBridge()?.vibrate?.(durationMs);
+  } catch {}
 }

@@ -12,12 +12,7 @@ import {
 export type JenisBerkas = 'apk' | 'appimage' | 'deb' | 'none';
 
 export type Tahap =
-  | 'diam'
-  | 'memeriksa'
-  | 'mengunduh'
-  | 'siap'
-  | 'memasang'
-  | 'izin';
+  'diam' | 'memeriksa' | 'mengunduh' | 'siap' | 'memasang' | 'izin';
 
 export interface KeadaanPembaruan {
   tahap: Tahap;

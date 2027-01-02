@@ -66,9 +66,11 @@ export default function LokasiAbsen() {
 
   // ── Mode peta ────────────────────────────────────────────────────
   const [terpilih, setTerpilih] = useState<string | null>(null);
-  const [draf, setDraf] = useState<{ latitude: string; longitude: string; nama: string } | null>(
-    null
-  );
+  const [draf, setDraf] = useState<{
+    latitude: string;
+    longitude: string;
+    nama: string;
+  } | null>(null);
   const [konfirmasiBersihkan, setKonfirmasiBersihkan] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -96,11 +98,12 @@ export default function LokasiAbsen() {
     let aktif = true;
     setMilikSaya([]);
     void bacaTitik(username)
-      .then(titik => {
+      .then((titik) => {
         if (aktif) setMilikSaya(titik);
       })
       .catch(() => {
-        if (aktif) toast.error('Gagal membaca titik dari penyimpanan perangkat.');
+        if (aktif)
+          toast.error('Gagal membaca titik dari penyimpanan perangkat.');
       });
     // Buang kunci lama yang menyimpan titik BERSAMA antar akun. Sekali saja
     // per buka halaman — tidak dipindahkan ke akun mana pun, karena
@@ -109,7 +112,7 @@ export default function LokasiAbsen() {
     return () => {
       aktif = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [username]);
 
   // ── Titik untuk peta ─────────────────────────────────────────────
@@ -120,8 +123,8 @@ export default function LokasiAbsen() {
   const drafAktif = draf !== null;
   const titikPeta: TitikPeta[] = useMemo(() => {
     const server: TitikPeta[] = locations
-      .filter(item => item.latitude !== null && item.longitude !== null)
-      .map(item => ({
+      .filter((item) => item.latitude !== null && item.longitude !== null)
+      .map((item) => ({
         id: `server-${item.id}`,
         nama: item.nama || item.satuanKerja || item.kode,
         latitude: item.latitude as number,
@@ -131,7 +134,7 @@ export default function LokasiAbsen() {
         aktif: terpilih === `server-${item.id}`,
       }));
 
-    const lokal: TitikPeta[] = milikSaya.map(item => ({
+    const lokal: TitikPeta[] = milikSaya.map((item) => ({
       id: item.id,
       nama: item.nama,
       latitude: item.latitude,
@@ -160,12 +163,21 @@ export default function LokasiAbsen() {
 
   // Fokus awal: titik kantor server, atau titik yang sedang dipakai.
   const fokusAwal = useMemo(
-    () => (titikAbsen ? { id: titikAbsen.id } : (locations[0] ? { id: `server-${locations[0].id}` } : null)),
-    [titikAbsen, locations]
+    () =>
+      titikAbsen
+        ? { id: titikAbsen.id }
+        : locations[0]
+          ? { id: `server-${locations[0].id}` }
+          : null,
+    [titikAbsen, locations],
   );
 
   // ── Aksi titik ──────────────────────────────────────────────────
-  const mulaiDraf = (seed: { latitude: number; longitude: number; nama?: string }) => {
+  const mulaiDraf = (seed: {
+    latitude: number;
+    longitude: number;
+    nama?: string;
+  }) => {
     setDraf({
       latitude: seed.latitude.toFixed(KOORD_DESIMAL),
       longitude: seed.longitude.toFixed(KOORD_DESIMAL),
@@ -174,15 +186,18 @@ export default function LokasiAbsen() {
     setTerpilih('__draf__');
   };
 
-  const geserTitik = (_id: string, koordinat: { latitude: number; longitude: number }) => {
-    setDraf(prev =>
+  const geserTitik = (
+    _id: string,
+    koordinat: { latitude: number; longitude: number },
+  ) => {
+    setDraf((prev) =>
       prev
         ? {
             ...prev,
             latitude: koordinat.latitude.toFixed(KOORD_DESIMAL),
             longitude: koordinat.longitude.toFixed(KOORD_DESIMAL),
           }
-        : prev
+        : prev,
     );
   };
 
@@ -214,7 +229,7 @@ export default function LokasiAbsen() {
         longitude,
         dipakai: false,
       });
-      setMilikSaya(prev => [created, ...prev]);
+      setMilikSaya((prev) => [created, ...prev]);
       setDraf(null);
       setTerpilih(created.id);
       toast.success('Titik disimpan di perangkat ini.');
@@ -230,13 +245,15 @@ export default function LokasiAbsen() {
       toast.error('Titik gagal diaktifkan.');
       return;
     }
-    setMilikSaya(prev => prev.map(item => ({ ...item, dipakai: item.id === id })));
+    setMilikSaya((prev) =>
+      prev.map((item) => ({ ...item, dipakai: item.id === id })),
+    );
     // Segarkan juga koordinat yang disuntik ke panggilan berikutnya. Tanpa
     // ini, `context.lastLatLong` masih koordinat lama sampai polling 5 detik
     // selesai — jadi navigasi ke Presensi dan langsung absen bisa mengirim
     // titik sebelumnya.
     segarkanTitik();
-    const nama = milikSaya.find(item => item.id === id)?.nama ?? 'Titik';
+    const nama = milikSaya.find((item) => item.id === id)?.nama ?? 'Titik';
     toast.success(`"${nama}" menjadi koordinat absen di halaman Presensi.`);
   };
 
@@ -255,7 +272,9 @@ export default function LokasiAbsen() {
       });
       setMilikSaya(entry);
       segarkanTitik();
-      toast.success('Titik kantor disalin ke daftar dan langsung dipakai untuk absensi.');
+      toast.success(
+        'Titik kantor disalin ke daftar dan langsung dipakai untuk absensi.',
+      );
     } catch {
       toast.error('Titik kantor gagal disimpan ke perangkat.');
     }
@@ -298,7 +317,9 @@ export default function LokasiAbsen() {
         <CardTitle
           action={
             <Badge tone={titikAbsen ? 'emerald' : 'slate'}>
-              {titikAbsen ? `Dipakai: ${titikAbsen.nama}` : 'Belum ada titik dipakai'}
+              {titikAbsen
+                ? `Dipakai: ${titikAbsen.nama}`
+                : 'Belum ada titik dipakai'}
             </Badge>
           }
         >
@@ -317,7 +338,7 @@ export default function LokasiAbsen() {
               titik={titikPeta}
               draggableId={draf ? '__draf__' : null}
               onGeser={geserTitik}
-              onKlikPeta={koordinat => mulaiDraf(koordinat)}
+              onKlikPeta={(koordinat) => mulaiDraf(koordinat)}
               onPilih={setTerpilih}
               fokus={
                 terpilih === '__draf__'
@@ -355,8 +376,12 @@ export default function LokasiAbsen() {
               <Field label="Nama" className="sm:col-span-3">
                 <Input
                   value={draf.nama}
-                  onChange={event =>
-                    setDraf(prev => (prev ? { ...prev, nama: event.target.value.slice(0, 60) } : prev))
+                  onChange={(event) =>
+                    setDraf((prev) =>
+                      prev
+                        ? { ...prev, nama: event.target.value.slice(0, 60) }
+                        : prev,
+                    )
                   }
                   placeholder="mis. Lobby Kantor, Gerbang Timur, Area Parkir"
                 />
@@ -364,20 +389,24 @@ export default function LokasiAbsen() {
               <Field label="Latitude">
                 <Input
                   value={draf.latitude}
-                  onChange={event =>
-                    setDraf(prev => (prev ? { ...prev, latitude: event.target.value } : prev))
+                  onChange={(event) =>
+                    setDraf((prev) =>
+                      prev ? { ...prev, latitude: event.target.value } : prev,
+                    )
                   }
-                  className="font-mono"
+                  className="tabular-nums"
                   inputMode="decimal"
                 />
               </Field>
               <Field label="Longitude">
                 <Input
                   value={draf.longitude}
-                  onChange={event =>
-                    setDraf(prev => (prev ? { ...prev, longitude: event.target.value } : prev))
+                  onChange={(event) =>
+                    setDraf((prev) =>
+                      prev ? { ...prev, longitude: event.target.value } : prev,
+                    )
                   }
-                  className="font-mono"
+                  className="tabular-nums"
                   inputMode="decimal"
                 />
               </Field>
@@ -388,7 +417,10 @@ export default function LokasiAbsen() {
             </p>
 
             <div className="flex flex-wrap gap-2">
-              <ActionButton onClick={simpanDraf} icon={<Plus className="w-4 h-4" />}>
+              <ActionButton
+                onClick={simpanDraf}
+                icon={<Plus className="w-4 h-4" />}
+              >
                 Simpan Titik
               </ActionButton>
               <ActionButton
@@ -430,7 +462,7 @@ export default function LokasiAbsen() {
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {milikSaya.map(item => {
+            {milikSaya.map((item) => {
               const aktif = terpilih === item.id;
               return (
                 <div
@@ -451,8 +483,9 @@ export default function LokasiAbsen() {
                       <p className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
                         {item.nama}
                       </p>
-                      <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate">
-                        {item.latitude.toFixed(KOORD_DESIMAL)}, {item.longitude.toFixed(KOORD_DESIMAL)}
+                      <p className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 truncate">
+                        {item.latitude.toFixed(KOORD_DESIMAL)},{' '}
+                        {item.longitude.toFixed(KOORD_DESIMAL)}
                       </p>
                     </div>
                     {item.dipakai && (
@@ -516,13 +549,13 @@ export default function LokasiAbsen() {
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {locations.map(location => {
+            {locations.map((location) => {
               const fence = checkGeofence(
                 titikAbsen?.latitude ?? null,
                 titikAbsen?.longitude ?? null,
                 location.latitude,
                 location.longitude,
-                location.radius
+                location.radius,
               );
               return (
                 <div
@@ -535,7 +568,9 @@ export default function LokasiAbsen() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {location.nama || location.satuanKerja || `Lokasi ${location.id}`}
+                        {location.nama ||
+                          location.satuanKerja ||
+                          `Lokasi ${location.id}`}
                       </p>
                       <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         {location.satuanKerja || `id: ${location.id}`}
@@ -544,8 +579,16 @@ export default function LokasiAbsen() {
                   </div>
 
                   <dl className="grid grid-cols-2 gap-2 text-xs">
-                    <Cell label="Latitude" value={location.latitude?.toFixed(KOORD_DESIMAL) ?? '-'} mono />
-                    <Cell label="Longitude" value={location.longitude?.toFixed(KOORD_DESIMAL) ?? '-'} mono />
+                    <Cell
+                      label="Latitude"
+                      value={location.latitude?.toFixed(KOORD_DESIMAL) ?? '-'}
+                      mono
+                    />
+                    <Cell
+                      label="Longitude"
+                      value={location.longitude?.toFixed(KOORD_DESIMAL) ?? '-'}
+                      mono
+                    />
                     <Cell label="Radius" value={`${fence.radius} m`} />
                     <Cell
                       label="Jarak dari koordinat"
@@ -563,23 +606,28 @@ export default function LokasiAbsen() {
                       type="button"
                       onClick={() =>
                         setTerpilih(
-                          terpilih === `server-${location.id}` ? null : `server-${location.id}`
+                          terpilih === `server-${location.id}`
+                            ? null
+                            : `server-${location.id}`,
                         )
                       }
                       className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                     >
-                      {terpilih === `server-${location.id}` ? 'Sembunyikan' : 'Fokus di peta'}
+                      {terpilih === `server-${location.id}`
+                        ? 'Sembunyikan'
+                        : 'Fokus di peta'}
                     </button>
-                    {location.latitude !== null && location.longitude !== null && (
-                      <button
-                        type="button"
-                        onClick={() => pakaiTitikServer(location)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
-                      >
-                        <Star className="w-3 h-3" />
-                        Pakai untuk absen
-                      </button>
-                    )}
+                    {location.latitude !== null &&
+                      location.longitude !== null && (
+                        <button
+                          type="button"
+                          onClick={() => pakaiTitikServer(location)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                        >
+                          <Star className="w-3 h-3" />
+                          Pakai untuk absen
+                        </button>
+                      )}
                   </div>
                 </div>
               );
@@ -602,15 +650,23 @@ export default function LokasiAbsen() {
   );
 }
 
-function Cell({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Cell({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/50 px-3 py-2">
-      <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <dt className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
         {label}
       </dt>
       <dd
         className={`mt-0.5 text-slate-700 dark:text-slate-200 truncate ${
-          mono ? 'font-mono' : ''
+          mono ? 'tabular-nums' : ''
         }`}
       >
         {value}

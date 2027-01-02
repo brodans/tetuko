@@ -65,7 +65,7 @@ export function TombolMenu({
 }: TombolMenuProps) {
   const [open, setOpen] = useState(false);
   const tutup = () => setOpen(false);
-  const adaHint = items.some(item => item.hint);
+  const adaHint = items.some((item) => item.hint);
 
   const { pemicuRef, panelRef, posisi } = useMenuLayang({
     terbuka: open,
@@ -98,7 +98,7 @@ export function TombolMenu({
         size={size}
         disabled={disabled}
         loading={loading}
-        onClick={() => setOpen(v => !v)}
+        onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={ariaLabel ?? label}
@@ -132,12 +132,15 @@ export function TombolMenu({
               }}
               className={KELAS_PANEL_MENU}
             >
-              {items.map(item => {
+              {items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.id}>
                     {item.pemisah && (
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-700/70" role="separator" />
+                      <div
+                        className="my-1 border-t border-slate-100 dark:border-slate-700/70"
+                        role="separator"
+                      />
                     )}
                     <button
                       type="button"
@@ -149,9 +152,13 @@ export function TombolMenu({
                       }}
                       className={`flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors disabled:cursor-not-allowed ${kelasItemMenu(item)}`}
                     >
-                      {Icon && <Icon className="w-4 h-4 shrink-0 mt-0.5 opacity-80" />}
+                      {Icon && (
+                        <Icon className="w-4 h-4 shrink-0 mt-0.5 opacity-80" />
+                      )}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-semibold">{item.label}</span>
+                        <span className="block text-[13px] font-semibold">
+                          {item.label}
+                        </span>
                         {/*
                          * Hint membungkus, bukan `truncate`: penjelasannya yang
                          * membuat opsi ini dipilih. Memotongnya di ujung
@@ -170,7 +177,7 @@ export function TombolMenu({
               })}
             </div>
           </>,
-          document.body
+          document.body,
         )}
     </>
   );

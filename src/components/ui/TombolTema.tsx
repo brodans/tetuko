@@ -1,7 +1,13 @@
 import { Moon, Sun } from 'lucide-react';
 
 /** Tombol ganti tema yang sama di semua layar. */
-export default function TombolTema({ isDarkMode, onToggle }: { isDarkMode: boolean; onToggle: () => void }) {
+export default function TombolTema({
+  isDarkMode,
+  onToggle,
+}: {
+  isDarkMode: boolean;
+  onToggle: () => void;
+}) {
   return (
     <button
       type="button"

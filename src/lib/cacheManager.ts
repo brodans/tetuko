@@ -29,27 +29,43 @@ function toSessionKey(username: string): string {
   return `${SESSION_CACHE_PREFIX}${normalized}`;
 }
 
-export function setServerSessionCache(username: string, cache: Omit<ServerSessionCache, 'version' | 'cachedAt'>): void {
+export function setServerSessionCache(
+  username: string,
+  cache: Omit<ServerSessionCache, 'version' | 'cachedAt'>,
+): void {
   try {
     const key = toSessionKey(username);
-    const data: ServerSessionCache = { ...cache, version: SESSION_CACHE_VERSION, cachedAt: new Date().toISOString() };
+    const data: ServerSessionCache = {
+      ...cache,
+      version: SESSION_CACHE_VERSION,
+      cachedAt: new Date().toISOString(),
+    };
     sessionStorage.setItem(key, JSON.stringify(data));
   } catch (err) {
     console.warn('[cacheManager] Gagal menyimpan cache sesi server:', err);
   }
 }
 
-export function getServerSessionCache(username: string): ServerSessionCache | null {
+export function getServerSessionCache(
+  username: string,
+): ServerSessionCache | null {
   try {
     const key = toSessionKey(username);
     const raw = sessionStorage.getItem(key);
     if (!raw) return null;
     const data = JSON.parse(raw) as ServerSessionCache;
-    if (!data || data.version !== SESSION_CACHE_VERSION || !data.apiKey) return null;
+    if (!data || data.version !== SESSION_CACHE_VERSION || !data.apiKey)
+      return null;
     return data;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function clearServerSessionCache(username: string): void {
-  try { sessionStorage.removeItem(toSessionKey(username)); } catch (err) { console.warn('[cacheManager] Gagal menghapus cache sesi server:', err); }
+  try {
+    sessionStorage.removeItem(toSessionKey(username));
+  } catch (err) {
+    console.warn('[cacheManager] Gagal menghapus cache sesi server:', err);
+  }
 }

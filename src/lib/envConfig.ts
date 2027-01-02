@@ -30,7 +30,7 @@ export const SERVER_PROFILES: ServerProfileConfig[] = [
     label: env('VITE_JATIM_LABEL', 'Presensi Jatimprov'),
     gatewayUrl: env('VITE_JATIM_GATEWAY_URL'),
     epBaseUrl: env('VITE_JATIM_EP_BASE_URL'),
-    mode: (env('VITE_JATIM_MODE', 'bkd-rpc') as AttendanceMode),
+    mode: env('VITE_JATIM_MODE', 'bkd-rpc') as AttendanceMode,
     requiresPhotoPreset: envBool('VITE_JATIM_REQUIRES_PHOTO', false),
     requiresWorkCode: envBool('VITE_JATIM_REQUIRES_WORKCODE', true),
   },
@@ -40,17 +40,20 @@ export const SERVER_PROFILES: ServerProfileConfig[] = [
     label: env('VITE_MADIUN_LABEL', 'Presensi Madiunkab'),
     gatewayUrl: env('VITE_MADIUN_GATEWAY_URL'),
     epBaseUrl: env('VITE_MADIUN_EP_BASE_URL'),
-    mode: (env('VITE_MADIUN_MODE', 'bkd-rpc') as AttendanceMode),
+    mode: env('VITE_MADIUN_MODE', 'bkd-rpc') as AttendanceMode,
     requiresPhotoPreset: envBool('VITE_MADIUN_REQUIRES_PHOTO', false),
     requiresWorkCode: envBool('VITE_MADIUN_REQUIRES_WORKCODE', true),
   },
-].filter(p => p.id && p.gatewayUrl && p.epBaseUrl);
+].filter((p) => p.id && p.gatewayUrl && p.epBaseUrl);
 
 export type ServerProfileId = string;
-export const PROFILE_DEFAULT: ServerProfileId = SERVER_PROFILES[0]?.id || 'jatim';
+export const PROFILE_DEFAULT: ServerProfileId =
+  SERVER_PROFILES[0]?.id || 'jatim';
 
-export function getServerProfile(id: string | null | undefined): ServerProfileConfig {
-  return SERVER_PROFILES.find(p => p.id === id) ?? SERVER_PROFILES[0];
+export function getServerProfile(
+  id: string | null | undefined,
+): ServerProfileConfig {
+  return SERVER_PROFILES.find((p) => p.id === id) ?? SERVER_PROFILES[0];
 }
 
 export function allowedProxyHosts(): string[] {
@@ -58,7 +61,9 @@ export function allowedProxyHosts(): string[] {
   for (const p of SERVER_PROFILES) {
     for (const u of [p.gatewayUrl, p.epBaseUrl]) {
       if (!u) continue;
-      try { hosts.add(new URL(u).host.toLowerCase()); } catch {}
+      try {
+        hosts.add(new URL(u).host.toLowerCase());
+      } catch {}
     }
   }
   return [...hosts];

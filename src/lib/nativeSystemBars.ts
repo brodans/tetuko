@@ -9,7 +9,11 @@
  * Di lingkungan non-native helper ini no-op.
  */
 
-import { currentAppThemeIsDark, isAndroidTetuko, setAndroidSystemBarsDark } from './androidNative';
+import {
+  currentAppThemeIsDark,
+  isAndroidTetuko,
+  setAndroidSystemBarsDark,
+} from './androidNative';
 
 let activeDarkOverlays = 0;
 let previousTheme: boolean | null = null;

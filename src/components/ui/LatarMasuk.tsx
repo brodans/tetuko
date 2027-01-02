@@ -6,7 +6,10 @@ export default function LatarMasuk() {
       <span />
       <span />
       <svg viewBox="0 0 1440 160" preserveAspectRatio="none">
-        <path className="wave" d="M0 8C230 14 330 118 700 120S1180 96 1440 152V160H0Z" />
+        <path
+          className="wave"
+          d="M0 8C230 14 330 118 700 120S1180 96 1440 152V160H0Z"
+        />
         <path className="line" d="M0 8C230 14 330 118 700 120" />
       </svg>
     </div>

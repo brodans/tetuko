@@ -3,7 +3,10 @@ import { isAndroidTetuko, showAndroidNotification } from './androidNative';
 /**
  * Notifikasi native/web (Tauri desktop, Android bridge, atau Web Notification API).
  */
-export async function kirimNotifikasiNative(title: string, message: string): Promise<void> {
+export async function kirimNotifikasiNative(
+  title: string,
+  message: string,
+): Promise<void> {
   // Tauri plugin-notification
   try {
     const { sendNotification, isPermissionGranted, requestPermission } =

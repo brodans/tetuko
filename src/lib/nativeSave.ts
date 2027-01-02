@@ -15,7 +15,8 @@ function mimeToExt(mime?: string, fallback = 'bin'): string {
   if (m.includes('webp')) return 'webp';
   if (m.includes('json')) return 'json';
   if (m.includes('csv')) return 'csv';
-  if (m.includes('spreadsheet') || m.includes('excel') || m.includes('sheet')) return 'xlsx';
+  if (m.includes('spreadsheet') || m.includes('excel') || m.includes('sheet'))
+    return 'xlsx';
   if (m.includes('plain')) return 'txt';
   return fallback;
 }
@@ -73,7 +74,9 @@ export async function saveDataUrlWithDialog(
   const mime = m[1] || 'application/octet-stream';
   const isBase64 = !!m[2];
   const data = m[3] || '';
-  const bytes = isBase64 ? base64ToUint8Array(data) : new TextEncoder().encode(decodeURIComponent(data));
+  const bytes = isBase64
+    ? base64ToUint8Array(data)
+    : new TextEncoder().encode(decodeURIComponent(data));
   const blob = new Blob([bytes as BlobPart], { type: mime });
   return saveBlobWithDialog(blob, suggestedName, mime);
 }
@@ -100,22 +103,35 @@ export async function saveBlobSmart(options: {
   blob: Blob;
   filename: string;
   mimeHint?: string;
-  showToast?: (message: string, opts?: { action?: { label: string; onClick: () => void | Promise<void> }; durationMs?: number }) => void;
+  showToast?: (
+    message: string,
+    opts?: {
+      action?: { label: string; onClick: () => void | Promise<void> };
+      durationMs?: number;
+    },
+  ) => void;
   successMessage?: string;
   onCancel?: () => void;
 }): Promise<{ saved: boolean; path?: string; cancelled?: boolean }> {
-  const { blob, filename, mimeHint, showToast, successMessage, onCancel } = options;
+  const { blob, filename, mimeHint, showToast, successMessage, onCancel } =
+    options;
   if (isTauriRuntime()) {
     // Android: simpan langsung ke folder Unduhan lewat MediaStore (tanpa SAF).
     if (isAndroidTetuko()) {
       const name = ensureExt(filename, mimeHint || blob.type);
       const ok = await saveReportOnAndroid(blob, name, mimeHint || blob.type);
       if (ok) {
-        showToast?.(successMessage || 'Berkas disimpan di folder Unduhan.', { durationMs: 6000 });
+        showToast?.(successMessage || 'Berkas disimpan di folder Unduhan.', {
+          durationMs: 6000,
+        });
         return { saved: true };
       }
     }
-    const path = await saveBlobWithDialog(blob, filename, mimeHint || blob.type);
+    const path = await saveBlobWithDialog(
+      blob,
+      filename,
+      mimeHint || blob.type,
+    );
     if (!path) {
       onCancel?.();
       return { saved: false, cancelled: true };
@@ -124,7 +140,9 @@ export async function saveBlobSmart(options: {
       durationMs: 9000,
       action: {
         label: 'Buka lokasi',
-        onClick: async () => { await revealInFileManager(path); },
+        onClick: async () => {
+          await revealInFileManager(path);
+        },
       },
     });
     return { saved: true, path };
@@ -140,11 +158,17 @@ export async function saveBlobSmart(options: {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
-  showToast?.(successMessage || 'Berkas berhasil diunduh.', { durationMs: 5000 });
+  showToast?.(successMessage || 'Berkas berhasil diunduh.', {
+    durationMs: 5000,
+  });
   return { saved: true };
 }
 
-export async function saveBlobToCacheAndOpen(blob: Blob, filename: string, mimeHint?: string): Promise<string | null> {
+export async function saveBlobToCacheAndOpen(
+  blob: Blob,
+  filename: string,
+  mimeHint?: string,
+): Promise<string | null> {
   if (!isTauriRuntime()) return null;
   const { writeFile, mkdir } = await import('@tauri-apps/plugin-fs');
   const { cacheDir, join } = await import('@tauri-apps/api/path');
@@ -152,7 +176,9 @@ export async function saveBlobToCacheAndOpen(blob: Blob, filename: string, mimeH
   const name = ensureExt(filename, mimeHint || blob.type);
   const dir = await cacheDir();
   const folder = await join(dir, 'tetuko-reports');
-  try { await mkdir(folder, { recursive: true }); } catch {}
+  try {
+    await mkdir(folder, { recursive: true });
+  } catch {}
   const path = await join(folder, name);
   const bytes = await blobToUint8Array(blob);
   await writeFile(path, bytes);

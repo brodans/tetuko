@@ -47,14 +47,26 @@ function tryParseJson(text: string): any {
 
 function shortUrl(input: string): string {
   try {
-    const u = new URL(input, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-    return u.origin === (typeof window !== 'undefined' ? window.location.origin : '') ? (u.pathname + u.search) : u.toString();
+    const u = new URL(
+      input,
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://localhost',
+    );
+    return u.origin ===
+      (typeof window !== 'undefined' ? window.location.origin : '')
+      ? u.pathname + u.search
+      : u.toString();
   } catch {
     return input;
   }
 }
 
-function parseBodyForLabel(url: string, method: string, body: any): { endpoint: string; payload: Record<string, any> } {
+function parseBodyForLabel(
+  url: string,
+  method: string,
+  body: any,
+): { endpoint: string; payload: Record<string, any> } {
   const u = shortUrl(url);
   const upper = (method || 'GET').toUpperCase();
   let payload: Record<string, any> = {};
@@ -68,32 +80,68 @@ function parseBodyForLabel(url: string, method: string, body: any): { endpoint: 
   } else if (body instanceof FormData) {
     const obj: Record<string, any> = {};
     body.forEach((v, k) => {
-      if (obj[k] === undefined) obj[k] = typeof v === 'string' ? v : `[File:${(v as File).name || 'blob'}]`;
+      if (obj[k] === undefined)
+        obj[k] =
+          typeof v === 'string' ? v : `[File:${(v as File).name || 'blob'}]`;
     });
     payload = obj;
-  } else if (body && typeof body === 'object' && !(body instanceof Blob) && !(body instanceof ArrayBuffer) && !(body instanceof Uint8Array)) {
+  } else if (
+    body &&
+    typeof body === 'object' &&
+    !(body instanceof Blob) &&
+    !(body instanceof ArrayBuffer) &&
+    !(body instanceof Uint8Array)
+  ) {
     // RequestInit body can be ReadableStream etc; ignore those
-    try { payload = { ...(body as any) }; } catch { payload = {}; }
+    try {
+      payload = { ...(body as any) };
+    } catch {
+      payload = {};
+    }
   }
 
   // Smart labels for common internal endpoints
   try {
-    const parsedUrl = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+    const parsedUrl = new URL(
+      url,
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'http://localhost',
+    );
     const path = parsedUrl.pathname;
-    if (path.endsWith('/api/rpc') && payload && typeof payload.object === 'string') {
+    if (
+      path.endsWith('/api/rpc') &&
+      payload &&
+      typeof payload.object === 'string'
+    ) {
       return { endpoint: `RPC ${payload.object}`, payload };
     }
     if (path.endsWith('/api/proxy') && typeof payload.endpoint === 'string') {
       return { endpoint: `PROXY ${payload.endpoint}`, payload };
     }
-    if (path.endsWith('/api/proxy-multipart') && typeof payload.endpoint === 'string') {
+    if (
+      path.endsWith('/api/proxy-multipart') &&
+      typeof payload.endpoint === 'string'
+    ) {
       return { endpoint: `UPLOAD ${payload.endpoint}`, payload };
     }
     if (path.endsWith('/api/upload')) {
-      return { endpoint: `${upper} ${u}`, payload: payload && Object.keys(payload).length ? payload : { note: 'multipart/form-data' } };
+      return {
+        endpoint: `${upper} ${u}`,
+        payload:
+          payload && Object.keys(payload).length
+            ? payload
+            : { note: 'multipart/form-data' },
+      };
     }
     if (path.endsWith('/api/ocr')) {
-      return { endpoint: `${upper} ${path}`, payload: payload && Object.keys(payload).length ? payload : { note: 'image/binary body' } };
+      return {
+        endpoint: `${upper} ${path}`,
+        payload:
+          payload && Object.keys(payload).length
+            ? payload
+            : { note: 'image/binary body' },
+      };
     }
     if (path.includes('/ep/')) {
       return { endpoint: `${upper} ${u}`, payload };
@@ -107,21 +155,29 @@ let fetchInstrumented = false;
 
 export function installGlobalFetchInstrumentation() {
   if (fetchInstrumented) return;
-  if (typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function')
+    return;
   fetchInstrumented = true;
 
   const originalFetch = window.fetch.bind(window);
 
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  window.fetch = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
     // Avoid instrumenting non-http/internal weird cases
     let url = '';
     let method = (init?.method || 'GET').toUpperCase();
     try {
       if (typeof input === 'string') url = input;
       else if (input instanceof URL) url = input.toString();
-      else if (input instanceof Request) { url = input.url; if (!init?.method) method = (input.method || 'GET').toUpperCase(); }
-      else url = String(input);
-    } catch { url = String(input); }
+      else if (input instanceof Request) {
+        url = input.url;
+        if (!init?.method) method = (input.method || 'GET').toUpperCase();
+      } else url = String(input);
+    } catch {
+      url = String(input);
+    }
 
     // Skip data/blob/internal schemes to reduce noise
     if (/^(data:|blob:)/i.test(url)) {
@@ -147,13 +203,29 @@ export function installGlobalFetchInstrumentation() {
 
       try {
         const ct = (cloned.headers.get('content-type') || '').toLowerCase();
-        if (ct.includes('application/json') || ct.includes('+json') || ct.includes('text/json')) {
+        if (
+          ct.includes('application/json') ||
+          ct.includes('+json') ||
+          ct.includes('text/json')
+        ) {
           responseData = await cloned.json();
-        } else if (ct.includes('text/') || ct.includes('application/x-www-form-urlencoded') || ct.includes('xml')) {
+        } else if (
+          ct.includes('text/') ||
+          ct.includes('application/x-www-form-urlencoded') ||
+          ct.includes('xml')
+        ) {
           const text = await cloned.text();
           responseData = { text: safeTextPreview(text, 3000) };
-        } else if (ct.includes('image/') || ct.includes('application/pdf') || ct.includes('octet-stream')) {
-          responseData = { binary: true, contentType: ct, size: cloned.headers.get('content-length') || undefined };
+        } else if (
+          ct.includes('image/') ||
+          ct.includes('application/pdf') ||
+          ct.includes('octet-stream')
+        ) {
+          responseData = {
+            binary: true,
+            contentType: ct,
+            size: cloned.headers.get('content-length') || undefined,
+          };
         } else {
           // best effort small text
           const text = await cloned.text();
@@ -165,8 +237,13 @@ export function installGlobalFetchInstrumentation() {
 
       if (!response.ok) {
         if (responseData && typeof responseData === 'object') {
-          errorText = (responseData.error || responseData.message || responseData.detail || `HTTP ${response.status}`);
-          if (typeof errorText !== 'string') errorText = JSON.stringify(errorText);
+          errorText =
+            responseData.error ||
+            responseData.message ||
+            responseData.detail ||
+            `HTTP ${response.status}`;
+          if (typeof errorText !== 'string')
+            errorText = JSON.stringify(errorText);
         } else {
           errorText = `HTTP ${response.status}`;
         }
@@ -176,7 +253,9 @@ export function installGlobalFetchInstrumentation() {
         endpoint,
         payload,
         response: responseData,
-        error: !response.ok ? String(errorText || `HTTP ${response.status}`) : undefined,
+        error: !response.ok
+          ? String(errorText || `HTTP ${response.status}`)
+          : undefined,
         status: response.status,
         duration: Math.round(performance.now() - startedAt),
         timestamp: requestTimestamp,
@@ -186,7 +265,8 @@ export function installGlobalFetchInstrumentation() {
 
       return response;
     } catch (err: any) {
-      const message = typeof err === 'string' ? err : (err?.message || 'Koneksi gagal');
+      const message =
+        typeof err === 'string' ? err : err?.message || 'Koneksi gagal';
       publishApiTraffic({
         endpoint,
         payload,
@@ -205,7 +285,11 @@ let resourceObserverInstalled = false;
 
 function installResourceObserver() {
   if (resourceObserverInstalled) return;
-  if (typeof window === 'undefined' || typeof PerformanceObserver === 'undefined') return;
+  if (
+    typeof window === 'undefined' ||
+    typeof PerformanceObserver === 'undefined'
+  )
+    return;
   resourceObserverInstalled = true;
 
   try {
@@ -216,9 +300,19 @@ function installResourceObserver() {
           const url = e.name || '';
           if (!url || /^(data:|blob:)/i.test(url)) continue;
           // Avoid flooding with HMR/dev websocket noise
-          if (url.includes('/@vite') || url.includes('/__vite') || url.startsWith('ws:') || url.startsWith('wss:')) continue;
+          if (
+            url.includes('/@vite') ||
+            url.includes('/__vite') ||
+            url.startsWith('ws:') ||
+            url.startsWith('wss:')
+          )
+            continue;
           // fetch/xhr sudah dicatat oleh wrapper fetch (lebih detail), hindari duplikat
-          if (e.initiatorType === 'fetch' || e.initiatorType === 'xmlhttprequest') continue;
+          if (
+            e.initiatorType === 'fetch' ||
+            e.initiatorType === 'xmlhttprequest'
+          )
+            continue;
 
           const key = `${Math.round(e.startTime)}|${url}|${e.responseStatus || 0}`;
           if (seen.has(key)) continue;
@@ -232,12 +326,23 @@ function installResourceObserver() {
           const isError = status >= 400;
           publishApiTraffic({
             endpoint: `${(e.initiatorType || 'resource').toUpperCase()} ${shortUrl(url)}`,
-            payload: { initiator: e.initiatorType, transferSize: e.transferSize, encodedBodySize: e.encodedBodySize },
-            response: isError ? undefined : { durationMs: Math.round(e.duration), transferSize: e.transferSize },
+            payload: {
+              initiator: e.initiatorType,
+              transferSize: e.transferSize,
+              encodedBodySize: e.encodedBodySize,
+            },
+            response: isError
+              ? undefined
+              : {
+                  durationMs: Math.round(e.duration),
+                  transferSize: e.transferSize,
+                },
             error: isError ? `HTTP ${status}` : undefined,
             status: status || undefined,
             duration: Math.max(0, Math.round(e.duration || 0)),
-            timestamp: new Date(Date.now() - Math.max(0, performance.now() - e.startTime)).toISOString(),
+            timestamp: new Date(
+              Date.now() - Math.max(0, performance.now() - e.startTime),
+            ).toISOString(),
             method: (e.initiatorType || 'resource').toUpperCase(),
             url: shortUrl(url),
           });

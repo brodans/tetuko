@@ -1,32 +1,60 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { androidDrawables } from './svg-ke-android.mts';
 
-const root = join(process.cwd(), 'src-tauri', 'gen', 'android', 'app', 'src', 'main');
+const root = join(
+  process.cwd(),
+  'src-tauri',
+  'gen',
+  'android',
+  'app',
+  'src',
+  'main',
+);
 if (!existsSync(root)) {
-  console.log('⚠️  Android project belum ada (src-tauri/gen/android/app/src/main). Jalankan tauri android init dulu.');
+  console.log(
+    '⚠️  Android project belum ada (src-tauri/gen/android/app/src/main). Jalankan tauri android init dulu.',
+  );
   process.exit(0);
 }
 
 const resDir = join(root, 'res');
-const put = (file: string, content: string) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); };
+const put = (file: string, content: string) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+};
 
 // ── Ikon dan layar pembuka, semuanya dari public/assets/logo.svg ───────────
 const logo = join(process.cwd(), 'public', 'assets', 'logo.svg');
 // Android 7 belum mengenal ikon adaptif, jadi tetap perlu PNG. Dibuat saat build, tidak disimpan di repo.
-const iconOut = join(tmpdir(), 'tetuko-icons-' + randomBytes(4).toString('hex'));
-execFileSync('npx', ['tauri', 'icon', logo, '-o', iconOut], { stdio: 'inherit' });
+const iconOut = join(
+  tmpdir(),
+  'tetuko-icons-' + randomBytes(4).toString('hex'),
+);
+execFileSync('npx', ['tauri', 'icon', logo, '-o', iconOut], {
+  stdio: 'inherit',
+});
 for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
   for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
-    cpSync(join(iconOut, 'android', `mipmap-${density}`, name), join(resDir, `mipmap-${density}`, name));
+    cpSync(
+      join(iconOut, 'android', `mipmap-${density}`, name),
+      join(resDir, `mipmap-${density}`, name),
+    );
   }
 }
 cpSync(join(process.cwd(), 'android', 'res'), resDir, { recursive: true });
 const svg = readFileSync(logo, 'utf8');
-for (const [name, xml] of Object.entries(androidDrawables(svg))) put(join(resDir, 'drawable', `${name}.xml`), xml);
+for (const [name, xml] of Object.entries(androidDrawables(svg)))
+  put(join(resDir, 'drawable', `${name}.xml`), xml);
 console.log('✅ ikon, splash, dan android/res disalin ke proyek Android');
 
 // ── Manifest patch ─────────────────────────────────────────────────────────
@@ -36,14 +64,26 @@ if (existsSync(manifestPath)) {
 
   // Network security config & cleartext (hindari duplikat atribut)
   if (/android:networkSecurityConfig\s*=/.test(manifest)) {
-    manifest = manifest.replace(/android:networkSecurityConfig="[^"]*"/, 'android:networkSecurityConfig="@xml/network_security_config"');
+    manifest = manifest.replace(
+      /android:networkSecurityConfig="[^"]*"/,
+      'android:networkSecurityConfig="@xml/network_security_config"',
+    );
   } else {
-    manifest = manifest.replace(/<application\b/, '<application android:networkSecurityConfig="@xml/network_security_config"');
+    manifest = manifest.replace(
+      /<application\b/,
+      '<application android:networkSecurityConfig="@xml/network_security_config"',
+    );
   }
   if (/android:usesCleartextTraffic\s*=/.test(manifest)) {
-    manifest = manifest.replace(/android:usesCleartextTraffic="[^"]*"/, 'android:usesCleartextTraffic="true"');
+    manifest = manifest.replace(
+      /android:usesCleartextTraffic="[^"]*"/,
+      'android:usesCleartextTraffic="true"',
+    );
   } else {
-    manifest = manifest.replace(/<application\b/, '<application android:usesCleartextTraffic="true"');
+    manifest = manifest.replace(
+      /<application\b/,
+      '<application android:usesCleartextTraffic="true"',
+    );
   }
 
   const permissions = [
@@ -67,13 +107,19 @@ if (existsSync(manifestPath)) {
   ];
   for (const perm of permissions) {
     if (!manifest.includes(perm)) {
-      manifest = manifest.replace(/<application\b/, `<uses-permission android:name="${perm}" />\n    <application`);
+      manifest = manifest.replace(
+        /<application\b/,
+        `<uses-permission android:name="${perm}" />\n    <application`,
+      );
     }
   }
 
   // Feature kamera opsional (jangan blokir device tanpa kamera tertentu)
   if (!manifest.includes('android.hardware.camera')) {
-    manifest = manifest.replace(/<application\b/, `<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />\n    <application`);
+    manifest = manifest.replace(
+      /<application\b/,
+      `<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />\n    <application`,
+    );
   }
 
   // Foreground service + boot receiver untuk menjaga scheduler automasi
@@ -122,11 +168,20 @@ if (existsSync(manifestPath)) {
   }
 
   // Layar pembuka resmi Android 12+, dengan dukungan versi lama lewat core-splashscreen
-  manifest = manifest.replace(/(<application\b[^>]*?)android:theme="[^"]*"/, '$1android:theme="@style/Theme.Tetuko"');
+  manifest = manifest.replace(
+    /(<application\b[^>]*?)android:theme="[^"]*"/,
+    '$1android:theme="@style/Theme.Tetuko"',
+  );
   if (!manifest.includes('Theme.Tetuko.Splash')) {
-    manifest = manifest.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:theme="@style/Theme.Tetuko.Splash"\n            android:windowSoftInputMode="adjustResize"');
+    manifest = manifest.replace(
+      'android:name=".MainActivity"',
+      'android:name=".MainActivity"\n            android:theme="@style/Theme.Tetuko.Splash"\n            android:windowSoftInputMode="adjustResize"',
+    );
   }
-  if (!manifest.includes('"@style/Theme.Tetuko"') || !manifest.includes('Theme.Tetuko.Splash')) {
+  if (
+    !manifest.includes('"@style/Theme.Tetuko"') ||
+    !manifest.includes('Theme.Tetuko.Splash')
+  ) {
     throw new Error('Tema TETUKO tidak bisa dipasang di AndroidManifest.xml.');
   }
 
@@ -135,12 +190,23 @@ if (existsSync(manifestPath)) {
 }
 
 // ── Kode Kotlin: sumbernya di android/java ─────────────────────────────────
-cpSync(join(process.cwd(), 'android', 'java'), join(root, 'java'), { recursive: true });
+cpSync(join(process.cwd(), 'android', 'java'), join(root, 'java'), {
+  recursive: true,
+});
 console.log('✅ android/java disalin ke proyek Android');
 
 // ── ProGuard rules ─────────────────────────────────────────────────────────
-const proguardPath = join(process.cwd(), 'src-tauri', 'gen', 'android', 'app', 'proguard-rules.pro');
-put(proguardPath, `# TETUKO Android ProGuard
+const proguardPath = join(
+  process.cwd(),
+  'src-tauri',
+  'gen',
+  'android',
+  'app',
+  'proguard-rules.pro',
+);
+put(
+  proguardPath,
+  `# TETUKO Android ProGuard
 -dontobfuscate
 -optimizations !code/simplification/arithmetic,!field/*,!class/merging/*
 
@@ -178,11 +244,19 @@ put(proguardPath, `# TETUKO Android ProGuard
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -dontwarn javax.annotation.**
 -dontwarn org.conscrypt.**
-`);
+`,
+);
 console.log('✅ proguard-rules.pro ditulis');
 
 // ── Patch build.gradle.kts for release signing + minify ─────────────────────
-const gradlePath = join(process.cwd(), 'src-tauri', 'gen', 'android', 'app', 'build.gradle.kts');
+const gradlePath = join(
+  process.cwd(),
+  'src-tauri',
+  'gen',
+  'android',
+  'app',
+  'build.gradle.kts',
+);
 if (existsSync(gradlePath)) {
   let gradle = readFileSync(gradlePath, 'utf8');
   if (!gradle.includes('signingConfigs')) {
@@ -197,7 +271,10 @@ if (existsSync(gradlePath)) {
     }
 `;
     if (gradle.includes('buildTypes {')) {
-      gradle = gradle.replace('buildTypes {', signingBlock + '    buildTypes {');
+      gradle = gradle.replace(
+        'buildTypes {',
+        signingBlock + '    buildTypes {',
+      );
     } else {
       gradle = gradle.replace(/android\s*\{/, 'android {\n' + signingBlock);
     }
@@ -205,37 +282,47 @@ if (existsSync(gradlePath)) {
   if (!gradle.includes('signingConfig = signingConfigs.getByName("release")')) {
     gradle = gradle.replace(
       /(getByName\("release"\)\s*\{)/,
-      '$1\n            signingConfig = signingConfigs.getByName("release")'
+      '$1\n            signingConfig = signingConfigs.getByName("release")',
     );
   }
   if (gradle.includes('isMinifyEnabled = false')) {
-    gradle = gradle.replace(/isMinifyEnabled\s*=\s*false/g, 'isMinifyEnabled = true');
+    gradle = gradle.replace(
+      /isMinifyEnabled\s*=\s*false/g,
+      'isMinifyEnabled = true',
+    );
   }
   if (gradle.includes('isShrinkResources = false')) {
-    gradle = gradle.replace(/isShrinkResources\s*=\s*false/g, 'isShrinkResources = true');
+    gradle = gradle.replace(
+      /isShrinkResources\s*=\s*false/g,
+      'isShrinkResources = true',
+    );
   }
   if (!gradle.includes('isMinifyEnabled = true')) {
     gradle = gradle.replace(
       /(getByName\("release"\)\s*\{[^\n]*\n)/,
-      '$1            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )\n'
+      '$1            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )\n',
     );
   }
   if (!gradle.includes('proguard-rules.pro')) {
     gradle = gradle.replace(
       /(getByName\("release"\)\s*\{)/,
-      '$1\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )'
+      '$1\n            proguardFiles(\n                getDefaultProguardFile("proguard-android-optimize.txt"),\n                "proguard-rules.pro"\n            )',
     );
   }
   if (!gradle.includes('manifestPlaceholders["usesCleartextTraffic"]')) {
     gradle = gradle.replace(
       /(defaultConfig\s*\{)/,
-      '$1\n        manifestPlaceholders["usesCleartextTraffic"] = "false"'
+      '$1\n        manifestPlaceholders["usesCleartextTraffic"] = "false"',
     );
   }
   if (!gradle.includes('core-splashscreen')) {
-    gradle = gradle.replace(/\ndependencies \{/, '\ndependencies {\n    implementation("androidx.core:core-splashscreen:1.2.0")');
+    gradle = gradle.replace(
+      /\ndependencies \{/,
+      '\ndependencies {\n    implementation("androidx.core:core-splashscreen:1.2.0")',
+    );
   }
-  if (!gradle.includes('core-splashscreen')) throw new Error('build.gradle.kts punya format yang tidak dikenal.');
+  if (!gradle.includes('core-splashscreen'))
+    throw new Error('build.gradle.kts punya format yang tidak dikenal.');
   writeFileSync(gradlePath, gradle);
   console.log('✅ build.gradle.kts dipatch untuk signing release + minify');
 }

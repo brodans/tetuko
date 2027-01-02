@@ -18,7 +18,11 @@ import {
 } from '../lib/presetOtomatisasi';
 import { getTodayWIB } from '../lib/dateFormatter';
 import { bacaStorage, tulisStorage } from '../lib/storageAman';
-import { isTauriRuntime, syncNativeAutomation, setNativeScheduler } from '../lib/nativeAutomation';
+import {
+  isTauriRuntime,
+  syncNativeAutomation,
+  setNativeScheduler,
+} from '../lib/nativeAutomation';
 import {
   isAndroidTetuko,
   requestAndroidNotificationPermission,
@@ -31,7 +35,10 @@ import { getServerProfile, SERVER_PROFILES } from '../lib/serverProfiles';
 import { AUTOMATION_AVAILABLE } from '../lib/deployMode';
 import { loadAppAuthSession } from '../lib/appAuthSession';
 import { loadAllServerCreds } from '../lib/loginCredsStore';
-import { loadNativeSessionContext, saveNativeSessionContext } from '../lib/nativeSessionContextStore';
+import {
+  loadNativeSessionContext,
+  saveNativeSessionContext,
+} from '../lib/nativeSessionContextStore';
 import { syncAllCloudToLocal } from '../lib/cloudAutomationSync';
 
 const KUNCI_STORAGE_PENJADWAL = 'presensi_penjadwal_otomatis_aktif';
@@ -45,7 +52,9 @@ export function getPenjadwalAktifStorage(): boolean {
 export function setPenjadwalAktifStorage(aktif: boolean): void {
   tulisStorage(KUNCI_STORAGE_PENJADWAL, aktif ? 'true' : 'false');
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('presensi-scheduler-toggle', { detail: aktif }));
+    window.dispatchEvent(
+      new CustomEvent('presensi-scheduler-toggle', { detail: aktif }),
+    );
   }
 }
 
@@ -62,8 +71,12 @@ function GlobalPresetSchedulerInner() {
 
   const username = pegawai?.nip || loginForm.username || '';
   const [presets, setPresets] = useState<PresetOtomatisasi[]>([]);
-  const [penjadwalAktif, setPenjadwalAktif] = useState<boolean>(() => getPenjadwalAktifStorage());
-  const fgDetailRef = useRef<string>('Scheduler presensi berjalan di latar belakang');
+  const [penjadwalAktif, setPenjadwalAktif] = useState<boolean>(() =>
+    getPenjadwalAktifStorage(),
+  );
+  const fgDetailRef = useRef<string>(
+    'Scheduler presensi berjalan di latar belakang',
+  );
 
   // Muat preset dari IndexedDB
   const muatPreset = useCallback(async () => {
@@ -75,7 +88,10 @@ function GlobalPresetSchedulerInner() {
       const data = await bacaSemuaPreset(username, serverProfileId);
       setPresets(data);
     } catch (err) {
-      console.warn('[GlobalScheduler] Gagal membaca preset dari IndexedDB:', err);
+      console.warn(
+        '[GlobalScheduler] Gagal membaca preset dari IndexedDB:',
+        err,
+      );
     }
   }, [username, serverProfileId]);
 
@@ -89,7 +105,12 @@ function GlobalPresetSchedulerInner() {
     const handleToggle = (e: Event) => {
       const customEvent = e as CustomEvent<any>;
       const d = customEvent.detail;
-      const next = typeof d === 'boolean' ? d : (d && typeof d.aktif === 'boolean' ? d.aktif : null);
+      const next =
+        typeof d === 'boolean'
+          ? d
+          : d && typeof d.aktif === 'boolean'
+            ? d.aktif
+            : null;
       if (typeof next === 'boolean') setPenjadwalAktif(next);
     };
 
@@ -119,43 +140,65 @@ function GlobalPresetSchedulerInner() {
         const { listen } = await import('@tauri-apps/api/event');
         if (cancelled) return;
 
-        const u1 = await listen<any>('tetuko://automation-notify', async (_ev) => {
-          // Notifikasi native sudah dikirim oleh Rust backend; hindari duplikat di Tauri.
-        });
+        const u1 = await listen<any>(
+          'tetuko://automation-notify',
+          async (_ev) => {
+            // Notifikasi native sudah dikirim oleh Rust backend; hindari duplikat di Tauri.
+          },
+        );
         unsubs.push(u1);
 
-        const u2 = await listen<any>('tetuko://automation-executed', async (ev) => {
-          const p = ev?.payload || {};
-          try {
-            if (p?.profile_id && p?.username && p?.preset_id && p?.tanggal) {
-              const profileId = String(p.profile_id);
-              const usernameLog = String(p.username);
-              const tanggal = String(p.tanggal);
-              const logEntry = {
-                presetId: String(p.preset_id),
-                tanggal,
-                eksekusiPada: Number(p.eksekusi_pada || Date.now()),
-                berhasil: !!p.ok || !!p.success,
-                pesan: p.message ? String(p.message) : undefined,
-                lokasiDipilih: p.lokasi_dipilih ? String(p.lokasi_dipilih) : undefined,
-                fotoDipilih: p.foto_dipilih ? String(p.foto_dipilih) : undefined,
-              } as any;
-              await tulisLogOtomatisasi(usernameLog, logEntry, profileId);
-            }
-          } catch {}
-          try { window.dispatchEvent(new CustomEvent('presensi-automasi-updated')); } catch {}
-          try { window.dispatchEvent(new Event('presensi-preset-updated')); } catch {}
-          void muatPreset();
-        });
+        const u2 = await listen<any>(
+          'tetuko://automation-executed',
+          async (ev) => {
+            const p = ev?.payload || {};
+            try {
+              if (p?.profile_id && p?.username && p?.preset_id && p?.tanggal) {
+                const profileId = String(p.profile_id);
+                const usernameLog = String(p.username);
+                const tanggal = String(p.tanggal);
+                const logEntry = {
+                  presetId: String(p.preset_id),
+                  tanggal,
+                  eksekusiPada: Number(p.eksekusi_pada || Date.now()),
+                  berhasil: !!p.ok || !!p.success,
+                  pesan: p.message ? String(p.message) : undefined,
+                  lokasiDipilih: p.lokasi_dipilih
+                    ? String(p.lokasi_dipilih)
+                    : undefined,
+                  fotoDipilih: p.foto_dipilih
+                    ? String(p.foto_dipilih)
+                    : undefined,
+                } as any;
+                await tulisLogOtomatisasi(usernameLog, logEntry, profileId);
+              }
+            } catch {}
+            try {
+              window.dispatchEvent(
+                new CustomEvent('presensi-automasi-updated'),
+              );
+            } catch {}
+            try {
+              window.dispatchEvent(new Event('presensi-preset-updated'));
+            } catch {}
+            void muatPreset();
+          },
+        );
         unsubs.push(u2);
       } catch (e) {
-        console.warn('[GlobalPresetScheduler] gagal memasang listener automasi native', e);
+        console.warn(
+          '[GlobalPresetScheduler] gagal memasang listener automasi native',
+          e,
+        );
       }
     })();
 
     return () => {
       cancelled = true;
-      for (const u of unsubs) try { u(); } catch {}
+      for (const u of unsubs)
+        try {
+          u();
+        } catch {}
     };
   }, [muatPreset, tauri]);
 
@@ -184,17 +227,34 @@ function GlobalPresetSchedulerInner() {
     if (!isTauriRuntime()) return;
     try {
       // Tarik/push sinkronisasi cloud (Firestore) <-> lokal untuk semua akun tersimpan agar native memakai data terbaru
-      try { await syncAllCloudToLocal(); } catch {}
+      try {
+        await syncAllCloudToLocal();
+      } catch {}
       const appSession = loadAppAuthSession();
-      const accountKey = (appSession?.user?.username || (appSession?.role === 'admin' ? 'admin' : 'user')).toLowerCase();
-      const allUnifiedStock = await bacaSemuaStockFoto().catch(() => [] as any[]);
+      const accountKey = (
+        appSession?.user?.username ||
+        (appSession?.role === 'admin' ? 'admin' : 'user')
+      ).toLowerCase();
+      const allUnifiedStock = await bacaSemuaStockFoto().catch(
+        () => [] as any[],
+      );
 
-      const buildUnifiedStock = (presetList: PresetOtomatisasi[], extraIds: Set<string> = new Set()) => {
+      const buildUnifiedStock = (
+        presetList: PresetOtomatisasi[],
+        extraIds: Set<string> = new Set(),
+      ) => {
         const ids = new Set<string>(extraIds);
-        for (const p of presetList) for (const id of (p.stockFotoIds || [])) ids.add(String(id));
+        for (const p of presetList)
+          for (const id of p.stockFotoIds || []) ids.add(String(id));
         if (ids.size === 0) return [];
         const byId = new Map<string, any>();
-        for (const f of allUnifiedStock as any[]) if (ids.has(String(f.id))) byId.set(String(f.id), { id: String(f.id), nama: String(f.nama || ''), dataUrl: String(f.dataUrl || '') });
+        for (const f of allUnifiedStock as any[])
+          if (ids.has(String(f.id)))
+            byId.set(String(f.id), {
+              id: String(f.id),
+              nama: String(f.nama || ''),
+              dataUrl: String(f.dataUrl || ''),
+            });
         return Array.from(byId.values());
       };
 
@@ -204,24 +264,56 @@ function GlobalPresetSchedulerInner() {
       for (const sp of SERVER_PROFILES) {
         const pid = sp.id;
         const profileMeta = getServerProfile(pid as any);
-        const creds = await loadAllServerCreds(pid as any, accountKey).catch(() => [] as any[]);
+        const creds = await loadAllServerCreds(pid as any, accountKey).catch(
+          () => [] as any[],
+        );
         for (const cred of creds) {
           const uname = String(cred?.nip || '').trim();
           if (!uname) continue;
           const key = `${pid}::${uname}`;
-          const unified = await bacaSemuaPreset(uname, pid).catch(() => [] as PresetOtomatisasi[]);
+          const unified = await bacaSemuaPreset(uname, pid).catch(
+            () => [] as PresetOtomatisasi[],
+          );
           const locations = await bacaTitik(uname, pid).catch(() => []);
-          const isActiveCtx = !!username && uname === username && pid === serverProfileId;
-          if (isActiveCtx) { void saveNativeSessionContext(pid, uname, activePegawaiAny).catch(() => {}); }
-          const storedCtx = isActiveCtx ? null : await loadNativeSessionContext(pid, uname).catch(() => null);
-          const ctxAny = isActiveCtx ? activePegawaiAny : (storedCtx || {});
+          const isActiveCtx =
+            !!username && uname === username && pid === serverProfileId;
+          if (isActiveCtx) {
+            void saveNativeSessionContext(pid, uname, activePegawaiAny).catch(
+              () => {},
+            );
+          }
+          const storedCtx = isActiveCtx
+            ? null
+            : await loadNativeSessionContext(pid, uname).catch(() => null);
+          const ctxAny = isActiveCtx ? activePegawaiAny : storedCtx || {};
           const bkdCtx = {
-            api_key: String(ctxAny.apiKey || ctxAny.api_key || (isActiveCtx ? activePegawaiAny.apiKey : '') || ''),
-            imei: String(ctxAny.imei || cred?.imei || ctxAny.deviceId || ctxAny.device_id || ''),
-            last_latlong: String(ctxAny.lastLatLong || ctxAny.last_latlong || (ctxAny.latitude && ctxAny.longitude ? `${ctxAny.latitude},${ctxAny.longitude}` : '') || ''),
+            api_key: String(
+              ctxAny.apiKey ||
+                ctxAny.api_key ||
+                (isActiveCtx ? activePegawaiAny.apiKey : '') ||
+                '',
+            ),
+            imei: String(
+              ctxAny.imei ||
+                cred?.imei ||
+                ctxAny.deviceId ||
+                ctxAny.device_id ||
+                '',
+            ),
+            last_latlong: String(
+              ctxAny.lastLatLong ||
+                ctxAny.last_latlong ||
+                (ctxAny.latitude && ctxAny.longitude
+                  ? `${ctxAny.latitude},${ctxAny.longitude}`
+                  : '') ||
+                '',
+            ),
             nip: String(ctxAny.nip || uname),
           };
-          const unifiedStockMapped = buildUnifiedStock(unified, new Set<string>());
+          const unifiedStockMapped = buildUnifiedStock(
+            unified,
+            new Set<string>(),
+          );
           const stockMap = new Map<string, any>();
           for (const f of unifiedStockMapped) stockMap.set(String(f.id), f);
           profilesPayload[key] = {
@@ -234,7 +326,10 @@ function GlobalPresetSchedulerInner() {
             bkd: bkdCtx,
             unified_presets: unified,
             locations: (locations as any[]).map((l: any) => ({
-              id: String(l.id), nama: String(l.nama || ''), latitude: Number(l.latitude), longitude: Number(l.longitude),
+              id: String(l.id),
+              nama: String(l.nama || ''),
+              latitude: Number(l.latitude),
+              longitude: Number(l.longitude),
             })),
             stock_photos: Array.from(stockMap.values()),
           };
@@ -269,22 +364,32 @@ function GlobalPresetSchedulerInner() {
             seenProfiles.add(pid);
             const meta = getServerProfile(pid as any);
             const label = meta?.label || pid;
-            const unified = Array.isArray((p as any).unified_presets) ? (p as any).unified_presets : [];
+            const unified = Array.isArray((p as any).unified_presets)
+              ? (p as any).unified_presets
+              : [];
             const times: string[] = [];
             for (const pr of unified) {
               if (!pr?.aktif) continue;
-              if (!Array.isArray(pr.hariAktif) || !pr.hariAktif.includes(hari)) continue;
-              const t = waktuAcakPreset(String(pr.id), today, String(pr.jamMulai || ''), String(pr.jamSelesai || ''));
+              if (!Array.isArray(pr.hariAktif) || !pr.hariAktif.includes(hari))
+                continue;
+              const t = waktuAcakPreset(
+                String(pr.id),
+                today,
+                String(pr.jamMulai || ''),
+                String(pr.jamSelesai || ''),
+              );
               if (t) times.push(t);
             }
             const uniq = Array.from(new Set(times)).sort();
             if (uniq.length > 0) parts.push(`${label} ${uniq.join(', ')}`);
           }
-          const detail = parts.length > 0
-            ? `Aktif: ${parts.join(' • ')}`
-            : 'Scheduler presensi berjalan di latar belakang';
+          const detail =
+            parts.length > 0
+              ? `Aktif: ${parts.join(' • ')}`
+              : 'Scheduler presensi berjalan di latar belakang';
           fgDetailRef.current = detail;
-          if (penjadwalAktif) startAndroidForegroundService('TETUKO Automasi Aktif', detail);
+          if (penjadwalAktif)
+            startAndroidForegroundService('TETUKO Automasi Aktif', detail);
         } catch {}
       }
 
@@ -301,9 +406,15 @@ function GlobalPresetSchedulerInner() {
     if (!tauri) return;
     let cancelled = false;
     // Tunda sync awal agar startup Android/Linux tetap lancar, lalu sync berkala
-    const first = setTimeout(() => { if (!cancelled) void syncAllToNative(); }, 4000);
-    const iv = setInterval(() => { if (!cancelled) void syncAllToNative(); }, 60000);
-    const onUpd = () => { if (!cancelled) void syncAllToNative(); };
+    const first = setTimeout(() => {
+      if (!cancelled) void syncAllToNative();
+    }, 4000);
+    const iv = setInterval(() => {
+      if (!cancelled) void syncAllToNative();
+    }, 60000);
+    const onUpd = () => {
+      if (!cancelled) void syncAllToNative();
+    };
     window.addEventListener('presensi-automasi-updated', onUpd);
     window.addEventListener('presensi-preset-updated', onUpd);
     window.addEventListener('storage', onUpd);

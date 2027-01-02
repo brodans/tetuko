@@ -53,9 +53,11 @@ const EST_HEIGHT = 360;
 const GAP = 4;
 const MARGIN = 8;
 
-function readSafeAreaInset(property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri') {
+function readSafeAreaInset(
+  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
+) {
   const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property)
+    getComputedStyle(document.documentElement).getPropertyValue(property),
   );
   return Number.isFinite(value) ? value : 0;
 }
@@ -153,22 +155,30 @@ export default function DatePicker({
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const devOffset = Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--dev-panel-right-offset') || '0'
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--dev-panel-right-offset',
+      ) || '0',
     );
     const batasKiri = readSafeAreaInset('--poni-kiri') + MARGIN;
-    const batasKanan = vw - readSafeAreaInset('--poni-kanan') - devOffset - MARGIN;
+    const batasKanan =
+      vw - readSafeAreaInset('--poni-kanan') - devOffset - MARGIN;
     const batasAtas = readSafeAreaInset('--poni-atas') + MARGIN;
     const batasBawah = vh - readSafeAreaInset('--poni-bawah') - MARGIN;
     const popupH = popupRef.current?.offsetHeight || EST_HEIGHT;
     const width = Math.max(0, Math.min(POPUP_WIDTH, batasKanan - batasKiri));
-    const left = Math.min(Math.max(rect.left, batasKiri), Math.max(batasKiri, batasKanan - width));
+    const left = Math.min(
+      Math.max(rect.left, batasKiri),
+      Math.max(batasKiri, batasKanan - width),
+    );
 
     const spaceBelow = Math.max(0, batasBawah - rect.bottom - GAP);
     const spaceAbove = Math.max(0, rect.top - batasAtas - GAP);
     // Condong ke bawah kalau muat; kalau tidak, condong ke atas.
     const below = spaceBelow >= popupH || spaceBelow >= spaceAbove;
     const maxHeight = below ? spaceBelow : spaceAbove;
-    const top = below ? rect.bottom + GAP : rect.top - Math.min(popupH, maxHeight) - GAP;
+    const top = below
+      ? rect.bottom + GAP
+      : rect.top - Math.min(popupH, maxHeight) - GAP;
 
     setOpenAbove(!below);
     setPopupStyle({ top, left, width, maxHeight });
@@ -262,19 +272,29 @@ export default function DatePicker({
       });
     }
     for (let day = 1; day <= daysInMonth; day++) {
-      cells.push({ day, isCurrentMonth: true, date: new Date(year, month, day) });
+      cells.push({
+        day,
+        isCurrentMonth: true,
+        date: new Date(year, month, day),
+      });
     }
     // Lengkapi ke 35 atau 42 sel supaya tinggi panel tidak melompat
     // antar-bulan.
     const total = cells.length <= 35 ? 35 : 42;
     for (let day = 1; day <= total - cells.length; day++) {
-      cells.push({ day, isCurrentMonth: false, date: new Date(year, month + 1, day) });
+      cells.push({
+        day,
+        isCurrentMonth: false,
+        date: new Date(year, month + 1, day),
+      });
     }
     return cells;
   }, [year, month]);
 
   const goToMonth = (delta: number) => {
-    setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    setViewDate(
+      (prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1),
+    );
   };
 
   const pilihTanggal = (iso: string) => {
@@ -292,7 +312,10 @@ export default function DatePicker({
     open &&
     createPortal(
       <>
-        <div className="fixed inset-0 z-[9998]" onClick={() => setOpen(false)} />
+        <div
+          className="fixed inset-0 z-[9998]"
+          onClick={() => setOpen(false)}
+        />
         <div
           ref={popupRef}
           style={{
@@ -305,7 +328,7 @@ export default function DatePicker({
           className={`modal-layer z-[9999] bg-white dark:bg-slate-800 rounded-2xl shadow-2xl shadow-slate-950/25 border border-slate-200 dark:border-slate-700 overflow-y-auto flex flex-col ${
             openAbove ? 'animate-pop-in-above' : 'animate-pop-in-below'
           }`}
-          onClick={event => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           {/* ── Header: bulan & tahun sebagai tombol pemindah panel ── */}
           <div className="flex items-center gap-1 px-2.5 py-2 border-b border-slate-100 dark:border-slate-700 shrink-0">
@@ -368,10 +391,10 @@ export default function DatePicker({
             {view === 'days' && (
               <>
                 <div className="grid grid-cols-7 gap-0.5 mb-1">
-                  {WEEKDAYS_ID.map(day => (
+                  {WEEKDAYS_ID.map((day) => (
                     <div
                       key={day}
-                      className="text-center text-[10px] font-bold text-slate-400 dark:text-slate-500 py-0.5"
+                      className="text-center text-[11px] font-bold text-slate-400 dark:text-slate-500 py-0.5"
                     >
                       {day}
                     </div>
@@ -382,7 +405,9 @@ export default function DatePicker({
                     const iso = toISODate(item.date);
                     const isSelected = iso === value;
                     const isToday = iso === todayIso;
-                    const disabledDay = (min !== undefined && iso < min) || (max !== undefined && iso > max);
+                    const disabledDay =
+                      (min !== undefined && iso < min) ||
+                      (max !== undefined && iso > max);
 
                     return (
                       <button
@@ -432,7 +457,7 @@ export default function DatePicker({
 
             {view === 'years' && (
               <div className="grid grid-cols-3 gap-1.5">
-                {tahunGrid.map(item => (
+                {tahunGrid.map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -478,7 +503,7 @@ export default function DatePicker({
           </div>
         </div>
       </>,
-      document.body
+      document.body,
     );
 
   return (
@@ -488,7 +513,7 @@ export default function DatePicker({
     // di CSS, bukan urutan di `class`.
     <div ref={containerRef} className={`relative ${className}`}>
       {label && (
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 ml-1">
+        <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5 ml-1">
           {label}
         </label>
       )}
@@ -497,7 +522,7 @@ export default function DatePicker({
         ref={buttonRef}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen(prev => !prev)}
+        onClick={() => setOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between gap-2 rounded-xl border bg-white dark:bg-slate-800/60 px-3.5 py-2.5 text-sm text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
           open
             ? 'border-blue-500 ring-2 ring-blue-500/20'

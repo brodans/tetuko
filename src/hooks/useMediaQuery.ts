@@ -51,7 +51,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 const cacheMql = new Map<string, MediaQueryList>();
 
 function mqlUntuk(query: string): MediaQueryList | null {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+    return null;
   let mql = cacheMql.get(query);
   if (!mql) {
     mql = window.matchMedia(query);
@@ -76,7 +77,7 @@ export function useMediaQuery(query: string): boolean {
       mql.addEventListener('change', onPerubahan);
       return () => mql.removeEventListener('change', onPerubahan);
     },
-    [mql]
+    [mql],
   );
 
   const getSnapshot = useCallback(() => mql?.matches ?? false, [mql]);

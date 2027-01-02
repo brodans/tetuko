@@ -1,4 +1,9 @@
-import { getServerProfile, PROFILE_DEFAULT, type ServerProfile, type ServerProfileId } from './serverProfiles';
+import {
+  getServerProfile,
+  PROFILE_DEFAULT,
+  type ServerProfile,
+  type ServerProfileId,
+} from './serverProfiles';
 
 function initialProfileId(): ServerProfileId {
   try {

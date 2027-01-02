@@ -17,14 +17,21 @@ export const BKD_PAGE_TO_SLUG: Record<string, string> = {
   tabWeb: 'web',
 };
 export const BKD_SLUG_TO_PAGE: Record<string, string> = Object.fromEntries(
-  Object.entries(BKD_PAGE_TO_SLUG).map(([k, v]) => [v, k])
+  Object.entries(BKD_PAGE_TO_SLUG).map(([k, v]) => [v, k]),
 );
 
-export function defaultPageForProfile(_profileId: ServerProfileId, _mode: string): string {
+export function defaultPageForProfile(
+  _profileId: ServerProfileId,
+  _mode: string,
+): string {
   return 'tabBeranda';
 }
 
-export function pageToPath(profileId: ServerProfileId, _mode: string, pageId: string): string {
+export function pageToPath(
+  profileId: ServerProfileId,
+  _mode: string,
+  pageId: string,
+): string {
   const slug = BKD_PAGE_TO_SLUG[pageId] || 'beranda';
   return '/' + profileId + '/' + slug;
 }
@@ -37,13 +44,21 @@ export function pathToRoute(pathname: string): RouteInfo {
   if (parts.length === 1 && parts[0] === 'login') return { kind: 'login' };
   if (parts.length >= 2) {
     // pageId field carries slug here; caller resolves to actual page id with profile mode
-    return { kind: 'app', profileId: parts[0] as ServerProfileId, pageId: parts[1] };
+    return {
+      kind: 'app',
+      profileId: parts[0] as ServerProfileId,
+      pageId: parts[1],
+    };
   }
   // legacy/unknown -> masuk (gate)
   return { kind: 'masuk' };
 }
 
-export function slugToPageId(profileId: string, _mode: string, slug: string): string {
+export function slugToPageId(
+  profileId: string,
+  _mode: string,
+  slug: string,
+): string {
   return BKD_SLUG_TO_PAGE[slug] || defaultPageForProfile(profileId, _mode);
 }
 

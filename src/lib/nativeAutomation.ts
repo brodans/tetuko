@@ -1,7 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
 
 export function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
+  return (
+    typeof window !== 'undefined' &&
+    ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
+  );
 }
 
 export interface NativeAutomationPayload {
@@ -9,7 +12,9 @@ export interface NativeAutomationPayload {
   runtime?: any;
 }
 
-export async function syncNativeAutomation(payload: NativeAutomationPayload): Promise<void> {
+export async function syncNativeAutomation(
+  payload: NativeAutomationPayload,
+): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
     await invoke('automation_sync', { payload });
@@ -18,7 +23,10 @@ export async function syncNativeAutomation(payload: NativeAutomationPayload): Pr
   }
 }
 
-export async function setNativeScheduler(profileId: string, enabled: boolean): Promise<void> {
+export async function setNativeScheduler(
+  profileId: string,
+  enabled: boolean,
+): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
     await invoke('automation_set_scheduler', { profileId, enabled });

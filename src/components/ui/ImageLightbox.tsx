@@ -1,7 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Download, ChevronLeft, ChevronRight } from 'lucide-react';
-import { resolveImageSource, useResolvedImageSource } from '../../hooks/useResolvedImageSource';
+import {
+  resolveImageSource,
+  useResolvedImageSource,
+} from '../../hooks/useResolvedImageSource';
 import { acquireNativeDarkOverlay } from '../../lib/nativeSystemBars';
 import { useToast } from './Toast';
 import { saveBlobSmart } from '../../lib/nativeSave';
@@ -118,9 +121,12 @@ export default function ImageLightbox({
     }
 
     let active = true;
-    Promise.all(toPreload.map(resolveImageSource)).then((resolvedSources) => {
-      if (active) preloadedImgsRef.current = resolvedSources.map(preloadImage);
-    }).catch(() => undefined);
+    Promise.all(toPreload.map(resolveImageSource))
+      .then((resolvedSources) => {
+        if (active)
+          preloadedImgsRef.current = resolvedSources.map(preloadImage);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -129,7 +135,8 @@ export default function ImageLightbox({
   // Prevent background scroll and pull-to-refresh
   useEffect(() => {
     const originalBodyOverscroll = document.body.style.overscrollBehaviorY;
-    const originalHtmlOverscroll = document.documentElement.style.overscrollBehaviorY;
+    const originalHtmlOverscroll =
+      document.documentElement.style.overscrollBehaviorY;
     const originalBodyOverflow = document.body.style.overflow;
     const originalHtmlOverflow = document.documentElement.style.overflow;
 
@@ -140,7 +147,8 @@ export default function ImageLightbox({
 
     return () => {
       document.body.style.overscrollBehaviorY = originalBodyOverscroll;
-      document.documentElement.style.overscrollBehaviorY = originalHtmlOverscroll;
+      document.documentElement.style.overscrollBehaviorY =
+        originalHtmlOverscroll;
       document.body.style.overflow = originalBodyOverflow;
       document.documentElement.style.overflow = originalHtmlOverflow;
     };
@@ -191,7 +199,7 @@ export default function ImageLightbox({
         setIsDragging(false);
         const dist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
+          e.touches[0].clientY - e.touches[1].clientY,
         );
         initialDistance.current = dist;
         initialScale.current = scale;
@@ -213,7 +221,10 @@ export default function ImageLightbox({
         if (scale > 1) {
           setIsDragging(true);
           const touch = e.touches[0];
-          setDragStart({ x: touch.clientX - position.x, y: touch.clientY - position.y });
+          setDragStart({
+            x: touch.clientX - position.x,
+            y: touch.clientY - position.y,
+          });
         }
       }
     };
@@ -223,9 +234,10 @@ export default function ImageLightbox({
         e.preventDefault(); // Prevents native page zoom
         const dist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
+          e.touches[0].clientY - e.touches[1].clientY,
         );
-        const nextScale = (dist / initialDistance.current) * initialScale.current;
+        const nextScale =
+          (dist / initialDistance.current) * initialScale.current;
         setScale(Math.max(1, Math.min(nextScale, 4)));
       } else if (e.touches.length === 1 && isDragging && scale > 1) {
         e.preventDefault();
@@ -242,8 +254,12 @@ export default function ImageLightbox({
       initialDistance.current = null;
     };
 
-    stage.addEventListener('touchstart', handleTouchStartNative, { passive: false });
-    stage.addEventListener('touchmove', handleTouchMoveNative, { passive: false });
+    stage.addEventListener('touchstart', handleTouchStartNative, {
+      passive: false,
+    });
+    stage.addEventListener('touchmove', handleTouchMoveNative, {
+      passive: false,
+    });
     stage.addEventListener('touchend', handleTouchEndNative);
 
     return () => {
@@ -254,11 +270,17 @@ export default function ImageLightbox({
   }, [scale, position, isDragging, dragStart]);
 
   const handleDownload = async () => {
-    const baseName = `${currentTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'foto'}`;
+    const baseName = `${
+      currentTitle
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_') || 'foto'
+    }`;
     setDownloading(true);
     try {
       let downloadSource = resolvedCurrentSrc || currentSrc;
-      if (!resolvedCurrentSrc) downloadSource = await resolveImageSource(currentSrc);
+      if (!resolvedCurrentSrc)
+        downloadSource = await resolveImageSource(currentSrc);
 
       let blob: Blob;
       let ext = 'jpg';
@@ -269,7 +291,7 @@ export default function ImageLightbox({
         const isBase64 = !!m[2];
         const data = m[3] || '';
         const bytes = isBase64
-          ? Uint8Array.from(atob(data), c => c.charCodeAt(0))
+          ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
           : new TextEncoder().encode(decodeURIComponent(data));
         blob = new Blob([bytes], { type: mime });
         if (mime.includes('png')) ext = 'png';
@@ -279,7 +301,11 @@ export default function ImageLightbox({
         const response = await fetch(downloadSource);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         blob = await response.blob();
-        const ct = (blob.type || response.headers.get('content-type') || '').toLowerCase();
+        const ct = (
+          blob.type ||
+          response.headers.get('content-type') ||
+          ''
+        ).toLowerCase();
         if (ct.includes('png')) ext = 'png';
         else if (ct.includes('webp')) ext = 'webp';
       }
@@ -331,7 +357,7 @@ export default function ImageLightbox({
         <div className="text-slate-100 font-semibold text-sm md:text-base line-clamp-1 pr-4 flex items-center gap-2">
           <span>{currentTitle || 'Pratinjau Foto'}</span>
           {hasMultiple && images && (
-            <span className="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full border border-slate-700 font-mono shrink-0">
+            <span className="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full border border-slate-700 tabular-nums shrink-0">
               {localIndex + 1} / {images.length}
             </span>
           )}
@@ -344,8 +370,12 @@ export default function ImageLightbox({
             title="Simpan Foto"
             id="lightbox_download"
           >
-            <Download className={`w-4 h-4 md:w-5 md:h-5 ${downloading ? 'animate-pulse' : ''}`} />
-            <span className="hidden sm:inline">{downloading ? 'Menyimpan...' : 'Simpan'}</span>
+            <Download
+              className={`w-4 h-4 md:w-5 md:h-5 ${downloading ? 'animate-pulse' : ''}`}
+            />
+            <span className="hidden sm:inline">
+              {downloading ? 'Menyimpan...' : 'Simpan'}
+            </span>
           </button>
 
           <button
@@ -364,7 +394,9 @@ export default function ImageLightbox({
         ref={stageRef}
         className="flex-1 w-full max-w-4xl flex items-center justify-center relative overflow-hidden my-4 rounded-xl border border-slate-800/40 bg-slate-900/20"
         onMouseDown={handleMouseDown}
-        style={{ cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+        style={{
+          cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default',
+        }}
       >
         {/* Navigation Arrows */}
         {hasMultiple && (
@@ -423,6 +455,6 @@ export default function ImageLightbox({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

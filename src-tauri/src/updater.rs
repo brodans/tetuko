@@ -289,7 +289,10 @@ mod tests {
         fs::write(&target, b"lama").unwrap();
         replace_appimage(&source, &target).unwrap();
         assert_eq!(fs::read(&target).unwrap(), b"baru");
-        assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o755);
+        assert_eq!(
+            fs::metadata(&target).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
         // Folder yang tidak ada: gagal dengan pesan, bukan merusak berkas.
         assert!(replace_appimage(&source, &dir.join("tidak/ada.AppImage")).is_err());

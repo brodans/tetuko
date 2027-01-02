@@ -37,8 +37,10 @@ function clean<T extends Record<string, any>>(obj: T): T {
   const out: any = Array.isArray(obj) ? [] : {};
   for (const [k, v] of Object.entries(obj)) {
     if (v === undefined) continue;
-    if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date)) out[k] = clean(v as any);
-    else if (Array.isArray(v)) out[k] = v.map((x) => (x && typeof x === 'object' ? clean(x) : x));
+    if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date))
+      out[k] = clean(v as any);
+    else if (Array.isArray(v))
+      out[k] = v.map((x) => (x && typeof x === 'object' ? clean(x) : x));
     else out[k] = v;
   }
   return out;
@@ -47,16 +49,23 @@ function clean<T extends Record<string, any>>(obj: T): T {
 export async function loadPengaturanBilling(): Promise<PengaturanBilling> {
   try {
     const snap = await getDoc(doc(db, COLL_PENGATURAN, DOC_BILLING));
-    const data = snap.exists() ? (snap.data() as Partial<PengaturanBilling>) : null;
+    const data = snap.exists()
+      ? (snap.data() as Partial<PengaturanBilling>)
+      : null;
     if (!data) return { ...BILLING_DEFAULT };
     return {
       ...BILLING_DEFAULT,
       ...data,
       rekening: Array.isArray(data.rekening) ? data.rekening : [],
-      paket: Array.isArray(data.paket) && data.paket.length > 0 ? data.paket : PAKET_BAWAAN,
+      paket:
+        Array.isArray(data.paket) && data.paket.length > 0
+          ? data.paket
+          : PAKET_BAWAAN,
       nomorWa: normalisasiNomorWa(String(data.nomorWa ?? '')).nomor,
       templateWa:
-        typeof data.templateWa === 'string' && data.templateWa.trim() ? data.templateWa : TEMPLATE_WA_DEFAULT,
+        typeof data.templateWa === 'string' && data.templateWa.trim()
+          ? data.templateWa
+          : TEMPLATE_WA_DEFAULT,
       metodeAktif:
         Array.isArray(data.metodeAktif) && data.metodeAktif.length > 0
           ? data.metodeAktif
@@ -64,7 +73,8 @@ export async function loadPengaturanBilling(): Promise<PengaturanBilling> {
       midtransAktif:
         typeof data.midtransAktif === 'boolean'
           ? data.midtransAktif
-          : Array.isArray(data.metodeAktif) && data.metodeAktif.includes('qris_midtrans'),
+          : Array.isArray(data.metodeAktif) &&
+            data.metodeAktif.includes('qris_midtrans'),
     };
   } catch (err) {
     console.warn('[langganan] Gagal memuat pengaturan billing:', err);
@@ -72,15 +82,34 @@ export async function loadPengaturanBilling(): Promise<PengaturanBilling> {
   }
 }
 
-export async function savePengaturanBilling(value: PengaturanBilling): Promise<void> {
-  await setDoc(doc(db, COLL_PENGATURAN, DOC_BILLING), clean({ ...value, updatedAt: new Date().toISOString() } as any), { merge: true });
+export async function savePengaturanBilling(
+  value: PengaturanBilling,
+): Promise<void> {
+  await setDoc(
+    doc(db, COLL_PENGATURAN, DOC_BILLING),
+    clean({ ...value, updatedAt: new Date().toISOString() } as any),
+    { merge: true },
+  );
 }
 
-export async function loadLangganan(username: string): Promise<DokumenLangganan | null> {
+export async function loadLangganan(
+  username: string,
+): Promise<DokumenLangganan | null> {
   try {
-    const snap = await getDoc(doc(db, COLL_LANGGANAN, String(username || '').trim().toLowerCase()));
+    const snap = await getDoc(
+      doc(
+        db,
+        COLL_LANGGANAN,
+        String(username || '')
+          .trim()
+          .toLowerCase(),
+      ),
+    );
     if (!snap.exists()) return null;
-    return { ...(snap.data() as DokumenLangganan), username: snap.id } as DokumenLangganan;
+    return {
+      ...(snap.data() as DokumenLangganan),
+      username: snap.id,
+    } as DokumenLangganan;
   } catch (err) {
     console.warn('[langganan] Gagal memuat langganan:', err);
     return null;
@@ -89,9 +118,13 @@ export async function loadLangganan(username: string): Promise<DokumenLangganan 
 
 export async function mapLangganan(): Promise<Map<string, DokumenLangganan>> {
   try {
-    const snap = await getDocs(query(collection(db, COLL_LANGGANAN), limit(500)));
+    const snap = await getDocs(
+      query(collection(db, COLL_LANGGANAN), limit(500)),
+    );
     const m = new Map<string, DokumenLangganan>();
-    snap.forEach((d) => m.set(d.id, { ...(d.data() as DokumenLangganan), username: d.id }));
+    snap.forEach((d) =>
+      m.set(d.id, { ...(d.data() as DokumenLangganan), username: d.id }),
+    );
     return m;
   } catch (err) {
     console.warn('[langganan] Gagal memuat map langganan:', err);
@@ -99,17 +132,30 @@ export async function mapLangganan(): Promise<Map<string, DokumenLangganan>> {
   }
 }
 
-export async function loadTagihan(username: string, batas = 20): Promise<DokumenTagihan[]> {
+export async function loadTagihan(
+  username: string,
+  batas = 20,
+): Promise<DokumenTagihan[]> {
   try {
     const q = query(
       collection(db, COLL_TAGIHAN),
-      where('username', '==', String(username || '').trim().toLowerCase()),
-      limit(Math.max(1, Math.min(batas, 200)))
+      where(
+        'username',
+        '==',
+        String(username || '')
+          .trim()
+          .toLowerCase(),
+      ),
+      limit(Math.max(1, Math.min(batas, 200))),
     );
     const snap = await getDocs(q);
     const rows: DokumenTagihan[] = [];
-    snap.forEach((d) => rows.push({ ...(d.data() as DokumenTagihan), id: d.id }));
-    rows.sort((a, b) => String(b.dibuatAt || '').localeCompare(String(a.dibuatAt || '')));
+    snap.forEach((d) =>
+      rows.push({ ...(d.data() as DokumenTagihan), id: d.id }),
+    );
+    rows.sort((a, b) =>
+      String(b.dibuatAt || '').localeCompare(String(a.dibuatAt || '')),
+    );
     return rows;
   } catch (err) {
     console.warn('[langganan] Gagal memuat tagihan:', err);
@@ -117,16 +163,25 @@ export async function loadTagihan(username: string, batas = 20): Promise<Dokumen
   }
 }
 
-export async function loadTagihanAkunAdmin(username: string, batas = 30): Promise<DokumenTagihan[]> {
+export async function loadTagihanAkunAdmin(
+  username: string,
+  batas = 30,
+): Promise<DokumenTagihan[]> {
   return loadTagihan(username, batas);
 }
 
 export async function loadSemuaTagihan(batas = 200): Promise<DokumenTagihan[]> {
   try {
-    const q = query(collection(db, COLL_TAGIHAN), orderBy('dibuatAt', 'desc'), limit(Math.max(1, Math.min(batas, 500))));
+    const q = query(
+      collection(db, COLL_TAGIHAN),
+      orderBy('dibuatAt', 'desc'),
+      limit(Math.max(1, Math.min(batas, 500))),
+    );
     const snap = await getDocs(q);
     const rows: DokumenTagihan[] = [];
-    snap.forEach((d) => rows.push({ ...(d.data() as DokumenTagihan), id: d.id }));
+    snap.forEach((d) =>
+      rows.push({ ...(d.data() as DokumenTagihan), id: d.id }),
+    );
     return rows;
   } catch (err) {
     console.warn('[langganan] Gagal memuat semua tagihan:', err);
@@ -134,8 +189,15 @@ export async function loadSemuaTagihan(batas = 200): Promise<DokumenTagihan[]> {
   }
 }
 
-export async function setStatusTagihan(orderId: string, status: DokumenTagihan['status']): Promise<void> {
-  await setDoc(doc(db, COLL_TAGIHAN, orderId), clean({ status, diperbaruiAt: new Date().toISOString() }), { merge: true });
+export async function setStatusTagihan(
+  orderId: string,
+  status: DokumenTagihan['status'],
+): Promise<void> {
+  await setDoc(
+    doc(db, COLL_TAGIHAN, orderId),
+    clean({ status, diperbaruiAt: new Date().toISOString() }),
+    { merge: true },
+  );
 }
 
 export async function hapusTagihan(orderId: string): Promise<void> {
@@ -152,7 +214,6 @@ export async function batalkanTagihan(orderId: string): Promise<void> {
   await setStatusTagihan(orderId, 'batal');
 }
 
-
 export async function perpanjangManual(input: {
   username: string;
   usernameLabel?: string;
@@ -160,16 +221,29 @@ export async function perpanjangManual(input: {
   satuan?: 'hari' | 'bulan' | 'tahun';
   catatan?: string;
 }): Promise<DokumenLangganan> {
-  const username = String(input.username || '').trim().toLowerCase();
+  const username = String(input.username || '')
+    .trim()
+    .toLowerCase();
   if (!username) throw new Error('Username tidak valid.');
-  const durasi = Math.max(1, Math.min(366, Math.floor(Number(input.durasi || 30))));
-  const satuan = (['hari','bulan','tahun'].includes(String(input.satuan)) ? input.satuan : 'hari') as 'hari'|'bulan'|'tahun';
+  const durasi = Math.max(
+    1,
+    Math.min(366, Math.floor(Number(input.durasi || 30))),
+  );
+  const satuan = (
+    ['hari', 'bulan', 'tahun'].includes(String(input.satuan))
+      ? input.satuan
+      : 'hari'
+  ) as 'hari' | 'bulan' | 'tahun';
   const now = new Date();
   const nowIso = now.toISOString();
   const ref = doc(db, COLL_LANGGANAN, username);
   const snap = await getDoc(ref);
   const existing = snap.exists() ? (snap.data() as any) : null;
-  const base = existing?.masaAkhir && new Date(existing.masaAkhir).getTime() > now.getTime() ? new Date(existing.masaAkhir) : now;
+  const base =
+    existing?.masaAkhir &&
+    new Date(existing.masaAkhir).getTime() > now.getTime()
+      ? new Date(existing.masaAkhir)
+      : now;
   const masaAkhir = tambahDurasi(base, durasi, satuan).toISOString();
   const docData = clean({
     username,
@@ -186,29 +260,48 @@ export async function perpanjangManual(input: {
   return { ...(existing || {}), ...docData } as DokumenLangganan;
 }
 
-export async function setMasaAkhir(username: string, iso: string): Promise<void> {
-  const u = String(username || '').trim().toLowerCase();
+export async function setMasaAkhir(
+  username: string,
+  iso: string,
+): Promise<void> {
+  const u = String(username || '')
+    .trim()
+    .toLowerCase();
   if (!u) throw new Error('Username tidak valid.');
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) throw new Error('Tanggal tidak valid.');
-  await setDoc(doc(db, COLL_LANGGANAN, u), clean({
-    username: u,
-    aktif: true,
-    masaAkhir: d.toISOString(),
-    diperbaruiAt: new Date().toISOString(),
-  }), { merge: true });
+  await setDoc(
+    doc(db, COLL_LANGGANAN, u),
+    clean({
+      username: u,
+      aktif: true,
+      masaAkhir: d.toISOString(),
+      diperbaruiAt: new Date().toISOString(),
+    }),
+    { merge: true },
+  );
 }
 
-export async function setGratis(username: string, gratis: boolean, alasan = ''): Promise<void> {
-  const u = String(username || '').trim().toLowerCase();
+export async function setGratis(
+  username: string,
+  gratis: boolean,
+  alasan = '',
+): Promise<void> {
+  const u = String(username || '')
+    .trim()
+    .toLowerCase();
   if (!u) throw new Error('Username tidak valid.');
-  await setDoc(doc(db, COLL_LANGGANAN, u), clean({
-    username: u,
-    gratis,
-    aktif: gratis ? true : undefined,
-    alasanGratis: gratis ? (alasan || 'Ditandai gratis oleh admin') : '',
-    diperbaruiAt: new Date().toISOString(),
-  }), { merge: true });
+  await setDoc(
+    doc(db, COLL_LANGGANAN, u),
+    clean({
+      username: u,
+      gratis,
+      aktif: gratis ? true : undefined,
+      alasanGratis: gratis ? alasan || 'Ditandai gratis oleh admin' : '',
+      diperbaruiAt: new Date().toISOString(),
+    }),
+    { merge: true },
+  );
 }
 export async function buatTagihan(input: {
   orderId: string;
@@ -221,7 +314,9 @@ export async function buatTagihan(input: {
   satuan: 'hari' | 'bulan' | 'tahun';
   metode: DokumenTagihan['metode'];
 }): Promise<void> {
-  const username = String(input.username || '').trim().toLowerCase();
+  const username = String(input.username || '')
+    .trim()
+    .toLowerCase();
   const nowIso = new Date().toISOString();
   const ref = doc(db, COLL_TAGIHAN, input.orderId);
   const existing = await getDoc(ref);
@@ -229,22 +324,27 @@ export async function buatTagihan(input: {
   if (existing.exists()) {
     const d = existing.data() as any;
     if (d?.username === username && d?.status === 'lunas') return;
-    if (d?.username && d.username !== username) throw new Error('Tagihan ini milik akun lain.');
+    if (d?.username && d.username !== username)
+      throw new Error('Tagihan ini milik akun lain.');
   }
-  await setDoc(ref, clean({
-    id: input.orderId,
-    username,
-    usernameLabel: input.usernameLabel || username,
-    paketId: input.paketId,
-    paketLabel: input.paketLabel || input.paketId,
-    nominal: input.nominal,
-    durasi: input.durasi,
-    satuan: input.satuan,
-    metode: input.metode,
-    status: 'menunggu',
-    dibuatAt: nowIso,
-    diperbaruiAt: nowIso,
-  }), { merge: true });
+  await setDoc(
+    ref,
+    clean({
+      id: input.orderId,
+      username,
+      usernameLabel: input.usernameLabel || username,
+      paketId: input.paketId,
+      paketLabel: input.paketLabel || input.paketId,
+      nominal: input.nominal,
+      durasi: input.durasi,
+      satuan: input.satuan,
+      metode: input.metode,
+      status: 'menunggu',
+      dibuatAt: nowIso,
+      diperbaruiAt: nowIso,
+    }),
+    { merge: true },
+  );
 }
 
 export async function catatPembayaran(params: {
@@ -261,14 +361,28 @@ export async function catatPembayaran(params: {
 }): Promise<{ masaAkhir: string; masaMulai: string }> {
   const now = new Date();
   const nowIso = now.toISOString();
-  const username = String(params.username || '').trim().toLowerCase();
+  const username = String(params.username || '')
+    .trim()
+    .toLowerCase();
   if (!username) throw new Error('Username tidak valid.');
   if (!params.orderId) throw new Error('Order ID tidak valid.');
 
   // Guard dasar anti-escalation pada jalur client (manual = batas jujur).
-  const durasi = Math.max(1, Math.min(366, Math.floor(Number(params.durasi) || 0)));
-  const satuan = (['hari','bulan','tahun'].includes(String(params.satuan)) ? params.satuan : 'hari') as 'hari'|'bulan'|'tahun';
-  const durasiAman = satuan === 'tahun' ? Math.min(durasi, 2) : satuan === 'bulan' ? Math.min(durasi, 24) : durasi;
+  const durasi = Math.max(
+    1,
+    Math.min(366, Math.floor(Number(params.durasi) || 0)),
+  );
+  const satuan = (
+    ['hari', 'bulan', 'tahun'].includes(String(params.satuan))
+      ? params.satuan
+      : 'hari'
+  ) as 'hari' | 'bulan' | 'tahun';
+  const durasiAman =
+    satuan === 'tahun'
+      ? Math.min(durasi, 2)
+      : satuan === 'bulan'
+        ? Math.min(durasi, 24)
+        : durasi;
   const nominal = Math.max(0, Math.floor(Number(params.nominal) || 0));
 
   // Idempoten: jangan perpanjang ulang order yang sudah lunas
@@ -280,7 +394,10 @@ export async function catatPembayaran(params: {
       const langRef0 = doc(db, COLL_LANGGANAN, username);
       const ex0 = await getDoc(langRef0);
       const d0 = ex0.exists() ? (ex0.data() as any) : null;
-      return { masaAkhir: d0?.masaAkhir || nowIso, masaMulai: d0?.masaMulai || nowIso };
+      return {
+        masaAkhir: d0?.masaAkhir || nowIso,
+        masaMulai: d0?.masaMulai || nowIso,
+      };
     }
     if (td?.username && td.username !== username) {
       throw new Error('Order ID ini sudah digunakan akun lain.');
@@ -289,46 +406,65 @@ export async function catatPembayaran(params: {
 
   const langRef = doc(db, COLL_LANGGANAN, username);
   const existing = await getDoc(langRef);
-  const existingData = existing.exists() ? (existing.data() as DokumenLangganan) : null;
-  const base = existingData?.masaAkhir && new Date(existingData.masaAkhir).getTime() > now.getTime()
-    ? new Date(existingData.masaAkhir)
-    : now;
+  const existingData = existing.exists()
+    ? (existing.data() as DokumenLangganan)
+    : null;
+  const base =
+    existingData?.masaAkhir &&
+    new Date(existingData.masaAkhir).getTime() > now.getTime()
+      ? new Date(existingData.masaAkhir)
+      : now;
   const masaAkhir = tambahDurasi(base, durasiAman, satuan).toISOString();
 
-  await setDoc(langRef, clean({
-    username,
-    usernameLabel: params.usernameLabel || existingData?.usernameLabel || username,
-    aktif: true,
-    masaMulai: existingData?.masaMulai || nowIso,
-    masaAkhir,
-    paketId: String(params.paketId || 'manual').slice(0,64),
-    paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(0,80),
-    nominal,
-    durasi: durasiAman,
-    satuan,
-    orderIdTerakhir: params.orderId,
-    metodeTerakhir: params.metode,
-    sumberTerakhir: params.sumber,
-    diperbaruiAt: nowIso,
-  }), { merge: true });
+  await setDoc(
+    langRef,
+    clean({
+      username,
+      usernameLabel:
+        params.usernameLabel || existingData?.usernameLabel || username,
+      aktif: true,
+      masaMulai: existingData?.masaMulai || nowIso,
+      masaAkhir,
+      paketId: String(params.paketId || 'manual').slice(0, 64),
+      paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(
+        0,
+        80,
+      ),
+      nominal,
+      durasi: durasiAman,
+      satuan,
+      orderIdTerakhir: params.orderId,
+      metodeTerakhir: params.metode,
+      sumberTerakhir: params.sumber,
+      diperbaruiAt: nowIso,
+    }),
+    { merge: true },
+  );
 
-  await setDoc(tagRef, clean({
-    id: params.orderId,
-    orderId: params.orderId,
-    username,
-    usernameLabel: params.usernameLabel || username,
-    paketId: String(params.paketId || 'manual').slice(0,64),
-    paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(0,80),
-    nominal,
-    durasi: durasiAman,
-    satuan,
-    metode: params.metode,
-    status: 'lunas',
-    sumber: params.sumber,
-    dibuatAt: nowIso,
-    dibayarAt: nowIso,
-    diperbaruiAt: nowIso,
-  }), { merge: true });
+  await setDoc(
+    tagRef,
+    clean({
+      id: params.orderId,
+      orderId: params.orderId,
+      username,
+      usernameLabel: params.usernameLabel || username,
+      paketId: String(params.paketId || 'manual').slice(0, 64),
+      paketLabel: String(params.paketLabel || params.paketId || 'Paket').slice(
+        0,
+        80,
+      ),
+      nominal,
+      durasi: durasiAman,
+      satuan,
+      metode: params.metode,
+      status: 'lunas',
+      sumber: params.sumber,
+      dibuatAt: nowIso,
+      dibayarAt: nowIso,
+      diperbaruiAt: nowIso,
+    }),
+    { merge: true },
+  );
 
   return { masaAkhir, masaMulai: existingData?.masaMulai || nowIso };
 }

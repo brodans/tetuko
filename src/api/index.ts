@@ -26,17 +26,27 @@ export { type ApiTrafficEntry, subscribeToApiTraffic } from '../lib/devTraffic';
 // Pastikan seluruh fetch (API, /ep, web presensi, proxy, dsb.) tercatat di Developer Inspector.
 installGlobalFetchInstrumentation();
 
-function toErrorMessage(value: unknown, fallback = 'Terjadi kesalahan.'): string {
+function toErrorMessage(
+  value: unknown,
+  fallback = 'Terjadi kesalahan.',
+): string {
   if (value == null) return fallback;
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  if (value instanceof Error) return toErrorMessage((value as any).message, fallback);
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value);
+  if (value instanceof Error)
+    return toErrorMessage((value as any).message, fallback);
   if (typeof value === 'object') {
     const v: any = value;
-    const msg = v.message ?? v.error ?? v.msg ?? v.detail ?? v.keterangan ?? v.reason;
+    const msg =
+      v.message ?? v.error ?? v.msg ?? v.detail ?? v.keterangan ?? v.reason;
     if (typeof msg === 'string' && msg.trim()) return msg;
     if (msg && typeof msg === 'object') return toErrorMessage(msg, fallback);
-    try { return JSON.stringify(value); } catch { return fallback; }
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return fallback;
+    }
   }
   return fallback;
 }
@@ -69,8 +79,11 @@ export class RpcError extends Error {
 const TUNDA_ULANG_MS = 900;
 
 /** Tunggu sebentar, atau batalkan lebih dulu kalau pemanggil sudah menyerah. */
-function tungguUlangan(signal: AbortSignal | undefined, ms: number): Promise<void> {
-  return new Promise(resolve => {
+function tungguUlangan(
+  signal: AbortSignal | undefined,
+  ms: number,
+): Promise<void> {
+  return new Promise((resolve) => {
     if (signal?.aborted) return resolve();
     const id = setTimeout(done, ms);
     function done() {
@@ -105,13 +118,14 @@ function tungguUlangan(signal: AbortSignal | undefined, ms: number): Promise<voi
 export const rpc = async <T = any>(
   object: RpcObject | string,
   param: BaseRpcParam = {},
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal } = {},
 ): Promise<T | null> => {
   for (let percobaan = 0; ; percobaan++) {
     try {
       return await kirimRpc<T>(object, param, options);
     } catch (err: any) {
-      const boleh = percobaan === 0 && bolehUlang(object) && err?.huluStatus === 503;
+      const boleh =
+        percobaan === 0 && bolehUlang(object) && err?.huluStatus === 503;
       if (!boleh) throw err;
       await tungguUlangan(options.signal, TUNDA_ULANG_MS);
       if (options.signal?.aborted) throw err;
@@ -123,7 +137,7 @@ export const rpc = async <T = any>(
 const kirimRpc = async <T = any>(
   object: RpcObject | string,
   param: BaseRpcParam = {},
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal } = {},
 ): Promise<T | null> => {
   const url = apiUrl('/api/rpc');
   const body: RpcRequestBody = { object, param };
@@ -156,7 +170,9 @@ const kirimRpc = async <T = any>(
     } catch {
       // abaikan, pakai pesan generik
     }
-    const message = errorMessage || `HTTP Error ${response.status}: ${responseText.slice(0, 200)}`;
+    const message =
+      errorMessage ||
+      `HTTP Error ${response.status}: ${responseText.slice(0, 200)}`;
     /*
      * Status hulu ikut dibawa ke error supaya `rpc()` bisa membedakan
      * "server pusat sedang galat sesaat" ( layak diulang ) dari galat lain.
@@ -174,7 +190,11 @@ const kirimRpc = async <T = any>(
     throw err;
   }
 
-  let parsed: RpcResponse<T> & { error?: string; errorCode?: number; message?: string };
+  let parsed: RpcResponse<T> & {
+    error?: string;
+    errorCode?: number;
+    message?: string;
+  };
   try {
     parsed = JSON.parse(responseText);
   } catch {
@@ -215,7 +235,7 @@ const kirimRpc = async <T = any>(
  */
 export const uploadMultipart = async <T = any>(
   path: string,
-  parts: Record<string, string | File>
+  parts: Record<string, string | File>,
 ): Promise<T | null> => {
   const url = apiUrl(`/api/upload?path=${encodeURIComponent(path)}`);
 
@@ -225,14 +245,20 @@ export const uploadMultipart = async <T = any>(
   });
 
   // ⚠️ Jangan set Content-Type: browser yang menambahkan boundary.
-  const response = await tauriResilientFetch(url, { method: 'POST', body: form, headers: { ...profileHeaders() } });
+  const response = await tauriResilientFetch(url, {
+    method: 'POST',
+    body: form,
+    headers: { ...profileHeaders() },
+  });
 
   const responseText = await response.text();
   let parsed: any = null;
   try {
     parsed = JSON.parse(responseText);
   } catch {
-    throw new Error(`Respons unggah tidak valid (${responseText.slice(0, 200)})`);
+    throw new Error(
+      `Respons unggah tidak valid (${responseText.slice(0, 200)})`,
+    );
   }
 
   if (!response.ok || parsed.error) {

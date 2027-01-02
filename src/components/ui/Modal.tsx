@@ -108,7 +108,10 @@ export function Modal({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  useBackButton(open, () => { onCloseRef.current(); return true; });
+  useBackButton(open, () => {
+    onCloseRef.current();
+    return true;
+  });
 
   // Tutup dengan Escape, dan kunci gulir halaman di belakang.
   useEffect(() => {
@@ -138,7 +141,7 @@ export function Modal({
   const modal = (
     <div
       className="modal-overlay-enter modal-layer fixed inset-0 z-[95] flex items-center justify-center overscroll-none p-4 sm:p-6 bg-slate-950/70"
-      onClick={event => {
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
@@ -147,9 +150,10 @@ export function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        onClick={event => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
         style={{
-          width: 'min(100%, calc(100vw - var(--dev-panel-right-offset, 0px) - 2rem))',
+          width:
+            'min(100%, calc(100vw - var(--dev-panel-right-offset, 0px) - 2rem))',
         }}
         className={`modal-panel-enter w-full ${SIZES[size]} max-h-[calc(100dvh-2rem)] flex flex-col bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl shadow-slate-950/30 overflow-hidden overscroll-contain outline-none`}
       >
@@ -193,7 +197,9 @@ export function Modal({
     </div>
   );
 
-  return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
+  return typeof document === 'undefined'
+    ? modal
+    : createPortal(modal, document.body);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -218,17 +224,20 @@ export interface ConfirmDialogProps {
 const CONFIRM_TONES = {
   default: {
     icon: <Info className="w-5 h-5" />,
-    iconClass: 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400',
+    iconClass:
+      'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400',
     button: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500',
   },
   warning: {
     icon: <AlertTriangle className="w-5 h-5" />,
-    iconClass: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
+    iconClass:
+      'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
     button: 'bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-500',
   },
   danger: {
     icon: <XCircle className="w-5 h-5" />,
-    iconClass: 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    iconClass:
+      'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400',
     button: 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500',
   },
 } as const;
@@ -274,12 +283,18 @@ export function ConfirmDialog({
       }
     >
       <div className="flex gap-3.5">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${konf.iconClass}`}>
+        <div
+          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${konf.iconClass}`}
+        >
           {konf.icon}
         </div>
         <div className="min-w-0 pt-0.5">
-          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{title}</p>
-          <div className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{message}</div>
+          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+            {title}
+          </p>
+          <div className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            {message}
+          </div>
         </div>
       </div>
     </Modal>

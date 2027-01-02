@@ -9,9 +9,9 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{net::SocketAddr, sync::Arc};
-use tauri::Manager;
 #[cfg(desktop)]
 use tauri::Emitter;
+use tauri::Manager;
 #[cfg(desktop)]
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -477,31 +477,33 @@ async fn ep_proxy(State(state): State<Arc<AppState>>, req: Request) -> impl Into
 
     // Deteksi Cloudflare challenge / WAF interstitial dari upstream presensi.
     // Proxy lokal (reqwest) tidak bisa mengeksekusi JS challenge.
-    let is_cloudflare_challenge_resp = |status: StatusCode, out_headers: &HeaderMap, bytes: &[u8]| {
-        let content_type_lc = out_headers
-            .get(axum::http::header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        let cf_mitigated = out_headers
-            .get("cf-mitigated")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        let body_prefix = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).to_ascii_lowercase();
-        let challenged = status == StatusCode::FORBIDDEN
-            || status == StatusCode::SERVICE_UNAVAILABLE
-            || cf_mitigated.contains("challenge")
-            || body_prefix.contains("just a moment")
-            || body_prefix.contains("__cf_chl")
-            || body_prefix.contains("cf-chl")
-            || body_prefix.contains("challenges.cloudflare.com")
-            || body_prefix.contains("enable javascript and cookies to continue");
-        challenged
-            && (content_type_lc.contains("text/html")
-                || body_prefix.contains("<!doctype html")
-                || body_prefix.contains("<html"))
-    };
+    let is_cloudflare_challenge_resp =
+        |status: StatusCode, out_headers: &HeaderMap, bytes: &[u8]| {
+            let content_type_lc = out_headers
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let cf_mitigated = out_headers
+                .get("cf-mitigated")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let body_prefix =
+                String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).to_ascii_lowercase();
+            let challenged = status == StatusCode::FORBIDDEN
+                || status == StatusCode::SERVICE_UNAVAILABLE
+                || cf_mitigated.contains("challenge")
+                || body_prefix.contains("just a moment")
+                || body_prefix.contains("__cf_chl")
+                || body_prefix.contains("cf-chl")
+                || body_prefix.contains("challenges.cloudflare.com")
+                || body_prefix.contains("enable javascript and cookies to continue");
+            challenged
+                && (content_type_lc.contains("text/html")
+                    || body_prefix.contains("<!doctype html")
+                    || body_prefix.contains("<html"))
+        };
 
     if is_cloudflare_challenge_resp(status, &out_headers, &bytes) {
         let payload = serde_json::json!({
@@ -867,16 +869,8 @@ fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let absen_madiun =
         MenuItem::with_id(app, "nav:absen:madiun", "Absen Madiun", true, None::<&str>)?;
 
-    let submenu_quick = Submenu::with_items(
-        app,
-        "Aksi Cepat",
-        true,
-        &[
-            &absen_jatim,
-            &absen_madiun,
-
-        ],
-    )?;
+    let submenu_quick =
+        Submenu::with_items(app, "Aksi Cepat", true, &[&absen_jatim, &absen_madiun])?;
 
     let preset_otomasi =
         MenuItem::with_id(app, "nav:preset", "Preset Otomasi", true, None::<&str>)?;
@@ -1015,6 +1009,26 @@ fn set_autostart_enabled(app: tauri::AppHandle, enabled: bool) -> Result<bool, S
 #[tauri::command]
 fn set_autostart_enabled(_enabled: bool) -> Result<bool, String> {
     Ok(false)
+}
+
+/// Dipanggil Android saat pustaka dimuat, sebelum kode lain. Tanpa ini pesan panic di awal hilang,
+/// karena stderr baru diteruskan ke logcat setelah activity pertama dibuat.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn JNI_OnLoad(_vm: *mut std::ffi::c_void, _: *mut std::ffi::c_void) -> i32 {
+    use std::ffi::{c_char, c_int, CString};
+    #[link(name = "log")]
+    extern "C" {
+        fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+    const ERROR: c_int = 6;
+    const JNI_VERSION_1_6: i32 = 0x0001_0006;
+    std::panic::set_hook(Box::new(|info| {
+        if let Ok(text) = CString::new(info.to_string()) {
+            unsafe { __android_log_write(ERROR, c"TETUKO".as_ptr(), text.as_ptr()) };
+        }
+    }));
+    JNI_VERSION_1_6
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

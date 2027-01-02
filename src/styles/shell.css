@@ -325,7 +325,9 @@
   width: min(300px, 86vw);
   visibility: hidden;
   transform: translateX(-102%);
-  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.26s;
+  transition:
+    transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.26s;
 }
 .sb-laci[data-open='true'] {
   visibility: visible;

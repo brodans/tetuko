@@ -5,7 +5,8 @@ import { profileHeaders } from '../lib/activeProfile';
 type Status = 'online' | 'offline';
 
 function getInitial(): Status {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false)
+    return 'offline';
   return 'online';
 }
 
@@ -43,7 +44,8 @@ export function usePresensiServerOnline(pollMs = 30000): Status {
           credentials: 'include',
           signal: controller.signal,
           headers: {
-            'Accept': 'text/html,application/xhtml+xml,application/json,*/*;q=0.5',
+            Accept:
+              'text/html,application/xhtml+xml,application/json,*/*;q=0.5',
             ...profileHeaders(),
           },
         });
@@ -65,24 +67,35 @@ export function usePresensiServerOnline(pollMs = 30000): Status {
       try {
         const ctrl2 = new AbortController();
         const t2 = window.setTimeout(() => ctrl2.abort(), 4000);
-        const h = await fetch(apiUrl('/api/health'), { cache: 'no-store', signal: ctrl2.signal });
+        const h = await fetch(apiUrl('/api/health'), {
+          cache: 'no-store',
+          signal: ctrl2.signal,
+        });
         window.clearTimeout(t2);
-        if (h && h.ok) { setSafe('online'); return; }
+        if (h && h.ok) {
+          setSafe('online');
+          return;
+        }
       } catch {}
 
       // Gagal fetch/timeout: server presensi/proxy lokal tidak terjangkau
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) setSafe('offline');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false)
+        setSafe('offline');
       else setSafe('offline');
     };
 
-    const onOnline = () => { void probe(); };
+    const onOnline = () => {
+      void probe();
+    };
     const onOffline = () => setSafe('offline');
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
 
     void probe();
-    const timer = window.setInterval(() => { void probe(); }, pollMs);
+    const timer = window.setInterval(() => {
+      void probe();
+    }, pollMs);
 
     return () => {
       disposed = true;

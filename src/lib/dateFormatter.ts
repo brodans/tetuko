@@ -12,7 +12,9 @@ export function getTodayWIB(d: Date = new Date()): string {
     }).format(d);
   } catch {
     const offset = 7 * 60;
-    const wibTime = new Date(d.getTime() + (offset + d.getTimezoneOffset()) * 60000);
+    const wibTime = new Date(
+      d.getTime() + (offset + d.getTimezoneOffset()) * 60000,
+    );
     return wibTime.toISOString().split('T')[0];
   }
 }
@@ -41,7 +43,10 @@ export function getTodayWIBWithOffset(monthsOffset: number): string {
   const targetMonth = new Date(Date.UTC(year, month - 1 + monthsOffset, 1));
   const targetYear = targetMonth.getUTCFullYear();
   const targetMonthIndex = targetMonth.getUTCMonth();
-  const targetDay = Math.min(day, new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate());
+  const targetDay = Math.min(
+    day,
+    new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate(),
+  );
   const y = String(targetYear).padStart(4, '0');
   const m = String(targetMonthIndex + 1).padStart(2, '0');
   const dd = String(targetDay).padStart(2, '0');
@@ -62,7 +67,10 @@ export function timeToMinutes(value: string | null | undefined): number | null {
  * Format tanggal-waktu ringkas. Default mengembalikan '' untuk input kosong (kompatibel BKD).
  * Gunakan emptyAsDash=true untuk menampilkan '-' saat kosong.
  */
-export function formatCompactDateTime(val: string | null | undefined, opts?: { emptyAsDash?: boolean; relative?: boolean }): string {
+export function formatCompactDateTime(
+  val: string | null | undefined,
+  opts?: { emptyAsDash?: boolean; relative?: boolean },
+): string {
   if (!val) return opts?.emptyAsDash ? '-' : '';
   const cleanVal = String(val).trim();
   if (!cleanVal) return opts?.emptyAsDash ? '-' : '';
@@ -78,18 +86,23 @@ export function formatCompactDateTime(val: string | null | undefined, opts?: { e
     if (tanggal === getTodayWIB(kemarin)) return `Kemarin, ${getNowWIBTime(d)}`;
   }
 
-  const match = cleanVal.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  const match = cleanVal.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/,
+  );
   if (!match) return cleanVal;
   const date = `${Number(match[3])} ${SHORT_MONTHS_ID[Number(match[2]) - 1] || match[2]} ${match[1]}`;
   return match[4] && match[5] ? `${date}, ${match[4]}:${match[5]}` : date;
 }
 
-export function formatBeautifulDateTime(val: string | null | undefined): string {
+export function formatBeautifulDateTime(
+  val: string | null | undefined,
+): string {
   if (!val) return '-';
   const cleanVal = String(val).trim();
   if (!cleanVal) return '-';
 
-  const dateTimeRegex = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?)?/;
+  const dateTimeRegex =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?)?/;
   const match = cleanVal.match(dateTimeRegex);
   if (match) {
     const year = match[1];
@@ -123,11 +136,34 @@ export function formatBeautifulDateTime(val: string | null | undefined): string 
   return String(val);
 }
 
-export const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'] as const;
+export const SHORT_MONTHS_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agt',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+] as const;
 
 export const MONTHS_FULL_ID = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ] as const;
 
 function geserKeWib(d: Date): Date {

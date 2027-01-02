@@ -1,5 +1,4 @@
-@import "tailwindcss";
-@import '@fontsource-variable/public-sans';
+@import 'tailwindcss';
 @import './styles/login.css';
 @import './styles/shell.css';
 
@@ -7,7 +6,8 @@
 
 @theme {
   --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mono:
+    ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Biru merek TETUKO. Semua kelas blue-* dan indigo-* memakai rangkaian yang sama. */
   --color-blue-50: #f0f5fe;
@@ -46,8 +46,10 @@
   --color-slate-900: #111c31;
   --color-slate-950: #0b1424;
 
-  --shadow-sm: 0 1px 2px rgb(15 35 70 / 0.04), 0 6px 20px -12px rgb(15 35 70 / 0.12);
-  --shadow-xl: 0 4px 10px rgb(15 35 70 / 0.06), 0 18px 40px -14px rgb(15 35 70 / 0.28);
+  --shadow-sm:
+    0 1px 2px rgb(15 35 70 / 0.04), 0 6px 20px -12px rgb(15 35 70 / 0.12);
+  --shadow-xl:
+    0 4px 10px rgb(15 35 70 / 0.06), 0 18px 40px -14px rgb(15 35 70 / 0.28);
   --shadow-2xl: 0 24px 70px -20px rgb(4 16 40 / 0.5);
 }
 
@@ -83,7 +85,9 @@
   }
 
   /* Box-sizing global */
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
@@ -95,10 +99,14 @@
 
   /* Hilangkan outline fokus bawaan pada field teks agar tampilan tetap rapi,
      sambil mempertahankan gaya fokus aksesibel melalui :focus-visible. */
-  input:focus, textarea:focus, select:focus {
+  input:focus,
+  textarea:focus,
+  select:focus {
     outline: none;
   }
-  input:focus-visible, textarea:focus-visible, select:focus-visible {
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
     outline: 2px solid var(--color-blue-500);
     outline-offset: 0;
   }
@@ -122,12 +130,23 @@
   }
 
   /* Tekan lama pada tombol tidak memunculkan seleksi teks seperti di browser. */
-  button, nav, label, [role='button'], [role='tab'], [role='menuitem'] {
+  button,
+  nav,
+  label,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'] {
     -webkit-user-select: none;
     user-select: none;
   }
-  button:not(:disabled), [role='button'] { cursor: pointer; }
-  img, a { -webkit-user-drag: none; }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  img,
+  a {
+    -webkit-user-drag: none;
+  }
 
   /* Root container full viewport */
   #root {
@@ -243,7 +262,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -308,27 +329,58 @@
  * memunculkan keyframes-nya sendiri, jadi tidak bergantung pada berkas ini.
  */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes popIn {
-  0% { opacity: 0; transform: scale(0.92); }
-  50% { opacity: 1; transform: scale(1.02); }
-  100% { opacity: 1; transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 @keyframes captchaShimmer {
-  from { transform: translateX(-120%); }
-  to { transform: translateX(120%); }
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
 }
 .captcha-shimmer {
-  background: linear-gradient(100deg, transparent 15%, rgb(99 102 241 / 18%) 50%, transparent 85%);
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgb(99 102 241 / 18%) 50%,
+    transparent 85%
+  );
   animation: captchaShimmer 1.25s ease-in-out infinite;
 }
 .dark .captcha-shimmer {
-  background: linear-gradient(100deg, transparent 15%, rgb(129 140 248 / 24%) 50%, transparent 85%);
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgb(129 140 248 / 24%) 50%,
+    transparent 85%
+  );
 }
 @media (prefers-reduced-motion: reduce) {
-  .captcha-shimmer { animation-duration: 2.5s; }
+  .captcha-shimmer {
+    animation-duration: 2.5s;
+  }
 }
 .animate-fade-in {
   animation: fadeIn 0.25s ease-out forwards;
@@ -388,20 +440,37 @@ body.is-native .modal-layer.fixed.inset-0.modal-fullscreen {
 }
 
 .modal-layer.fixed.inset-0 > .modal-panel-enter {
-  max-height: calc(100dvh - var(--modal-safe-inset-top) - var(--modal-safe-inset-bottom));
+  max-height: calc(
+    100dvh - var(--modal-safe-inset-top) - var(--modal-safe-inset-bottom)
+  );
 }
 
 body.is-native .toast-container-safe {
-  bottom: max(1rem, calc(var(--poni-bawah, var(--sab, env(safe-area-inset-bottom, 0px))) + 0.5rem)) !important;
+  bottom: max(
+    1rem,
+    calc(
+      var(--poni-bawah, var(--sab, env(safe-area-inset-bottom, 0px))) + 0.5rem
+    )
+  ) !important;
 }
 
 @keyframes modal-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes modal-panel-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .modal-overlay-enter {
@@ -430,12 +499,24 @@ body.is-native .toast-container-safe {
  * ke atas. Satu keyframe untuk keduanya akan terlihat melompat.
  */
 @keyframes popInBelow {
-  from { opacity: 0; transform: translate3d(0, -6px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 @keyframes popInAbove {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 .animate-pop-in-below {
   animation: popInBelow 0.13s cubic-bezier(0.16, 1, 0.3, 1) both;

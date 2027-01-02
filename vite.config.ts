@@ -44,8 +44,8 @@ export default defineConfig({
           if (id.includes('src/data/')) {
             return 'data';
           }
-        }
-      }
-    }
-  }
+        },
+      },
+    },
+  },
 });

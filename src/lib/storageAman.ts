@@ -56,7 +56,7 @@ export function tulisStorage(kunci: string, nilai: string): boolean {
     window.localStorage.setItem(kunci, nilai);
     return true;
   } catch {
-    // `QuotaExceededError` di sini tidak boleh menggagalkan aksi pengguna 
+    // `QuotaExceededError` di sini tidak boleh menggagalkan aksi pengguna
     // preferensi yang gagal disimpan hanya hilang di muat berikutnya.
     return false;
   }
@@ -76,7 +76,7 @@ export function hapusStorage(kunci: string): void {
  * Hanya `localStorage` yang dilayani modul ini.
  *
  * Accessories `sessionStorage` sengaja tidak ada. Modul yang memakai
- * `sessionStorage`  `sessionManager`, `cacheManager`, `GerbangLangganan` 
+ * `sessionStorage`  `sessionManager`, `cacheManager`, `GerbangLangganan`
  * sudah membungkus setiap aksesnya di `try`/`catch` dengan fallback yang
  * terukur: sesi yang tidak terbaca berarti "tidak masuk", cache yang tidak
  * terbaca berarti "hubungkan ulang", kunci tunggu yang gagal disimpan

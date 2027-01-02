@@ -56,7 +56,13 @@ export interface Konteks2D {
   strokeRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
   measureText(text: string): { width: number };
-  drawImage(image: unknown, dx: number, dy: number, dw: number, dh: number): void;
+  drawImage(
+    image: unknown,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+  ): void;
   createPattern(image: unknown, repetition: string): unknown;
 }
 
@@ -105,13 +111,15 @@ export interface HasilGambarKartu {
 export function gambarKartuQris(
   kanvasKartu: KanvasPenggambar,
   buatKanvas: (lebar: number, tinggi: number) => KanvasPenggambar,
-  opsi: OpsiGambarKartu
+  opsi: OpsiGambarKartu,
 ): HasilGambarKartu {
   const skala = opsi.skala ?? 3;
-  const fontFamily = opsi.fontFamily ?? "'Plus Jakarta Sans', system-ui, sans-serif";
-  const font = (weight: number, size: number) => `${weight} ${size}px ${fontFamily}`;
+  const fontFamily =
+    opsi.fontFamily ?? "'Plus Jakarta Sans', system-ui, sans-serif";
+  const font = (weight: number, size: number) =>
+    `${weight} ${size}px ${fontFamily}`;
 
-  //  QR ke kanvas terpisah 
+  //  QR ke kanvas terpisah
   const qr = qrcode(0, 'M');
   qr.addData(opsi.qrisString);
   qr.make();
@@ -132,7 +140,7 @@ export function gambarKartuQris(
     }
   }
 
-  //  Kartu 
+  //  Kartu
   const ctx = kanvasKartu.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D tidak tersedia.');
   ctx.scale(skala, skala);
@@ -221,7 +229,8 @@ export function gambarKartuQris(
   // `width`/`height` gambar). Kalau dipaksa jadi persegi, bentuk logo
   // akan gepeng  dan QRIS maupun GPN keduanya logo yang memanjang.
   const tinggiLogo = 30;
-  const rasioLogo = (g: GambarMuat) => (g.height > 0 ? g.width / g.height : 2.7);
+  const rasioLogo = (g: GambarMuat) =>
+    g.height > 0 ? g.width / g.height : 2.7;
 
   ctx.textAlign = 'left';
   let kiriTeks = 25;
@@ -239,7 +248,13 @@ export function gambarKartuQris(
 
   if (opsi.logoGpn) {
     const lebarGpn = tinggiLogo * rasioLogo(opsi.logoGpn);
-    ctx.drawImage(opsi.logoGpn, KARTU_LEBAR - 25 - lebarGpn, 28, lebarGpn, tinggiLogo);
+    ctx.drawImage(
+      opsi.logoGpn,
+      KARTU_LEBAR - 25 - lebarGpn,
+      28,
+      lebarGpn,
+      tinggiLogo,
+    );
   }
 
   // 5. Nama merchant, diperkecil otomatis agar muat.
@@ -254,7 +269,8 @@ export function gambarKartuQris(
     ctx.font = font(800, ukuran);
   }
   if (ctx.measureText(nama).width > 340) {
-    while (ctx.measureText(`${nama}...`).width > 340 && nama.length > 0) nama = nama.slice(0, -1);
+    while (ctx.measureText(`${nama}...`).width > 340 && nama.length > 0)
+      nama = nama.slice(0, -1);
     nama += '...';
   }
   ctx.fillText(nama, KARTU_LEBAR / 2, 120);
@@ -279,7 +295,13 @@ export function gambarKartuQris(
   ctx.stroke();
 
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(kanvasQr, (KARTU_LEBAR - UKURAN_QR) / 2, yKotak + 15, UKURAN_QR, UKURAN_QR);
+  ctx.drawImage(
+    kanvasQr,
+    (KARTU_LEBAR - UKURAN_QR) / 2,
+    yKotak + 15,
+    UKURAN_QR,
+    UKURAN_QR,
+  );
 
   // 7. Kaki kartu.
   ctx.textAlign = 'left';
@@ -291,7 +313,11 @@ export function gambarKartuQris(
   ctx.fillText('GoPay  OVO  DANA  ShopeePay  m-banking', 25, 522);
   ctx.fillStyle = '#94a3b8';
   ctx.font = font(600, 12);
-  ctx.fillText(opsi.keteranganFooter ?? 'QRIS Dinamis · nominal terkunci di dalam QR', 25, 552);
+  ctx.fillText(
+    opsi.keteranganFooter ?? 'QRIS Dinamis · nominal terkunci di dalam QR',
+    25,
+    552,
+  );
 
   return { kanvasQr, modul, px, sisiQr: modul * px };
 }

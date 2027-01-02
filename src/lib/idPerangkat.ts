@@ -48,7 +48,7 @@ function uuid(): string {
   else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
   b[6] = (b[6] & 0x0f) | 0x40; // versi 4
   b[8] = (b[8] & 0x3f) | 0x80; // varian
-  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 

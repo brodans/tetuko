@@ -11,7 +11,10 @@ if (typeof window !== 'undefined') {
  *  - BKD:  useBackButton(aktif: boolean, handler)
  *  - useBackButton(handler, active: boolean)
  */
-export function useBackButton(a: boolean | (() => boolean), b: ((...args: unknown[]) => boolean) | boolean) {
+export function useBackButton(
+  a: boolean | (() => boolean),
+  b: ((...args: unknown[]) => boolean) | boolean,
+) {
   let active: boolean;
   let handler: (...args: unknown[]) => boolean;
   if (typeof a === 'function') {

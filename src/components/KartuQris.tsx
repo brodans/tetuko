@@ -19,7 +19,7 @@ const LOGO_GPN = '/ico/gpn.svg';
  * diam-diam, dan itu persis yang tidak terlihat sampai dilaporkan pengguna.
  */
 function muatGambar(src: string): Promise<HTMLImageElement | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => {
@@ -112,14 +112,21 @@ export default function KartuQris({
 
         // Logo dimuat dulu, baru kartu digambar — canvas tidak bisa
         // menunggu sendiri.
-        const [logoQris, logoGpn] = await Promise.all([muatGambar(LOGO_QRIS), muatGambar(LOGO_GPN)]);
+        const [logoQris, logoGpn] = await Promise.all([
+          muatGambar(LOGO_QRIS),
+          muatGambar(LOGO_GPN),
+        ]);
 
-        gambarKartuQris(canvas, (w, h) => {
-          const c = document.createElement('canvas');
-          c.width = w;
-          c.height = h;
-          return c;
-        }, { qrisString, skala: 3, logoQris, logoGpn, keteranganFooter });
+        gambarKartuQris(
+          canvas,
+          (w, h) => {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            return c;
+          },
+          { qrisString, skala: 3, logoQris, logoGpn, keteranganFooter },
+        );
 
         if (batal) return;
         const url = canvas.toDataURL('image/png', 1);
@@ -149,7 +156,11 @@ export default function KartuQris({
    * yang menghitung tinggi yang benar. `aspectRatio` diabaikan kalau `height`
    * juga ditetapkan, jadi `height` harus dibiarkan otomatis.
    */
-  const gaya = { width: lebar, maxWidth: '100%' as const, aspectRatio: String(KARTU_RASIO) };
+  const gaya = {
+    width: lebar,
+    maxWidth: '100%' as const,
+    aspectRatio: String(KARTU_RASIO),
+  };
 
   if (!qrisString) {
     return <RangkaKartu className={className} gaya={gaya} />;
@@ -178,7 +189,9 @@ export default function KartuQris({
         style={{ ...gaya, height: 'auto' }}
       >
         <AlertTriangle className="w-7 h-7 text-rose-500 shrink-0" />
-        <p className="text-xs font-bold text-rose-700 dark:text-rose-400">QR tidak bisa dibuat</p>
+        <p className="text-xs font-bold text-rose-700 dark:text-rose-400">
+          QR tidak bisa dibuat
+        </p>
         <p className="text-[11px] text-rose-600/80 dark:text-rose-400/80 leading-relaxed max-w-[190px]">
           {gagal} Minta administrator memeriksa string QRIS di pengaturan.
         </p>
@@ -236,9 +249,9 @@ export default function KartuQris({
  *    browser saat gambar gagal dimuat, jadi pengguna membacanya sebagai error
  *    lalu menekan "Periksa lagi" berulang kali.
  * 2. Siluet 5×5 modul QR berkedip + garis pemindai hijau. Lebih masuk akal,
-   *    tapi 25 kotak berkedip berdenyut terbaca seperti skeleton yang belum
-   *    terisi — dan terutama seperti QR yang **rusak**. Tidak ada yang mau
-   *    memindai QR setengah jadi.
+ *    tapi 25 kotak berkedip berdenyut terbaca seperti skeleton yang belum
+ *    terisi — dan terutama seperti QR yang **rusak**. Tidak ada yang mau
+ *    memindai QR setengah jadi.
  *
  * Yang sekarang: spinner tunggal di tengah, dengan label. Tidak meniru apa pun,
  * jadi tidak bisa disalahartikan sebagai QR maupun error.
@@ -268,7 +281,7 @@ function RangkaKartu({
       aria-live="polite"
     >
       {/*
-        * `animate-spin` memakai CSS animation, jadi dihormati
+       * `animate-spin` memakai CSS animation, jadi dihormati
        * `prefers-reduced-motion` oleh Tailwind di balik `motion-safe:`.
        * Ketebalan 2px supaya ukurannya tidak bersaing dengan teks di bawahnya.
        */}

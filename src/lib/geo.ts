@@ -13,7 +13,7 @@ function distanceMeters(
   lat1: number,
   lon1: number,
   lat2: number,
-  lon2: number
+  lon2: number,
 ): number {
   const EARTH_RADIUS_M = 6_371_000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -44,20 +44,31 @@ export function checkGeofence(
   sourceLon: number | null | undefined,
   targetLat: number | string | null | undefined,
   targetLon: number | string | null | undefined,
-  radiusRaw: number | string | null | undefined
+  radiusRaw: number | string | null | undefined,
 ): GeofenceResult {
   const radius = Number(radiusRaw);
   const safeRadius = Number.isFinite(radius) && radius > 0 ? radius : 100;
 
   if (
-    sourceLat === null || sourceLat === undefined ||
-    sourceLon === null || sourceLon === undefined ||
-    targetLat === null || targetLat === undefined || targetLat === '' ||
-    targetLon === null || targetLon === undefined || targetLon === ''
+    sourceLat === null ||
+    sourceLat === undefined ||
+    sourceLon === null ||
+    sourceLon === undefined ||
+    targetLat === null ||
+    targetLat === undefined ||
+    targetLat === '' ||
+    targetLon === null ||
+    targetLon === undefined ||
+    targetLon === ''
   ) {
     return { withinRadius: false, distance: null, radius: safeRadius };
   }
 
-  const distance = distanceMeters(sourceLat, sourceLon, Number(targetLat), Number(targetLon));
+  const distance = distanceMeters(
+    sourceLat,
+    sourceLon,
+    Number(targetLat),
+    Number(targetLon),
+  );
   return { withinRadius: distance <= safeRadius, distance, radius: safeRadius };
 }

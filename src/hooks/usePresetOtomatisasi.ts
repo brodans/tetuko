@@ -16,8 +16,13 @@ import {
 export interface UsePresetOtomatisasiReturn {
   presets: PresetOtomatisasi[];
   loading: boolean;
-  tambahPreset: (data: Omit<PresetOtomatisasi, 'id' | 'dibuatPada' | 'diperbarui'>) => Promise<void>;
-  perbaruiPreset: (id: string, data: Partial<PresetOtomatisasi>) => Promise<void>;
+  tambahPreset: (
+    data: Omit<PresetOtomatisasi, 'id' | 'dibuatPada' | 'diperbarui'>,
+  ) => Promise<void>;
+  perbaruiPreset: (
+    id: string,
+    data: Partial<PresetOtomatisasi>,
+  ) => Promise<void>;
   hapusPreset: (id: string) => Promise<void>;
   toggleAktif: (id: string) => Promise<void>;
   muat: () => Promise<void>;
@@ -47,31 +52,55 @@ export function usePresetOtomatisasi(): UsePresetOtomatisasiReturn {
     }
   }, [username, serverProfileId]);
 
-  useEffect(() => { void muat(); }, [muat]);
+  useEffect(() => {
+    void muat();
+  }, [muat]);
 
-  const tambahPreset = useCallback(async (data: Omit<PresetOtomatisasi, 'id' | 'dibuatPada' | 'diperbarui'>) => {
-    if (!username) return;
-    await libTambah(username, data, serverProfileId);
-    await muat();
-  }, [username, serverProfileId, muat]);
+  const tambahPreset = useCallback(
+    async (
+      data: Omit<PresetOtomatisasi, 'id' | 'dibuatPada' | 'diperbarui'>,
+    ) => {
+      if (!username) return;
+      await libTambah(username, data, serverProfileId);
+      await muat();
+    },
+    [username, serverProfileId, muat],
+  );
 
-  const perbaruiPreset = useCallback(async (id: string, data: Partial<PresetOtomatisasi>) => {
-    if (!username) return;
-    await libPerbarui(username, id, data, serverProfileId);
-    await muat();
-  }, [username, serverProfileId, muat]);
+  const perbaruiPreset = useCallback(
+    async (id: string, data: Partial<PresetOtomatisasi>) => {
+      if (!username) return;
+      await libPerbarui(username, id, data, serverProfileId);
+      await muat();
+    },
+    [username, serverProfileId, muat],
+  );
 
-  const hapusPreset = useCallback(async (id: string) => {
-    if (!username) return;
-    await libHapus(username, id, serverProfileId);
-    await muat();
-  }, [username, serverProfileId, muat]);
+  const hapusPreset = useCallback(
+    async (id: string) => {
+      if (!username) return;
+      await libHapus(username, id, serverProfileId);
+      await muat();
+    },
+    [username, serverProfileId, muat],
+  );
 
-  const toggleAktif = useCallback(async (id: string) => {
-    if (!username) return;
-    await libToggle(username, id, serverProfileId);
-    await muat();
-  }, [username, serverProfileId, muat]);
+  const toggleAktif = useCallback(
+    async (id: string) => {
+      if (!username) return;
+      await libToggle(username, id, serverProfileId);
+      await muat();
+    },
+    [username, serverProfileId, muat],
+  );
 
-  return { presets, loading, tambahPreset, perbaruiPreset, hapusPreset, toggleAktif, muat };
+  return {
+    presets,
+    loading,
+    tambahPreset,
+    perbaruiPreset,
+    hapusPreset,
+    toggleAktif,
+    muat,
+  };
 }

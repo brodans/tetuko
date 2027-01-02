@@ -49,7 +49,13 @@
  * digulir di dalam panelnya. Sama seperti `Dropdown.tsx`.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 /** Lebar panel. Cukup untuk label terpanjang + ikon. */
 export const LEBAR_PANEL = 200;
@@ -109,9 +115,11 @@ const PADDING_PANEL = 20;
  */
 export const TINGGI_MINIMUM = 120;
 
-function readSafeAreaInset(property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri') {
+function readSafeAreaInset(
+  property: '--poni-atas' | '--poni-kanan' | '--poni-bawah' | '--poni-kiri',
+) {
   const value = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue(property)
+    getComputedStyle(document.documentElement).getPropertyValue(property),
   );
   return Number.isFinite(value) ? value : 0;
 }
@@ -194,7 +202,8 @@ export function useMenuLayang({
     const rect = pemicu.getBoundingClientRect();
 
     const batasAtas = readSafeAreaInset('--poni-atas') + JARAK_TEPI;
-    const batasBawah = window.innerHeight - readSafeAreaInset('--poni-bawah') - JARAK_TEPI;
+    const batasBawah =
+      window.innerHeight - readSafeAreaInset('--poni-bawah') - JARAK_TEPI;
     const ruangBawah = Math.max(0, batasBawah - rect.bottom - 4);
     const ruangAtas = Math.max(0, rect.top - batasAtas - 4);
 
@@ -211,8 +220,12 @@ export function useMenuLayang({
     // Rata ke sisi tombol yang dipilih, lalu dijaga tetap di dalam layar.
     const kiriIdeal = sisi === 'kiri' ? rect.left : rect.right - lebar;
     const batasKiri = readSafeAreaInset('--poni-kiri') + JARAK_TEPI;
-    const batasKanan = window.innerWidth - readSafeAreaInset('--poni-kanan') - JARAK_TEPI;
-    const left = Math.min(Math.max(kiriIdeal, batasKiri), Math.max(batasKiri, batasKanan - lebar));
+    const batasKanan =
+      window.innerWidth - readSafeAreaInset('--poni-kanan') - JARAK_TEPI;
+    const left = Math.min(
+      Math.max(kiriIdeal, batasKiri),
+      Math.max(batasKiri, batasKanan - lebar),
+    );
 
     setPosisi({
       top,
@@ -283,11 +296,13 @@ export function useMenuLayang({
  * salah tempat saat dibuka ke atas.
  */
 export function perkiraanTinggiMenu(
-  items: readonly { hint?: string | undefined }[]
+  items: readonly { hint?: string | undefined }[],
 ): number {
   return (
-    items.reduce((total, item) => total + (item.hint ? TINGGI_ITEM_HINT : TINGGI_ITEM), 0) +
-    PADDING_PANEL
+    items.reduce(
+      (total, item) => total + (item.hint ? TINGGI_ITEM_HINT : TINGGI_ITEM),
+      0,
+    ) + PADDING_PANEL
   );
 }
 

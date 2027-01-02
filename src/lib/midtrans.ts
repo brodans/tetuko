@@ -90,7 +90,9 @@ function midtransClientKey(): string {
 
 /** Sumber Snap yang sesuai mode. */
 function midtransSnapUrl(): string {
-  return modeProduksi() ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
+  return modeProduksi()
+    ? 'https://app.midtrans.com/snap/snap.js'
+    : 'https://app.sandbox.midtrans.com/snap/snap.js';
 }
 
 export interface DetailItemMidtrans {
@@ -129,7 +131,11 @@ export interface HasilChargeMidtrans {
   [key: string]: unknown;
 }
 
-async function posApi<T>(url: string, body: unknown, metode: 'POST' | 'GET'): Promise<T> {
+async function posApi<T>(
+  url: string,
+  body: unknown,
+  metode: 'POST' | 'GET',
+): Promise<T> {
   const response = await fetch(url, {
     method: metode,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -146,7 +152,10 @@ async function posApi<T>(url: string, body: unknown, metode: 'POST' | 'GET'): Pr
 
   if (!response.ok) {
     const pesan =
-      data?.error_messages?.[0] || data?.message || data?.status_message || 'Permintaan pembayaran ditolak.';
+      data?.error_messages?.[0] ||
+      data?.message ||
+      data?.status_message ||
+      'Permintaan pembayaran ditolak.';
     throw new Error(pesan);
   }
   return data as T;
@@ -159,10 +168,15 @@ async function posApi<T>(url: string, body: unknown, metode: 'POST' | 'GET'): Pr
  * QRIS dinamis dari string itu  tidak perlu `amount` terpisah, dan QR yang
  * muncul sudah terkunci ke nominal tagihan.
  */
-export async function buatTransaksi(konfigurasi: KonfigurasiMidtrans): Promise<HasilChargeMidtrans> {
-  return posApi<HasilChargeMidtrans>(apiUrl('/api/midtrans-charge'), konfigurasi, 'POST');
+export async function buatTransaksi(
+  konfigurasi: KonfigurasiMidtrans,
+): Promise<HasilChargeMidtrans> {
+  return posApi<HasilChargeMidtrans>(
+    apiUrl('/api/midtrans-charge'),
+    konfigurasi,
+    'POST',
+  );
 }
-
 
 declare global {
   interface Window {
@@ -174,7 +188,7 @@ declare global {
           onPending?: (result: unknown) => void;
           onError?: (result: unknown) => void;
           onClose?: (result: unknown) => void;
-        }
+        },
       ) => void;
     };
   }
@@ -190,18 +204,26 @@ export function muatSnap(): Promise<void> {
   const clientKey = midtransClientKey();
   if (!clientKey) {
     return Promise.reject(
-      new Error('VITE_MIDTRANS_CLIENT_KEY belum diisi  Snap tidak bisa dibuka.')
+      new Error(
+        'VITE_MIDTRANS_CLIENT_KEY belum diisi  Snap tidak bisa dibuka.',
+      ),
     );
   }
 
   return new Promise((resolve, reject) => {
-    const ada = document.getElementById('midtrans-snap-script') as HTMLScriptElement | null;
+    const ada = document.getElementById(
+      'midtrans-snap-script',
+    ) as HTMLScriptElement | null;
     if (ada && window.snap) return resolve();
     if (ada) {
       ada.addEventListener('load', () => resolve(), { once: true });
-      ada.addEventListener('error', () => reject(new Error('Gagal memuat Midtrans Snap.')), {
-        once: true,
-      });
+      ada.addEventListener(
+        'error',
+        () => reject(new Error('Gagal memuat Midtrans Snap.')),
+        {
+          once: true,
+        },
+      );
       return;
     }
 

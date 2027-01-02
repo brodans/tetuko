@@ -36,13 +36,15 @@ export interface HasilNormalisasiWa {
  */
 export function normalisasiNomorWa(masuk: string): HasilNormalisasiWa {
   const mentah = String(masuk ?? '').trim();
-  if (!mentah) return { ok: false, nomor: '', pesan: 'Nomor WhatsApp wajib diisi.' };
+  if (!mentah)
+    return { ok: false, nomor: '', pesan: 'Nomor WhatsApp wajib diisi.' };
 
   // Buang apa pun kecuali angka. Tanda `+` tidak perlu ditangani
   // terpisah  setelah semua non-angka dibuang, `+62` dan `62` identik.
   let angka = mentah.replace(/\D/g, '');
 
-  if (!angka) return { ok: false, nomor: '', pesan: 'Nomor tidak mengandung angka.' };
+  if (!angka)
+    return { ok: false, nomor: '', pesan: 'Nomor tidak mengandung angka.' };
 
   // Buang nol di depan, lalu pasang ulang satu kali saja.
   //
@@ -63,7 +65,8 @@ export function normalisasiNomorWa(masuk: string): HasilNormalisasiWa {
     return {
       ok: false,
       nomor: '',
-      pesan: 'Nomor harus diawali 62 (kode negara Indonesia), contoh: 6281234567890.',
+      pesan:
+        'Nomor harus diawali 62 (kode negara Indonesia), contoh: 6281234567890.',
     };
   }
 
@@ -74,13 +77,24 @@ export function normalisasiNomorWa(masuk: string): HasilNormalisasiWa {
     return {
       ok: false,
       nomor: '',
-      pesan: 'Nomor harus diawali 628 (ponsel Indonesia), contoh: 6281234567890.',
+      pesan:
+        'Nomor harus diawali 628 (ponsel Indonesia), contoh: 6281234567890.',
     };
   }
 
   // Panjang minimal 628 + 6 digit = 9. Maksimal 628 + 11 = 14.
-  if (angka.length < 9) return { ok: false, nomor: '', pesan: 'Nomor terlalu pendek (minimal 9 digit).' };
-  if (angka.length > 14) return { ok: false, nomor: '', pesan: 'Nomor terlalu panjang (maksimal 14 digit).' };
+  if (angka.length < 9)
+    return {
+      ok: false,
+      nomor: '',
+      pesan: 'Nomor terlalu pendek (minimal 9 digit).',
+    };
+  if (angka.length > 14)
+    return {
+      ok: false,
+      nomor: '',
+      pesan: 'Nomor terlalu panjang (maksimal 14 digit).',
+    };
 
   return { ok: true, nomor: angka };
 }

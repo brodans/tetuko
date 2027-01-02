@@ -60,8 +60,9 @@ const MAKS_NAMA_LEMBAR = 31;
  * Karakter begitu bisa datang dari data server, bukan dari kode ini, jadi
  * dibuang di satu tempat.
  */
-// eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol XML 1.0 yang tidak valid
-const KARAKTER_TIDAK_SAH = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const KARAKTER_TIDAK_SAH =
+  // eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol XML 1.0 yang tidak valid
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 
 /** Escape teks untuk isi XML. */
 function escapeXml(teks: string): string {
@@ -82,7 +83,10 @@ function escapeXml(teks: string): string {
  * jadi dirapikan di sini supaya berkasnya benar-benar bisa dibuka.
  */
 export function bersihkanNamaLembar(nama: string): string {
-  const bersih = nama.replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const bersih = nama
+    .replace(/[[\]:*?/\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return (bersih || 'Lembar').slice(0, MAKS_NAMA_LEMBAR);
 }
 
@@ -129,14 +133,16 @@ const BEKU_PANEL =
 
 /** Tabel satu lembar: lebar kolom, baris kepala, lalu isi. */
 function tabelXml(lembar: LembarExcel): string {
-  const kolom = (lembar.lebar ?? []).map(w => `<Column ss:Width="${w}"/>`).join('');
+  const kolom = (lembar.lebar ?? [])
+    .map((w) => `<Column ss:Width="${w}"/>`)
+    .join('');
 
   /*
    * Kepala ditulis dengan `ss:Index="1"` supaya Excel memandangnya sebagai
    * kepala saat memfilter. Tanpa itu, filter otomatis menganggap baris pertama
    * sebagai data  dan "Nama" ikut terfilter bersama nama pegawai.
    */
-  const kepala = `<Row ss:Index="1">${lembar.header.map(h => selXml(h, 'kepala')).join('')}</Row>`;
+  const kepala = `<Row ss:Index="1">${lembar.header.map((h) => selXml(h, 'kepala')).join('')}</Row>`;
 
   const isi = lembar.baris
     .map((baris, i) => {

@@ -25,9 +25,9 @@
  * mendapat QR yang tidak bisa dibayar.
  */
 
-// 
+//
 //  CRC16-CCITT
-// 
+//
 
 /**
  * CRC16-CCITT sesuai spesifikasi EMVCo QRIS.
@@ -53,9 +53,9 @@ export function calculateCRC16(str: string): string {
   return (crc & 0xffff).toString(16).toUpperCase().padStart(4, '0');
 }
 
-// 
+//
 //  TLV
-// 
+//
 
 /** Satu elemen TLV dari payload QRIS. */
 export interface TLV {
@@ -133,7 +133,7 @@ function tagName(tag: string): string {
 /** Rakit balik daftar TLV menjadi string. */
 function buildTLV(elements: TLV[]): string {
   return elements
-    .map(el => {
+    .map((el) => {
       const value = el.children ? buildTLV(el.children) : el.value;
       return `${el.tag}${value.length.toString().padStart(2, '0')}${value}`;
     })
@@ -144,9 +144,9 @@ function makeTLV(tag: string, value: string, name = ''): TLV {
   return { tag, name, length: value.length, value };
 }
 
-// 
+//
 //  Konversi ke dinamis
-// 
+//
 
 export interface OpsiKonversiQRIS {
   /** Nominal dalam rupiah, TANPA titik pemisah. */
@@ -164,7 +164,10 @@ export interface OpsiKonversiQRIS {
  *
  * @throws Error bila nominal tidak valid atau string QRIS tidak bisa dibaca.
  */
-export function qrisDinamis(qrisStatis: string, opsi: OpsiKonversiQRIS): string {
+export function qrisDinamis(
+  qrisStatis: string,
+  opsi: OpsiKonversiQRIS,
+): string {
   const statis = (qrisStatis ?? '').trim();
   if (!statis) throw new Error('String QRIS statis wajib diisi.');
 
@@ -175,7 +178,9 @@ export function qrisDinamis(qrisStatis: string, opsi: OpsiKonversiQRIS): string 
 
   const elemen = parseTLV(statis);
   if (elemen.length === 0) {
-    throw new Error('String QRIS tidak bisa dibaca  periksa apakah lengkap dari aplikasi bank.');
+    throw new Error(
+      'String QRIS tidak bisa dibaca  periksa apakah lengkap dari aplikasi bank.',
+    );
   }
 
   const hasil: TLV[] = [];
@@ -199,10 +204,18 @@ export function qrisDinamis(qrisStatis: string, opsi: OpsiKonversiQRIS): string 
       if (biaya && biaya.nilai > 0) {
         if (biaya.tipe === 'tetap') {
           hasil.push(makeTLV('55', '02', 'Tip / Convenience Indicator'));
-          hasil.push(makeTLV('56', Math.round(biaya.nilai).toString(), 'Convenience Fee (Fixed)'));
+          hasil.push(
+            makeTLV(
+              '56',
+              Math.round(biaya.nilai).toString(),
+              'Convenience Fee (Fixed)',
+            ),
+          );
         } else {
           hasil.push(makeTLV('55', '03', 'Tip / Convenience Indicator'));
-          hasil.push(makeTLV('57', biaya.nilai.toString(), 'Convenience Fee (%)'));
+          hasil.push(
+            makeTLV('57', biaya.nilai.toString(), 'Convenience Fee (%)'),
+          );
         }
       }
 
@@ -264,21 +277,25 @@ function padKeGenap(elemen: TLV[], tanpaCrc: string): string {
 
   const urutanPad = ['59', '60', '53', '52'];
   for (const tag of urutanPad) {
-    const posisi = elemen.findIndex(el => el.tag === tag);
+    const posisi = elemen.findIndex((el) => el.tag === tag);
     if (posisi < 0) continue;
     const asli = elemen[posisi];
     // `children` selalu array (bisa kosong) untuk tag bersarang  menambal
     // salah satu akan menggagalkan `buildTLV`.
     if (Array.isArray(asli.children)) continue;
-    elemen[posisi] = { ...asli, length: asli.value.length + 1, value: `${asli.value} ` };
+    elemen[posisi] = {
+      ...asli,
+      length: asli.value.length + 1,
+      value: `${asli.value} `,
+    };
     return buildTLV(elemen);
   }
   return tanpaCrc;
 }
 
-// 
+//
 //  Validasi & pembacaan
-// 
+//
 
 export interface HasilValidasiQRIS {
   valid: boolean;
@@ -307,7 +324,8 @@ export function validateQRIS(qris: string): HasilValidasiQRIS {
   const errors: string[] = [];
   const str = (qris ?? '').trim();
 
-  if (!str) return { valid: false, errors: ['String QRIS tidak boleh kosong.'] };
+  if (!str)
+    return { valid: false, errors: ['String QRIS tidak boleh kosong.'] };
 
   if (!str.startsWith('000201')) {
     errors.push('QRIS harus diawali Payload Format Indicator "000201".');
@@ -321,7 +339,9 @@ export function validateQRIS(qris: string): HasilValidasiQRIS {
   const crcDinyatakan = str.substring(str.length - 4);
   const crcDihitung = calculateCRC16(tanpaCrc);
   if (crcDinyatakan.toUpperCase() !== crcDihitung) {
-    errors.push(`CRC tidak sesuai: seharusnya ${crcDihitung}, ditemukan ${crcDinyatakan.toUpperCase()}.`);
+    errors.push(
+      `CRC tidak sesuai: seharusnya ${crcDihitung}, ditemukan ${crcDinyatakan.toUpperCase()}.`,
+    );
   }
 
   const elemen = parseTLV(str);
@@ -330,19 +350,21 @@ export function validateQRIS(qris: string): HasilValidasiQRIS {
     return { valid: false, errors };
   }
 
-  const adaTag = new Set(elemen.map(e => e.tag));
+  const adaTag = new Set(elemen.map((e) => e.tag));
   for (const wajib of TAG_WAJIB) {
     if (!adaTag.has(wajib.tag)) {
       errors.push(`Tag wajib tidak ditemukan: ${wajib.tag} (${wajib.name}).`);
     }
   }
 
-  const method = elemen.find(e => e.tag === '01');
+  const method = elemen.find((e) => e.tag === '01');
   if (method && method.value !== '11' && method.value !== '12') {
-    errors.push(`Nilai Point of Initiation Method harus "11" atau "12", ditemukan "${method.value}".`);
+    errors.push(
+      `Nilai Point of Initiation Method harus "11" atau "12", ditemukan "${method.value}".`,
+    );
   }
 
-  const adaMerchant = elemen.some(e => {
+  const adaMerchant = elemen.some((e) => {
     const n = Number.parseInt(e.tag, 10);
     return n >= 26 && n <= 51;
   });
@@ -367,7 +389,7 @@ export interface RingkasanQRIS {
 /** Ringkasan singkat untuk ditampilkan di layar konfirmasi admin. */
 export function ringkasQRIS(qris: string): RingkasanQRIS {
   const elemen = parseTLV((qris ?? '').trim());
-  const cari = (tag: string) => elemen.find(e => e.tag === tag);
+  const cari = (tag: string) => elemen.find((e) => e.tag === tag);
 
   /*
    * Nama penerbit: ada di dalam Merchant Account Info (tag 26-51).
@@ -385,7 +407,9 @@ export function ringkasQRIS(qris: string): RingkasanQRIS {
   for (const el of elemen) {
     const n = Number.parseInt(el.tag, 10);
     if (n < 26 || n > 51 || !Array.isArray(el.children)) continue;
-    const terpilih = el.children.find(c => c.tag === '02') ?? el.children.find(c => c.tag === '01');
+    const terpilih =
+      el.children.find((c) => c.tag === '02') ??
+      el.children.find((c) => c.tag === '01');
     if (terpilih?.value) {
       namaPenerbit = terpilih.value.trim();
       break;
@@ -396,7 +420,7 @@ export function ringkasQRIS(qris: string): RingkasanQRIS {
    * Semua nilai teks di-`trim()`.
    *
    * `qrisDinamis` menambahkan satu spasi di akhir Merchant Name supaya panjang
-   * string genap (lihat `padKeGenap`). Spasi itu wajib ada di dalam QRIS 
+   * string genap (lihat `padKeGenap`). Spasi itu wajib ada di dalam QRIS
    * menghapusnya membuat CRC tidak cocok  tapi tidak boleh ikut ke teks yang
    * digambar di kartu maupun ke panel verifikasi admin.
    *

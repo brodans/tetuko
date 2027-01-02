@@ -25,12 +25,18 @@ export type UpdateInfo = {
 const REPO = 'brodans/tetuko';
 
 function normalizeVersion(v: string): string {
-  return String(v || '').trim().replace(/^v/i, '');
+  return String(v || '')
+    .trim()
+    .replace(/^v/i, '');
 }
 
 export function compareVersions(a: string, b: string): number {
-  const pa = normalizeVersion(a).split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = normalizeVersion(b).split('.').map((n) => parseInt(n, 10) || 0);
+  const pa = normalizeVersion(a)
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+  const pb = normalizeVersion(b)
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
   const len = Math.max(pa.length, pb.length, 3);
   for (let i = 0; i < len; i++) {
     const da = pa[i] || 0;
@@ -42,7 +48,11 @@ export function compareVersions(a: string, b: string): number {
 }
 
 function pickAsset(assets: any[], ext: string): UpdateAsset | undefined {
-  const found = (assets || []).find((a) => String(a?.name || '').toLowerCase().endsWith(ext));
+  const found = (assets || []).find((a) =>
+    String(a?.name || '')
+      .toLowerCase()
+      .endsWith(ext),
+  );
   if (!found?.browser_download_url) return undefined;
   return {
     name: String(found.name || ''),
@@ -53,10 +63,15 @@ function pickAsset(assets: any[], ext: string): UpdateAsset | undefined {
 }
 
 export async function checkLatestRelease(): Promise<UpdateInfo> {
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json' },
-  }).catch(() => {
-    throw new Error('Tidak bisa terhubung ke GitHub. Periksa koneksi internet.');
+  const res = await fetch(
+    `https://api.github.com/repos/${REPO}/releases/latest`,
+    {
+      headers: { Accept: 'application/vnd.github+json' },
+    },
+  ).catch(() => {
+    throw new Error(
+      'Tidak bisa terhubung ke GitHub. Periksa koneksi internet.',
+    );
   });
   if (!res.ok) {
     if (res.status === 404) {
@@ -70,7 +85,11 @@ export async function checkLatestRelease(): Promise<UpdateInfo> {
         hasUpdate: false,
       };
     }
-    throw new Error(res.status === 403 ? 'Terlalu sering memeriksa. Coba lagi beberapa menit lagi.' : `Pembaruan tidak bisa diperiksa (${res.status}).`);
+    throw new Error(
+      res.status === 403
+        ? 'Terlalu sering memeriksa. Coba lagi beberapa menit lagi.'
+        : `Pembaruan tidak bisa diperiksa (${res.status}).`,
+    );
   }
   const data = await res.json();
   const tag = String(data?.tag_name || '');
@@ -96,6 +115,9 @@ export function formatBytes(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];
   let v = bytes;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
   return `${v >= 10 || i === 0 ? v.toFixed(0) : v.toFixed(1)} ${units[i]}`;
 }

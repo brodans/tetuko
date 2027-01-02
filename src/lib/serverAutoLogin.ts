@@ -1,5 +1,9 @@
 import { rpcGetWorkCode, rpcLogin, type ProfilPegawai } from './apiCalls';
-import { getServerSessionCache, setServerSessionCache, clearServerSessionCache } from './cacheManager';
+import {
+  getServerSessionCache,
+  setServerSessionCache,
+  clearServerSessionCache,
+} from './cacheManager';
 import { absenTimeoutMs } from './presensiContract';
 import { fotoProfileValid } from './viewModels';
 import type { ServerProfileId } from './serverProfiles';
@@ -7,40 +11,77 @@ import type { ServerProfileId } from './serverProfiles';
 const KELUAR_KEY_PREFIX = 'presensi_server_keluar_';
 const IMEI_KEY_PREFIX = 'presensi_imei_';
 
-function isBrowser(): boolean { return typeof window !== 'undefined'; }
-function keluarKey(username: string, profileId: ServerProfileId) { return `${KELUAR_KEY_PREFIX}${profileId}_${username.trim()}`; }
-function imeiKey(username: string, profileId: ServerProfileId) { return `${IMEI_KEY_PREFIX}${profileId}_${username.trim()}`; }
+function isBrowser(): boolean {
+  return typeof window !== 'undefined';
+}
+function keluarKey(username: string, profileId: ServerProfileId) {
+  return `${KELUAR_KEY_PREFIX}${profileId}_${username.trim()}`;
+}
+function imeiKey(username: string, profileId: ServerProfileId) {
+  return `${IMEI_KEY_PREFIX}${profileId}_${username.trim()}`;
+}
 
-export function sudahKeluarServer(username: string, profileId: ServerProfileId = 'jatim'): boolean {
+export function sudahKeluarServer(
+  username: string,
+  profileId: ServerProfileId = 'jatim',
+): boolean {
   if (!isBrowser()) return false;
-  try { return localStorage.getItem(keluarKey(username, profileId)) === '1'; } catch { return false; }
+  try {
+    return localStorage.getItem(keluarKey(username, profileId)) === '1';
+  } catch {
+    return false;
+  }
 }
-export function tandaiKeluarServer(username: string, profileId: ServerProfileId = 'jatim'): void {
+export function tandaiKeluarServer(
+  username: string,
+  profileId: ServerProfileId = 'jatim',
+): void {
   if (!isBrowser()) return;
-  try { localStorage.setItem(keluarKey(username, profileId), '1'); } catch {}
-  try { clearServerSessionCache(username); } catch {}
+  try {
+    localStorage.setItem(keluarKey(username, profileId), '1');
+  } catch {}
+  try {
+    clearServerSessionCache(username);
+  } catch {}
 }
-export function tandaiAktifServer(username: string, profileId: ServerProfileId = 'jatim'): void {
+export function tandaiAktifServer(
+  username: string,
+  profileId: ServerProfileId = 'jatim',
+): void {
   if (!isBrowser()) return;
-  try { localStorage.removeItem(keluarKey(username, profileId)); } catch {}
+  try {
+    localStorage.removeItem(keluarKey(username, profileId));
+  } catch {}
 }
 
-export function imeiStabil(username: string, profileId: ServerProfileId = 'jatim'): string {
+export function imeiStabil(
+  username: string,
+  profileId: ServerProfileId = 'jatim',
+): string {
   if (!isBrowser()) return '';
   try {
     const tersimpan = localStorage.getItem(imeiKey(username, profileId));
     if (tersimpan) return tersimpan;
-    const baru = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `tm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const baru =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `tm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     localStorage.setItem(imeiKey(username, profileId), baru);
     return baru;
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
 }
 
-export function simpanImei(username: string, imei: string, profileId: ServerProfileId = 'jatim'): void {
+export function simpanImei(
+  username: string,
+  imei: string,
+  profileId: ServerProfileId = 'jatim',
+): void {
   if (!isBrowser() || !imei) return;
-  try { localStorage.setItem(imeiKey(username, profileId), imei); } catch {}
+  try {
+    localStorage.setItem(imeiKey(username, profileId), imei);
+  } catch {}
 }
 
 export interface ProfilPegawaiResult {
@@ -73,7 +114,10 @@ export interface ProfilPegawaiResult {
 
 export type PegawaiProfile = ProfilPegawaiResult;
 
-export function toPegawaiProfile(result: ProfilPegawai, imei = ''): ProfilPegawaiResult {
+export function toPegawaiProfile(
+  result: ProfilPegawai,
+  imei = '',
+): ProfilPegawaiResult {
   return {
     apiKey: String(result.api_key ?? ''),
     id: String(result.pegawai_id ?? ''),
@@ -107,10 +151,25 @@ export function toPegawaiProfile(result: ProfilPegawai, imei = ''): ProfilPegawa
   };
 }
 
-export type StatusAutoLogin = 'dari-cache' | 'berhasil' | 'belum-ada-kredensial' | 'terkunci-perangkat' | 'kredensial-salah' | 'gagal';
-export interface HasilAutoLogin { status: StatusAutoLogin; profile?: ProfilPegawaiResult; imei: string; pesan?: string; }
+export type StatusAutoLogin =
+  | 'dari-cache'
+  | 'berhasil'
+  | 'belum-ada-kredensial'
+  | 'terkunci-perangkat'
+  | 'kredensial-salah'
+  | 'gagal';
+export interface HasilAutoLogin {
+  status: StatusAutoLogin;
+  profile?: ProfilPegawaiResult;
+  imei: string;
+  pesan?: string;
+}
 
-function simpanSesi(username: string, profile: ProfilPegawaiResult, imei: string): void {
+function simpanSesi(
+  username: string,
+  profile: ProfilPegawaiResult,
+  imei: string,
+): void {
   setServerSessionCache(username, {
     apiKey: profile.apiKey ?? '',
     nip: profile.nip ?? '',
@@ -130,21 +189,47 @@ function simpanSesi(username: string, profile: ProfilPegawaiResult, imei: string
   });
 }
 
-function profilDariCache(cached: NonNullable<ReturnType<typeof getServerSessionCache>>): ProfilPegawaiResult {
+function profilDariCache(
+  cached: NonNullable<ReturnType<typeof getServerSessionCache>>,
+): ProfilPegawaiResult {
   return {
-    apiKey: cached.apiKey, id: cached.pegawaiId, nip: cached.nip, nama: cached.nama,
-    jabatan: cached.jabatan, instansi: cached.instansi, kodeInstansi: cached.kodeInstansi,
-    departemen: cached.departemen, group: cached.group, groupId: '', departmentId: '',
-    idLokasi: cached.idLokasi, kodeUnor: cached.kodeUnor, profilePic: cached.profilePic,
-    usingWajah: cached.usingWajah, usingWajahDariServer: cached.usingWajah, usingWajahServer: 0,
-    allowWfh: 0, vektorApproved: 0, absenTimeout: 300_000, logoDepartemen: '', labelWfh: '',
-    imei: cached.imei ?? '', modul: { home: 1, presensi: 1, perizinan: 1, laporan: 1 },
+    apiKey: cached.apiKey,
+    id: cached.pegawaiId,
+    nip: cached.nip,
+    nama: cached.nama,
+    jabatan: cached.jabatan,
+    instansi: cached.instansi,
+    kodeInstansi: cached.kodeInstansi,
+    departemen: cached.departemen,
+    group: cached.group,
+    groupId: '',
+    departmentId: '',
+    idLokasi: cached.idLokasi,
+    kodeUnor: cached.kodeUnor,
+    profilePic: cached.profilePic,
+    usingWajah: cached.usingWajah,
+    usingWajahDariServer: cached.usingWajah,
+    usingWajahServer: 0,
+    allowWfh: 0,
+    vektorApproved: 0,
+    absenTimeout: 300_000,
+    logoDepartemen: '',
+    labelWfh: '',
+    imei: cached.imei ?? '',
+    modul: { home: 1, presensi: 1, perizinan: 1, laporan: 1 },
   };
 }
 
-export async function tokenMasihValid(ctx: { apiKey: string; imei: string }, options: { signal?: AbortSignal } = {}): Promise<boolean> {
-  try { const rows = await rpcGetWorkCode(ctx, { signal: options.signal }); return Array.isArray(rows); }
-  catch { return true; }
+export async function tokenMasihValid(
+  ctx: { apiKey: string; imei: string },
+  options: { signal?: AbortSignal } = {},
+): Promise<boolean> {
+  try {
+    const rows = await rpcGetWorkCode(ctx, { signal: options.signal });
+    return Array.isArray(rows);
+  } catch {
+    return true;
+  }
 }
 
 export async function loginServerPusat(
@@ -157,10 +242,19 @@ export async function loginServerPusat(
   try {
     const hasil = await rpcLogin(nip, password, { imei });
     if (!hasil.ok) {
-      const pesan = typeof hasil.pesan === 'string'
-        ? hasil.pesan
-        : (() => { try { return JSON.stringify(hasil.pesan ?? 'Login gagal.'); } catch { return 'Login gagal.'; } })();
-      const perangkat = hasil.perangkatTerikat || /imei|perangkat|device|terikat|terkunci|sudah terdaftar/i.test(pesan);
+      const pesan =
+        typeof hasil.pesan === 'string'
+          ? hasil.pesan
+          : (() => {
+              try {
+                return JSON.stringify(hasil.pesan ?? 'Login gagal.');
+              } catch {
+                return 'Login gagal.';
+              }
+            })();
+      const perangkat =
+        hasil.perangkatTerikat ||
+        /imei|perangkat|device|terikat|terkunci|sudah terdaftar/i.test(pesan);
       return {
         status: perangkat ? 'terkunci-perangkat' : 'kredensial-salah',
         imei,
@@ -173,9 +267,28 @@ export async function loginServerPusat(
     return { status: 'berhasil', profile: prof, imei };
   } catch (err: any) {
     const raw = err?.message ?? err;
-    const pesan = typeof raw === 'string' ? raw : (() => { try { return JSON.stringify(raw ?? 'Gagal menghubungi server presensi.'); } catch { return 'Gagal menghubungi server presensi.'; } })();
-    if (/HTTP Error 404|HTTP Error 502|HTTP Error 503|Failed to fetch|NetworkError|ECONNREFUSED/i.test(pesan)) {
-      return { status: 'gagal', imei, pesan: `${pesan}\n\nPastikan aplikasi dijalankan melalui Tauri (npm run tauri:dev/build) agar proxy lokal 127.0.0.1:14200 aktif, atau proxy dev sudah terhubung.` };
+    const pesan =
+      typeof raw === 'string'
+        ? raw
+        : (() => {
+            try {
+              return JSON.stringify(
+                raw ?? 'Gagal menghubungi server presensi.',
+              );
+            } catch {
+              return 'Gagal menghubungi server presensi.';
+            }
+          })();
+    if (
+      /HTTP Error 404|HTTP Error 502|HTTP Error 503|Failed to fetch|NetworkError|ECONNREFUSED/i.test(
+        pesan,
+      )
+    ) {
+      return {
+        status: 'gagal',
+        imei,
+        pesan: `${pesan}\n\nPastikan aplikasi dijalankan melalui Tauri (npm run tauri:dev/build) agar proxy lokal 127.0.0.1:14200 aktif, atau proxy dev sudah terhubung.`,
+      };
     }
     if (/imei|perangkat|device|terikat|terkunci/i.test(pesan)) {
       return { status: 'terkunci-perangkat', imei, pesan };
@@ -185,13 +298,33 @@ export async function loginServerPusat(
 }
 
 // Kompatibilitas dengan pemanggil lama
-export async function mulaiAutoLogin(username: string): Promise<HasilAutoLogin> {
+export async function mulaiAutoLogin(
+  username: string,
+): Promise<HasilAutoLogin> {
   const cached = getServerSessionCache(username);
-  if (cached?.apiKey) return { status: 'dari-cache', profile: profilDariCache(cached), imei: cached.imei ?? '' };
-  return { status: 'belum-ada-kredensial', imei: '', pesan: 'Silakan login ke server presensi.' };
+  if (cached?.apiKey)
+    return {
+      status: 'dari-cache',
+      profile: profilDariCache(cached),
+      imei: cached.imei ?? '',
+    };
+  return {
+    status: 'belum-ada-kredensial',
+    imei: '',
+    pesan: 'Silakan login ke server presensi.',
+  };
 }
 export function ulangAutoLoginTanpaCache(_username: string) {
   const controller = new AbortController();
-  return { promise: Promise.resolve({ status: 'gagal' as const, imei: '', pesan: 'Login ulang diperlukan.' }), controller };
+  return {
+    promise: Promise.resolve({
+      status: 'gagal' as const,
+      imei: '',
+      pesan: 'Login ulang diperlukan.',
+    }),
+    controller,
+  };
 }
-export function resetAutoLogin(): void { /* no-op */ }
+export function resetAutoLogin(): void {
+  /* no-op */
+}

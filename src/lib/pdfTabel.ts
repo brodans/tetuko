@@ -32,7 +32,7 @@ import { APP_FULL_NAME, APP_NAME } from './appIdentity';
 import { unduhBlob } from './unduh';
 import { formatTanggalWaktuLokal } from './tanggal';
 
-/* 
+/*
  *  Bentuk masukan
  *  */
 
@@ -71,7 +71,7 @@ export interface MuatanPdf {
   catatan?: string;
 }
 
-/* 
+/*
  *  Ukuran halaman  satuan milimeter
  *  */
 
@@ -97,7 +97,7 @@ const BAWAH_TABEL = TINGGI_HALAMAN - MARGIN - RUANG_KAKI;
 /** Darurat di dalam sel: ruang teks dikurangi dua kali ini. */
 const KENDALA_SEL = 2.4;
 
-/* 
+/*
  *  Warna
  *  */
 
@@ -116,7 +116,7 @@ const WARNA = {
   garisKaki: [203, 213, 225] as Rgb,
 };
 
-/* 
+/*
  *  Teks
  *  */
 
@@ -141,8 +141,9 @@ const PETA_KARAKTER: Record<string, string> = {
 };
 
 /** Kontrol, lebar nol, dan pemisah baris \u2014 semuanya jadi satu spasi. */
-// eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol/tak terlihat untuk PDF
-const KARAKTER_TAK_TERLIHAT = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g;
+const KARAKTER_TAK_TERLIHAT =
+  // eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kontrol/tak terlihat untuk PDF
+  /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g;
 
 /** Di luar WinAnsi. */
 const KARAKTER_DI_LUAR = /[\u0100-\uFFFF]/g;
@@ -150,7 +151,7 @@ const KARAKTER_DI_LUAR = /[\u0100-\uFFFF]/g;
 /**
  * Teks yang benar-benar bisa digambar.
  *
- * `NaN` dan `Infinity` jadi string kosong, sama seperti di `excelXml.ts` 
+ * `NaN` dan `Infinity` jadi string kosong, sama seperti di `excelXml.ts`
  * menampilkan "NaN" di laporan terbaca sebagai kegagalan perhitungan, padahal
  * laporan ini memang tidak punya angka untuk sel itu.
  */
@@ -158,12 +159,15 @@ export function amanTeks(nilai: SelPdf): string {
   if (typeof nilai === 'number' && !Number.isFinite(nilai)) return '';
   let teks = nilai === null || nilai === undefined ? '' : String(nilai);
   teks = teks.replace(KARAKTER_TAK_TERLIHAT, ' ');
-  teks = teks.replace(/[\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u00A0]/g, m => PETA_KARAKTER[m] ?? ' ');
+  teks = teks.replace(
+    /[\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u00A0]/g,
+    (m) => PETA_KARAKTER[m] ?? ' ',
+  );
   teks = teks.replace(/\s+/g, ' ').trim();
   return teks.replace(KARAKTER_DI_LUAR, '?');
 }
 
-/* 
+/*
  *  Dokumen
  *  */
 
@@ -185,7 +189,7 @@ interface DokumenPdf {
     teks: string,
     x: number,
     y: number,
-    opsi?: { align?: 'left' | 'center' | 'right' }
+    opsi?: { align?: 'left' | 'center' | 'right' },
   ): void;
   rect(x: number, y: number, w: number, h: number, gaya?: string): void;
   line(x1: number, y1: number, x2: number, y2: number): void;
@@ -226,10 +230,15 @@ function potongTeks(doc: DokumenPdf, teks: string, lebar: number): string {
  * `lebar` boleh lebih pendek daripada `header` \u2014 kolom yang tidak disebut
  * mendapat bobot 1, bukan `NaN` yang kemudian menggagalkan seluruh gambar.
  */
-export function lebarKolomPdf(header: readonly string[], lebar: readonly number[]): number[] {
-  const bobot = header.map((_, i) => (Number.isFinite(lebar[i]) ? Math.max(0, lebar[i]) : 1));
+export function lebarKolomPdf(
+  header: readonly string[],
+  lebar: readonly number[],
+): number[] {
+  const bobot = header.map((_, i) =>
+    Number.isFinite(lebar[i]) ? Math.max(0, lebar[i]) : 1,
+  );
   const total = bobot.reduce((a, b) => a + b, 0) || 1;
-  return bobot.map(b => (b / total) * LEBAR_ISI);
+  return bobot.map((b) => (b / total) * LEBAR_ISI);
 }
 
 /** Area tabel yang sudah tergambar di satu halaman, untuk garis pemisah. */
@@ -244,7 +253,7 @@ function gambarKepala(
   lebarKolom: number[],
   header: readonly string[],
   rata: RataPdf[],
-  y: number
+  y: number,
 ): number {
   doc.setFillColor(...WARNA.kepalaLatar);
   doc.rect(MARGIN, y, LEBAR_ISI, TINGGI_KEPALA, 'F');
@@ -257,7 +266,12 @@ function gambarKepala(
     const w = lebarKolom[i] ?? 0;
     const r = rata[i] ?? 'kiri';
     const teks = potongTeks(doc, amanTeks(h), w - KENDALA_SEL * 2);
-    const tx = r === 'kanan' ? x + w - KENDALA_SEL : r === 'tengah' ? x + w / 2 : x + KENDALA_SEL;
+    const tx =
+      r === 'kanan'
+        ? x + w - KENDALA_SEL
+        : r === 'tengah'
+          ? x + w / 2
+          : x + KENDALA_SEL;
     doc.text(teks, tx, y + TINGGI_KEPALA / 2 + 1, { align: RATA_JS[r] });
     x += w;
   });
@@ -272,7 +286,7 @@ function gambarBaris(
   rata: RataPdf[],
   baris: SelPdf[],
   y: number,
-  zebra: boolean
+  zebra: boolean,
 ): number {
   if (zebra) {
     doc.setFillColor(...WARNA.zebra);
@@ -288,7 +302,12 @@ function gambarBaris(
     const w = lebarKolom[i] ?? 0;
     const r = rata[i] ?? 'kiri';
     const teks = potongTeks(doc, amanTeks(baris[i]), w - KENDALA_SEL * 2);
-    const tx = r === 'kanan' ? x + w - KENDALA_SEL : r === 'tengah' ? x + w / 2 : x + KENDALA_SEL;
+    const tx =
+      r === 'kanan'
+        ? x + w - KENDALA_SEL
+        : r === 'tengah'
+          ? x + w / 2
+          : x + KENDALA_SEL;
     doc.text(teks, tx, y + TINGGI_BARIS / 2 + 1, { align: RATA_JS[r] });
     x += w;
   });
@@ -318,12 +337,14 @@ function gambarKaki(doc: DokumenPdf, waktu: string): void {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...WARNA.redup);
     doc.text(APP_FULL_NAME, MARGIN + 16, dasar);
-    doc.text(`Halaman ${p} dari ${total}`, LEBAR_HALAMAN - MARGIN, dasar, { align: 'right' });
+    doc.text(`Halaman ${p} dari ${total}`, LEBAR_HALAMAN - MARGIN, dasar, {
+      align: 'right',
+    });
     doc.text(waktu, LEBAR_HALAMAN - MARGIN, dasar + 3.5, { align: 'right' });
   }
 }
 
-/* 
+/*
  * Masukan
  *  */
 
@@ -336,7 +357,11 @@ function gambarKaki(doc: DokumenPdf, waktu: string): void {
  */
 export async function unduhPdf(muatan: MuatanPdf): Promise<void> {
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }) as unknown as DokumenPdf;
+  const doc = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  }) as unknown as DokumenPdf;
 
   const { header, baris, lebar, rata } = muatan.tabel;
   const lebarKolom = lebarKolomPdf(header, lebar);
@@ -365,7 +390,11 @@ export async function unduhPdf(muatan: MuatanPdf): Promise<void> {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(...WARNA.teks);
-    doc.text(potongTeks(doc, amanTeks(muatan.subjudul), LEBAR_ISI), MARGIN, y + 2.5);
+    doc.text(
+      potongTeks(doc, amanTeks(muatan.subjudul), LEBAR_ISI),
+      MARGIN,
+      y + 2.5,
+    );
     y += 6;
   }
 
@@ -397,7 +426,15 @@ export async function unduhPdf(muatan: MuatanPdf): Promise<void> {
       y = gambarKepala(doc, lebarKolom, header, perataan, y);
       atasHalaman = y;
     }
-    y = gambarBaris(doc, lebarKolom, header, perataan, satuBaris, y, index % 2 === 1);
+    y = gambarBaris(
+      doc,
+      lebarKolom,
+      header,
+      perataan,
+      satuBaris,
+      y,
+      index % 2 === 1,
+    );
   });
 
   area.push({ atas: atasHalaman, bawah: y });
@@ -424,7 +461,11 @@ export async function unduhPdf(muatan: MuatanPdf): Promise<void> {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...WARNA.redup);
-    doc.text(potongTeks(doc, amanTeks(muatan.catatan), LEBAR_ISI), MARGIN, y + 4);
+    doc.text(
+      potongTeks(doc, amanTeks(muatan.catatan), LEBAR_ISI),
+      MARGIN,
+      y + 4,
+    );
   }
 
   gambarKaki(doc, waktu);

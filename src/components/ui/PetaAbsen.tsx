@@ -22,7 +22,8 @@ const TILE_ATTRIBUTION =
 /** Ikon marker default Leaflet di-bundle sebagai URL, bukan objek gambar. */
 const markerIcon = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconRetinaUrl:
+    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
   iconSize: [25, 41],
   iconAnchor: [12, 41],
@@ -53,7 +54,10 @@ export interface PetaAbsenProps {
   /** Titik yang bisa digeser (biasanya satu, titik yang sedang disunting). */
   draggableId?: string | null;
   /** Dipanggil saat marker digeser — koordinat baru. */
-  onGeser?: (id: string, koordinat: { latitude: number; longitude: number }) => void;
+  onGeser?: (
+    id: string,
+    koordinat: { latitude: number; longitude: number },
+  ) => void;
   /** Dipanggil saat peta diklik — untuk membuat titik baru. */
   onKlikPeta?: (koordinat: { latitude: number; longitude: number }) => void;
   /** Dipanggil saat marker diklik. */
@@ -98,12 +102,17 @@ export default function PetaAbsen({
       attributionControl: true,
     });
 
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(
+      map,
+    );
     layerGroupRef.current = L.layerGroup().addTo(map);
 
     if (onKlikPetaRef.current) {
-      map.on('click', event => {
-        onKlikPetaRef.current?.({ latitude: event.latlng.lat, longitude: event.latlng.lng });
+      map.on('click', (event) => {
+        onKlikPetaRef.current?.({
+          latitude: event.latlng.lat,
+          longitude: event.latlng.lng,
+        });
       });
     }
 
@@ -134,14 +143,13 @@ export default function PetaAbsen({
     markerByIdRef.current.clear();
 
     for (const item of titik) {
-      const color =
-        item.posisiDevices
-          ? '#e11d48'
-          : item.aktif
-            ? '#2563eb'
-            : item.dariServer
-              ? '#059669'
-              : '#7c3aed';
+      const color = item.posisiDevices
+        ? '#e11d48'
+        : item.aktif
+          ? '#2563eb'
+          : item.dariServer
+            ? '#059669'
+            : '#7c3aed';
 
       if (item.radius > 0) {
         L.circle([item.latitude, item.longitude], {
@@ -171,12 +179,15 @@ export default function PetaAbsen({
           `<br><span style="font-family:monospace;font-size:11px">${item.latitude.toFixed(6)}, ${item.longitude.toFixed(6)}</span>` +
           (item.radius > 0 ? `<br>radius ${item.radius} m` : '') +
           jarakTeks +
-          `</div>`
+          `</div>`,
       );
       marker.on('click', () => onPilihRef.current?.(item.id));
-      marker.on('dragend', event => {
+      marker.on('dragend', (event) => {
         const pos = (event.target as L.Marker).getLatLng();
-        onGeserRef.current?.(item.id, { latitude: pos.lat, longitude: pos.lng });
+        onGeserRef.current?.(item.id, {
+          latitude: pos.lat,
+          longitude: pos.lng,
+        });
       });
 
       marker.addTo(group);
@@ -186,12 +197,16 @@ export default function PetaAbsen({
 
   // ── Fokus ke titik tertentu ─────────────────────────────────────
   const fokusId = fokus?.id;
-  const titikFokus = fokusId ? titik.find(item => item.id === fokusId) : undefined;
+  const titikFokus = fokusId
+    ? titik.find((item) => item.id === fokusId)
+    : undefined;
   const fokusLatitude =
     typeof fokus?.latitude === 'number' ? fokus.latitude : titikFokus?.latitude;
   const fokusLongitude =
-    typeof fokus?.longitude === 'number' ? fokus.longitude : titikFokus?.longitude;
-  const kunciIdTitik = titik.map(item => item.id).join('\0');
+    typeof fokus?.longitude === 'number'
+      ? fokus.longitude
+      : titikFokus?.longitude;
+  const kunciIdTitik = titik.map((item) => item.id).join('\0');
 
   /**
    * Hitung zoom optimal berdasarkan radius titik.
@@ -199,10 +214,10 @@ export default function PetaAbsen({
    */
   function zoomDariRadius(radius: number | undefined): number {
     if (!radius || radius <= 0) return 17;
-    if (radius <= 50)   return 18;
-    if (radius <= 100)  return 17;
-    if (radius <= 200)  return 16;
-    if (radius <= 500)  return 15;
+    if (radius <= 50) return 18;
+    if (radius <= 100) return 17;
+    if (radius <= 200) return 16;
+    if (radius <= 500) return 15;
     if (radius <= 1000) return 14;
     if (radius <= 3000) return 13;
     return 12;
@@ -212,9 +227,16 @@ export default function PetaAbsen({
     const map = mapRef.current;
     if (!map) return;
 
-    if (typeof fokusLatitude === 'number' && typeof fokusLongitude === 'number') {
+    if (
+      typeof fokusLatitude === 'number' &&
+      typeof fokusLongitude === 'number'
+    ) {
       const zoomTarget = zoomDariRadius(titikFokus?.radius);
-      map.setView([fokusLatitude, fokusLongitude], Math.max(map.getZoom(), zoomTarget), { animate: true });
+      map.setView(
+        [fokusLatitude, fokusLongitude],
+        Math.max(map.getZoom(), zoomTarget),
+        { animate: true },
+      );
       if (fokusId) markerByIdRef.current.get(fokusId)?.openPopup();
       return;
     }
@@ -223,9 +245,17 @@ export default function PetaAbsen({
     const marker = markerByIdRef.current.get(fokusId);
     if (!marker) return;
     const zoomTarget = zoomDariRadius(titikFokus?.radius);
-    map.setView(marker.getLatLng(), Math.max(map.getZoom(), zoomTarget), { animate: true });
+    map.setView(marker.getLatLng(), Math.max(map.getZoom(), zoomTarget), {
+      animate: true,
+    });
     marker.openPopup();
-  }, [fokusId, fokusLatitude, fokusLongitude, kunciIdTitik, titikFokus?.radius]);
+  }, [
+    fokusId,
+    fokusLatitude,
+    fokusLongitude,
+    kunciIdTitik,
+    titikFokus?.radius,
+  ]);
 
   // ── Susun ulang tampilan ────────────────────────────────────────
   const style = useMemo(() => ({ height }), [height]);

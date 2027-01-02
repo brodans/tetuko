@@ -36,15 +36,27 @@ import {
   type WorkCodeView,
 } from '../lib/apiCalls';
 import { getNowWIBTime, getTodayWIB } from '../lib/dateFormatter';
-import { ABSEN_CHECK_TYPE, formatLatLong, TIPE_IJIN_LABEL } from '../lib/presensiContract';
+import {
+  ABSEN_CHECK_TYPE,
+  formatLatLong,
+  TIPE_IJIN_LABEL,
+} from '../lib/presensiContract';
 import { checkGeofence } from '../lib/geo';
-import { isCheckType, jamTampil, labelCheckType, pilihWorkCodeUntukHari } from '../lib/viewModels';
+import {
+  isCheckType,
+  jamTampil,
+  labelCheckType,
+  pilihWorkCodeUntukHari,
+} from '../lib/viewModels';
 import PetaAbsen, { type TitikPeta } from '../components/ui/PetaAbsen';
-import { bacaTitik, setTitikAktif, type TitikAbsen } from '../lib/lokasiTersimpan';
+import {
+  bacaTitik,
+  setTitikAktif,
+  type TitikAbsen,
+} from '../lib/lokasiTersimpan';
 import Dropdown from '../components/ui/Dropdown';
 import { Modal } from '../components/ui/Modal';
 // Foto diproses sederhana (tanpa EXIF) agar kompatibel dan stabil.
-
 
 /**
  * Opsi jenis absensi — nilai `checktype` yang diterima server.
@@ -53,9 +65,21 @@ import { Modal } from '../components/ui/Modal';
  * yang server terapkan; panel ini tidak memblokir, hanya memberi informasi.
  */
 const CHECK_TYPES = [
-  { value: ABSEN_CHECK_TYPE.DATANG, label: 'Absen Datang', hint: 'Absen masuk harian' },
-  { value: ABSEN_CHECK_TYPE.PULANG, label: 'Absen Pulang', hint: 'Absen keluar harian' },
-  { value: ABSEN_CHECK_TYPE.SIANG, label: 'Absen Siang', hint: 'Umumnya pukul 12:00 – 13:00' },
+  {
+    value: ABSEN_CHECK_TYPE.DATANG,
+    label: 'Absen Datang',
+    hint: 'Absen masuk harian',
+  },
+  {
+    value: ABSEN_CHECK_TYPE.PULANG,
+    label: 'Absen Pulang',
+    hint: 'Absen keluar harian',
+  },
+  {
+    value: ABSEN_CHECK_TYPE.SIANG,
+    label: 'Absen Siang',
+    hint: 'Umumnya pukul 12:00 – 13:00',
+  },
 ] as const;
 
 /** Opsi `type_ijin` ketika absensi dikirim bersama pengajuan izin. */
@@ -124,7 +148,10 @@ function BkdPresensi() {
   const [titikSaya, setTitikSaya] = useState<TitikAbsen[]>([]);
   const [pilihOpen, setPilihOpen] = useState(false);
   /** Draft koordinat yang sedang digeser di peta. */
-  const [drafPeta, setDrafPeta] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [drafPeta, setDrafPeta] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   /** Pilihan peta ini hanya berlaku selama halaman Presensi tetap terbuka. */
   const [koordinatSementara, setKoordinatSementara] = useState<{
     latitude: number;
@@ -137,16 +164,17 @@ function BkdPresensi() {
     setKoordinatSementara(null);
     setDrafPeta(null);
     void bacaTitik(username)
-      .then(titik => {
+      .then((titik) => {
         if (aktif) setTitikSaya(titik);
       })
       .catch(() => {
-        if (aktif) toast.error('Gagal membaca titik dari penyimpanan perangkat.');
+        if (aktif)
+          toast.error('Gagal membaca titik dari penyimpanan perangkat.');
       });
     return () => {
       aktif = false;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dependensi dipertahankan agar perilaku tidak berubah
   }, [username]);
 
   // ── Konfirmasi absensi ──────────────────────────────────────────
@@ -184,8 +212,8 @@ function BkdPresensi() {
   // Titik untuk peta: server + milik pengguna + draf.
   const titikPeta: TitikPeta[] = useMemo(() => {
     const server: TitikPeta[] = locations
-      .filter(item => item.latitude !== null && item.longitude !== null)
-      .map(item => ({
+      .filter((item) => item.latitude !== null && item.longitude !== null)
+      .map((item) => ({
         id: `server-${item.id}`,
         nama: item.nama || item.satuanKerja || item.kode,
         latitude: item.latitude as number,
@@ -194,7 +222,7 @@ function BkdPresensi() {
         dariServer: true,
       }));
 
-    const lokal: TitikPeta[] = titikSaya.map(item => ({
+    const lokal: TitikPeta[] = titikSaya.map((item) => ({
       id: item.id,
       nama: item.nama,
       latitude: item.latitude,
@@ -205,14 +233,16 @@ function BkdPresensi() {
     }));
 
     const drafTitik: TitikPeta[] = drafPeta
-      ? [{
-          id: '__draf__',
-          nama: 'Posisi baru',
-          latitude: drafPeta.latitude,
-          longitude: drafPeta.longitude,
-          radius: 0,
-          dariServer: false,
-        }]
+      ? [
+          {
+            id: '__draf__',
+            nama: 'Posisi baru',
+            latitude: drafPeta.latitude,
+            longitude: drafPeta.longitude,
+            radius: 0,
+            dariServer: false,
+          },
+        ]
       : [];
 
     return [...server, ...lokal, ...drafTitik];
@@ -231,20 +261,22 @@ function BkdPresensi() {
    * saat pengguna mengganti titik dari dropdown atau peta. Akibatnya kartu
    * koordinat, hitungan jarak, dan baris konfirmasi di dialog semuanya
    * masih menampilkan titik yang lama — dan `koordinat` tetap `null` kalau
-  * sebelumnya belum ada titik, sehingga tombol "Absen" tetap terkunci
+   * sebelumnya belum ada titik, sehingga tombol "Absen" tetap terkunci
    * padahal titik baru saja dibuat.
    *
    * Diturunkan dari state yang sama dengan isi dropdown, jadi keduanya
    * tidak mungkin berbeda: yang tampil di daftar adalah yang akan dikirim.
    */
   const titikPakai = useMemo(
-    () => titikSaya.find(item => item.dipakai) ?? null,
-    [titikSaya]
+    () => titikSaya.find((item) => item.dipakai) ?? null,
+    [titikSaya],
   );
   // Titik server yang dipakai untuk mengecek geofence.
   const activeLocation = useMemo(() => {
     if (locations.length === 0) return null;
-    const preferred = locations.find(item => String(item.id) === String(pegawai?.idLokasi ?? ''));
+    const preferred = locations.find(
+      (item) => String(item.id) === String(pegawai?.idLokasi ?? ''),
+    );
     return preferred ?? locations[0];
   }, [locations, pegawai?.idLokasi]);
 
@@ -259,7 +291,7 @@ function BkdPresensi() {
       (titikPakai
         ? { latitude: titikPakai.latitude, longitude: titikPakai.longitude }
         : null),
-    [koordinatSementara, titikPakai]
+    [koordinatSementara, titikPakai],
   );
 
   // Jarak ke titik server dihitung dari koordinat yang akan dikirim,
@@ -271,13 +303,16 @@ function BkdPresensi() {
         koordinat?.longitude ?? null,
         activeLocation?.latitude,
         activeLocation?.longitude,
-        activeLocation?.radius
+        activeLocation?.radius,
       ),
-    [koordinat, activeLocation]
+    [koordinat, activeLocation],
   );
 
   // ── Jadwal hari ini ──────────────────────────────────────────────
-  const schedule = useMemo(() => pilihWorkCodeUntukHari(workCodes, today), [workCodes, today]);
+  const schedule = useMemo(
+    () => pilihWorkCodeUntukHari(workCodes, today),
+    [workCodes, today],
+  );
 
   // Preselect work code yang cocok dengan hari ini, begitu daftar dimuat.
   useEffect(() => {
@@ -286,22 +321,29 @@ function BkdPresensi() {
   }, [schedule, workCodeId]);
 
   const selectedWorkCode = useMemo(
-    () => workCodes.find(code => String(code.id) === workCodeId) ?? null,
-    [workCodes, workCodeId]
+    () => workCodes.find((code) => String(code.id) === workCodeId) ?? null,
+    [workCodes, workCodeId],
   );
 
   // ── Absensi hari ini ─────────────────────────────────────────────
   // `history_absen` mengembalikan satu baris per rekaman, jadi absen
   // datang/pulang hari ini dibaca dari sana — `cekabsen` hanya
   // hanya untuk satu jenis absensi dan selalu memerlukan work_code.
-  const punchMasuk = history.find(row => isCheckType(row.checktype, ABSEN_CHECK_TYPE.DATANG));
-  const punchPulang = history.find(row => isCheckType(row.checktype, ABSEN_CHECK_TYPE.PULANG));
+  const punchMasuk = history.find((row) =>
+    isCheckType(row.checktype, ABSEN_CHECK_TYPE.DATANG),
+  );
+  const punchPulang = history.find((row) =>
+    isCheckType(row.checktype, ABSEN_CHECK_TYPE.PULANG),
+  );
   const jamMasukAktif = jamTampil(punchMasuk?.waktu);
   const jamPulangAktif = jamTampil(punchPulang?.waktu);
 
   // WFH hanya diizinkan hari Jumat.
   const hariWfh =
-    new Intl.DateTimeFormat('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' })
+    new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      timeZone: 'Asia/Jakarta',
+    })
       .format(new Date(`${today}T00:00:00Z`))
       .toLowerCase() === 'jumat';
 
@@ -334,23 +376,28 @@ function BkdPresensi() {
     }
     setSubmitting(true);
     try {
-      const result = await rpcAbsen({
-        ...context,
-        lastLatLong: formatLatLong(koordinat.latitude, koordinat.longitude),
-      }, {
-        checkType,
-        workCode: workCodeId,
-        isWfh,
-        withIjin: kirimIjin,
-        keterangan: kirimIjin ? keterangan.trim() : '',
-        typeIjin: kirimIjin ? typeIjin : 0,
-        // Koordinat selalu dari titik peta, bukan GPS perangkat — jadi
-        // tidak pernah berstatus mock location.
-        mock: false,
-      });
+      const result = await rpcAbsen(
+        {
+          ...context,
+          lastLatLong: formatLatLong(koordinat.latitude, koordinat.longitude),
+        },
+        {
+          checkType,
+          workCode: workCodeId,
+          isWfh,
+          withIjin: kirimIjin,
+          keterangan: kirimIjin ? keterangan.trim() : '',
+          typeIjin: kirimIjin ? typeIjin : 0,
+          // Koordinat selalu dari titik peta, bukan GPS perangkat — jadi
+          // tidak pernah berstatus mock location.
+          mock: false,
+        },
+      );
 
       if (result === null) {
-        setErrorAbsen('Server pusat tidak mengembalikan hasil absensi. Coba lagi beberapa saat.');
+        setErrorAbsen(
+          'Server pusat tidak mengembalikan hasil absensi. Coba lagi beberapa saat.',
+        );
         return;
       }
       if (result.absen === false) {
@@ -358,7 +405,9 @@ function BkdPresensi() {
         return;
       }
 
-      toast.success(`Absen ${labelCheckType(String(checkType))} tercatat pada ${getNowWIBTime().slice(0, 5)} WIB.`);
+      toast.success(
+        `Absen ${labelCheckType(String(checkType))} tercatat pada ${getNowWIBTime().slice(0, 5)} WIB.`,
+      );
       setDialogAbsenOpen(false);
       setKeterangan('');
       setKirimIjin(false);
@@ -371,26 +420,30 @@ function BkdPresensi() {
   };
 
   // Tombol kembali menutup dialog konfirmasi lebih dulu.
-  useBackButton(
-    dialogAbsenOpen,
-    () => {
-      if (!dialogAbsenOpen) return false;
-      setDialogAbsenOpen(false);
-      return true;
-    }
-  );
+  useBackButton(dialogAbsenOpen, () => {
+    if (!dialogAbsenOpen) return false;
+    setDialogAbsenOpen(false);
+    return true;
+  });
 
   if (!ready || !pegawai) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Presensi" subtitle="Hubungkan akun ke server pusat terlebih dahulu" icon={<Fingerprint className="w-5 h-5" />} />
+        <PageHeader
+          title="Presensi"
+          subtitle="Hubungkan akun ke server pusat terlebih dahulu"
+          icon={<Fingerprint className="w-5 h-5" />}
+        />
         <Card>
           <EmptyState
             message="Belum terhubung ke server pusat."
             hint="Kembali ke Beranda untuk login menggunakan NIP dan password presensi."
           />
           <div className="flex justify-center">
-            <ActionButton onClick={() => setActivePage('tabBeranda')} icon={<Fingerprint className="w-4 h-4" />}>
+            <ActionButton
+              onClick={() => setActivePage('tabBeranda')}
+              icon={<Fingerprint className="w-4 h-4" />}
+            >
               Ke Beranda
             </ActionButton>
           </div>
@@ -406,7 +459,15 @@ function BkdPresensi() {
         subtitle={`${pegawai.nama} · ${today}`}
         icon={<Fingerprint className="w-5 h-5" />}
         action={
-          <ActionButton variant="ghost" size="sm" onClick={() => void loadData()} icon={<RefreshCw className="w-4 h-4" />} aria-label="Muat ulang presensi" title="Muat ulang presensi" className="!p-2 sm:!px-3 sm:!py-1.5">
+          <ActionButton
+            variant="ghost"
+            size="sm"
+            onClick={() => void loadData()}
+            icon={<RefreshCw className="w-4 h-4" />}
+            aria-label="Muat ulang presensi"
+            title="Muat ulang presensi"
+            className="!p-2 sm:!px-3 sm:!py-1.5"
+          >
             <span className="hidden sm:inline">Muat Ulang</span>
           </ActionButton>
         }
@@ -419,18 +480,32 @@ function BkdPresensi() {
         <StatTile
           label="Absen Datang"
           value={jamMasukAktif ?? '--:--'}
-          hint={schedule?.jam.jam_masuk ? `Jadwal ${schedule.jam.jam_masuk}` : 'Jadwal belum tersedia'}
+          hint={
+            schedule?.jam.jam_masuk
+              ? `Jadwal ${schedule.jam.jam_masuk}`
+              : 'Jadwal belum tersedia'
+          }
           tone={jamMasukAktif ? 'emerald' : 'slate'}
         />
         <StatTile
           label="Absen Pulang"
           value={jamPulangAktif ?? '--:--'}
-          hint={schedule?.jam.jam_keluar ? `Jadwal ${schedule.jam.jam_keluar}` : 'Jadwal belum tersedia'}
+          hint={
+            schedule?.jam.jam_keluar
+              ? `Jadwal ${schedule.jam.jam_keluar}`
+              : 'Jadwal belum tersedia'
+          }
           tone={jamPulangAktif ? 'emerald' : 'slate'}
         />
         <StatTile
           label="Koordinat Dipakai"
-            value={koordinatSementara ? 'Sementara' : titikPakai ? 'Titik Peta' : 'Belum Ada'}
+          value={
+            koordinatSementara
+              ? 'Sementara'
+              : titikPakai
+                ? 'Titik Peta'
+                : 'Belum Ada'
+          }
           hint={
             koordinat
               ? `${koordinat.latitude.toFixed(5)}, ${koordinat.longitude.toFixed(5)}`
@@ -463,12 +538,15 @@ function BkdPresensi() {
                   <div className="flex-1 min-w-0">
                     <Dropdown
                       value={titikPakai?.id ?? ''}
-                      onChange={value => {
+                      onChange={(value) => {
                         void setTitikAktif(username, value)
                           .then(() => {
                             setKoordinatSementara(null);
-                            setTitikSaya(prev =>
-                              prev.map(item => ({ ...item, dipakai: item.id === value }))
+                            setTitikSaya((prev) =>
+                              prev.map((item) => ({
+                                ...item,
+                                dipakai: item.id === value,
+                              })),
                             );
                             segarkanTitik();
                             setDialogAbsenOpen(false);
@@ -477,8 +555,14 @@ function BkdPresensi() {
                       }}
                       opsi={
                         titikSaya.length === 0
-                          ? [{ value: '', label: 'Belum ada titik', disabled: true }]
-                          : titikSaya.map(item => ({
+                          ? [
+                              {
+                                value: '',
+                                label: 'Belum ada titik',
+                                disabled: true,
+                              },
+                            ]
+                          : titikSaya.map((item) => ({
                               value: item.id,
                               label: item.nama,
                               hint: `${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}`,
@@ -495,8 +579,12 @@ function BkdPresensi() {
                       const awal =
                         koordinatSementara ??
                         (titikPakai
-                          ? { latitude: titikPakai.latitude, longitude: titikPakai.longitude }
-                          : activeLocation?.latitude != null && activeLocation.longitude != null
+                          ? {
+                              latitude: titikPakai.latitude,
+                              longitude: titikPakai.longitude,
+                            }
+                          : activeLocation?.latitude != null &&
+                              activeLocation.longitude != null
                             ? {
                                 latitude: activeLocation.latitude,
                                 longitude: activeLocation.longitude,
@@ -522,7 +610,9 @@ function BkdPresensi() {
 
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 p-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500 dark:text-slate-400">Jarak ke titik server</span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Jarak ke titik server
+                    </span>
                     <span
                       className={`font-semibold ${
                         geofence.distance === null
@@ -539,7 +629,8 @@ function BkdPresensi() {
                   </div>
                   {koordinat && !geofence.withinRadius && (
                     <p className="text-amber-600 dark:text-amber-400">
-                      Di luar radius {geofence.radius} m; keputusan tetap ditentukan server.
+                      Di luar radius {geofence.radius} m; keputusan tetap
+                      ditentukan server.
                     </p>
                   )}
                 </div>
@@ -549,22 +640,23 @@ function BkdPresensi() {
             <Field label="Work Code">
               <Dropdown
                 value={workCodeId}
-                onChange={value => {
+                onChange={(value) => {
                   setWorkCodeId(value);
                   setDialogAbsenOpen(false);
                 }}
                 opsi={[
                   { value: '', label: '— Pilih work code —', disabled: true },
-                  ...workCodes.map(code => {
+                  ...workCodes.map((code) => {
                     const jam = code.jam;
-                    const potong = (v?: string) => (v && v.length >= 5 ? v.slice(0, 5) : '--:--');
+                    const potong = (v?: string) =>
+                      v && v.length >= 5 ? v.slice(0, 5) : '--:--';
                     // Work code EVENT bisa punya batas kosong; tampilkan
                     // "—" daripada "--:--" yang terbaca seperti error.
                     return {
                       value: String(code.id),
                       label: code.nama,
                       hint: `${potong(jam.jam_masuk)} – ${potong(jam.jam_keluar)} · buka ${potong(
-                        jam.jam_masuk_awal
+                        jam.jam_masuk_awal,
                       )} · tutup ${potong(jam.jam_keluar_akhir)}`,
                     };
                   }),
@@ -578,7 +670,7 @@ function BkdPresensi() {
 
             <Field label="Jenis Absensi">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {CHECK_TYPES.map(item => (
+                {CHECK_TYPES.map((item) => (
                   <button
                     key={item.value}
                     type="button"
@@ -592,8 +684,12 @@ function BkdPresensi() {
                         : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{item.label}</span>
-                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">{item.hint}</span>
+                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {item.label}
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      {item.hint}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -603,7 +699,7 @@ function BkdPresensi() {
               <Checkbox
                 checked={isWfh}
                 disabled={!hariWfh}
-                onChange={checked => {
+                onChange={(checked) => {
                   setIsWfh(checked);
                   setDialogAbsenOpen(false);
                 }}
@@ -614,7 +710,7 @@ function BkdPresensi() {
             <Field label="Serta Pengajuan Izin">
               <Checkbox
                 checked={kirimIjin}
-                onChange={checked => {
+                onChange={(checked) => {
                   setKirimIjin(checked);
                   setDialogAbsenOpen(false);
                 }}
@@ -627,7 +723,7 @@ function BkdPresensi() {
                 <Field label="Tipe Izin" className="sm:col-span-1">
                   <Dropdown
                     value={typeIjin}
-                    onChange={value => {
+                    onChange={(value) => {
                       setTypeIjin(value);
                       setDialogAbsenOpen(false);
                     }}
@@ -641,7 +737,9 @@ function BkdPresensi() {
                 <Field label="Keterangan" className="sm:col-span-2">
                   <Input
                     value={keterangan}
-                    onChange={event => setKeterangan(event.target.value.slice(0, 255))}
+                    onChange={(event) =>
+                      setKeterangan(event.target.value.slice(0, 255))
+                    }
                     placeholder="Alasan singkat izin hari ini"
                   />
                 </Field>
@@ -687,15 +785,25 @@ function BkdPresensi() {
                       <p className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                         {row.nama || pegawai.nama}
                       </p>
-                      <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                      <p className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                         {jamTampil(row.waktu) ?? '-'} · {row.jarak || '-'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 text-xs font-mono">
-                      <Badge tone={isCheckType(row.checktype, ABSEN_CHECK_TYPE.DATANG) ? 'blue' : 'violet'}>
+                    <div className="flex items-center gap-2 text-xs tabular-nums">
+                      <Badge
+                        tone={
+                          isCheckType(row.checktype, ABSEN_CHECK_TYPE.DATANG)
+                            ? 'blue'
+                            : 'violet'
+                        }
+                      >
                         {labelCheckType(row.checktype)}
                       </Badge>
-                      {row.approval_text && <Badge tone={row.approval ? 'emerald' : 'amber'}>{row.approval_text}</Badge>}
+                      {row.approval_text && (
+                        <Badge tone={row.approval ? 'emerald' : 'amber'}>
+                          {row.approval_text}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -734,25 +842,46 @@ function BkdPresensi() {
           }
         >
           <div className="space-y-4">
-              {errorAbsen && <Alert tone="rose">{errorAbsen}</Alert>}
+            {errorAbsen && <Alert tone="rose">{errorAbsen}</Alert>}
 
-              <div className="space-y-2 text-sm">
-                <ConfirmRow label="Waktu" value={`${getNowWIBTime().slice(0, 8)} WIB`} />
-                <ConfirmRow label="Work Code" value={selectedWorkCode?.nama ?? '-'} />
-                <ConfirmRow label="Tipe" value={labelCheckType(String(checkType))} />
-                <ConfirmRow label="Titik Absen" value={titikPakai?.nama ?? '-'} />
+            <div className="space-y-2 text-sm">
+              <ConfirmRow
+                label="Waktu"
+                value={`${getNowWIBTime().slice(0, 8)} WIB`}
+              />
+              <ConfirmRow
+                label="Work Code"
+                value={selectedWorkCode?.nama ?? '-'}
+              />
+              <ConfirmRow
+                label="Tipe"
+                value={labelCheckType(String(checkType))}
+              />
+              <ConfirmRow label="Titik Absen" value={titikPakai?.nama ?? '-'} />
+              <ConfirmRow
+                label="Koordinat"
+                value={
+                  koordinat
+                    ? `${koordinat.latitude.toFixed(6)}, ${koordinat.longitude.toFixed(6)}`
+                    : '-'
+                }
+              />
+              <ConfirmRow
+                label="Jarak ke Titik Server"
+                value={
+                  geofence.distance !== null
+                    ? `${Math.round(geofence.distance).toLocaleString('id-ID')} m`
+                    : '-'
+                }
+              />
+              <ConfirmRow label="WFH" value={isWfh ? 'Ya' : 'Tidak'} />
+              {kirimIjin && (
                 <ConfirmRow
-                  label="Koordinat"
-                  value={koordinat ? `${koordinat.latitude.toFixed(6)}, ${koordinat.longitude.toFixed(6)}` : '-'}
+                  label="Izin"
+                  value={TIPE_IJIN_LABEL[typeIjin] ?? typeIjin}
                 />
-                <ConfirmRow
-                  label="Jarak ke Titik Server"
-                  value={geofence.distance !== null ? `${Math.round(geofence.distance).toLocaleString('id-ID')} m` : '-'}
-                />
-                <ConfirmRow label="WFH" value={isWfh ? 'Ya' : 'Tidak'} />
-                {kirimIjin && <ConfirmRow label="Izin" value={TIPE_IJIN_LABEL[typeIjin] ?? typeIjin} />}
-              </div>
-
+              )}
+            </div>
           </div>
         </Modal>
       )}
@@ -769,7 +898,7 @@ function BkdPresensi() {
           title="Pilih Titik Absen"
           footer={
             <div className="flex w-full items-center justify-between gap-3">
-              <span className="min-w-0 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="min-w-0 truncate tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
                 {drafPeta
                   ? `${drafPeta.latitude.toFixed(6)}, ${drafPeta.longitude.toFixed(6)}`
                   : 'Pilih koordinat'}
@@ -805,7 +934,7 @@ function BkdPresensi() {
             <PetaAbsen
               titik={titikPeta}
               draggableId={drafPeta ? '__draf__' : null}
-              onKlikPeta={koordinat => {
+              onKlikPeta={(koordinat) => {
                 setDrafPeta(koordinat);
                 setDialogAbsenOpen(false);
               }}
@@ -816,12 +945,19 @@ function BkdPresensi() {
           </div>
         </Modal>
       )}
-
     </div>
   );
 }
 
-function ConfirmRow({ label, value, tone }: { label: string; value: string; tone?: 'emerald' | 'rose' }) {
+function ConfirmRow({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: 'emerald' | 'rose';
+}) {
   const color =
     tone === 'emerald'
       ? 'text-emerald-600 dark:text-emerald-400'
@@ -830,8 +966,12 @@ function ConfirmRow({ label, value, tone }: { label: string; value: string; tone
         : 'text-slate-700 dark:text-slate-200';
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
-      <span className={`text-xs font-semibold text-right truncate ${color}`}>{value}</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400">
+        {label}
+      </span>
+      <span className={`text-xs font-semibold text-right truncate ${color}`}>
+        {value}
+      </span>
     </div>
   );
 }

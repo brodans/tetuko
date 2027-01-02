@@ -3,7 +3,12 @@
  * Adapted for unified app (profile-aware EP base via header/cookie handled by proxy).
  */
 
-import { apiUrl, ensureTauriApiBase, getTauriApiBase, rebaseTauriApiUrlToCurrent } from './apiBase';
+import {
+  apiUrl,
+  ensureTauriApiBase,
+  getTauriApiBase,
+  rebaseTauriApiUrlToCurrent,
+} from './apiBase';
 
 const PROXY = '/ep';
 function epUrl(pathAfterEp: string) {
@@ -19,7 +24,9 @@ export function setWebPresensiEpBase(base: string | null | undefined) {
 function isTauriRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   const win = window as unknown as Record<string, unknown>;
-  return Boolean(win.__TAURI__ || win.__TAURI_INTERNALS__ || win.__TAURI_METADATA__);
+  return Boolean(
+    win.__TAURI__ || win.__TAURI_INTERNALS__ || win.__TAURI_METADATA__,
+  );
 }
 
 const PESAN_JARINGAN = isTauriRuntime()
@@ -45,10 +52,16 @@ async function req(url: string, opts: RequestInit = {}): Promise<Response> {
   try {
     const res = await doFetch(targetUrl);
     // Proxy lokal dapat mengembalikan error terstruktur jika upstream diblokir Cloudflare challenge.
-    if (res.status === 502 && res.headers.get('x-tetuko-ep-challenge') === '1') {
+    if (
+      res.status === 502 &&
+      res.headers.get('x-tetuko-ep-challenge') === '1'
+    ) {
       try {
         const j = await res.clone().json();
-        const msg = (j && (j.error || j.message)) ? String(j.error || j.message) : 'Upstream presensi diblokir Cloudflare challenge.';
+        const msg =
+          j && (j.error || j.message)
+            ? String(j.error || j.message)
+            : 'Upstream presensi diblokir Cloudflare challenge.';
         const err = new Error(msg);
         (err as any).epChallenge = true;
         (err as any).status = 502;
@@ -109,7 +122,10 @@ export function teksSatu(html: string): string {
 }
 
 function selAdmin(baris: string, kelas: string): string {
-  const re = new RegExp(`<td[^>]*sf_admin_list_td_${kelas}\\b[^>]*>([\\s\\S]*?)<\\/td>`, 'i');
+  const re = new RegExp(
+    `<td[^>]*sf_admin_list_td_${kelas}\\b[^>]*>([\\s\\S]*?)<\\/td>`,
+    'i',
+  );
   const m = baris.match(re);
   return m ? m[1] : '';
 }
@@ -140,13 +156,20 @@ function isHalamanLogin(html: string): boolean {
   return html.includes('m_user[email]') && html.includes('m_user[CAPTCHA]');
 }
 
-type ApiError = Error & { sesiHabis?: boolean; perluCaptchaBaru?: boolean; jenis?: string };
+type ApiError = Error & {
+  sesiHabis?: boolean;
+  perluCaptchaBaru?: boolean;
+  jenis?: string;
+};
 
 function pesanLoginLebihJelas(pesan: string): string {
   const t = pesan.toLowerCase().replace(/\s+/g, ' ');
-  const polaNip = /(?:email|e-?mail|nip|username|user|akun).{0,60}(?:salah|keliru|tidak valid|tidak cocok|tidak ditemukan|tidak terdaftar|invalid|incorrect|wrong|not found|not registered|does not exist)|(?:salah|keliru|tidak valid|tidak cocok|tidak ditemukan|tidak terdaftar|invalid|incorrect|wrong|not found|not registered|does not exist).{0,60}(?:email|e-?mail|nip|username|user|akun)/i;
-  const polaPassword = /(?:password|kata sandi|sandi).{0,60}(?:salah|keliru|tidak valid|tidak cocok|tidak sesuai|invalid|incorrect|wrong)|(?:salah|keliru|tidak valid|tidak cocok|tidak sesuai|invalid|incorrect|wrong).{0,60}(?:password|kata sandi|sandi)/i;
-  const polaCaptcha = /(?:captcha|capcha|kode verifikasi).{0,60}(?:salah|keliru|tidak valid|tidak cocok|invalid|incorrect|wrong)|(?:salah|keliru|tidak valid|tidak cocok|invalid|incorrect|wrong).{0,60}(?:captcha|capcha|kode verifikasi)/i;
+  const polaNip =
+    /(?:email|e-?mail|nip|username|user|akun).{0,60}(?:salah|keliru|tidak valid|tidak cocok|tidak ditemukan|tidak terdaftar|invalid|incorrect|wrong|not found|not registered|does not exist)|(?:salah|keliru|tidak valid|tidak cocok|tidak ditemukan|tidak terdaftar|invalid|incorrect|wrong|not found|not registered|does not exist).{0,60}(?:email|e-?mail|nip|username|user|akun)/i;
+  const polaPassword =
+    /(?:password|kata sandi|sandi).{0,60}(?:salah|keliru|tidak valid|tidak cocok|tidak sesuai|invalid|incorrect|wrong)|(?:salah|keliru|tidak valid|tidak cocok|tidak sesuai|invalid|incorrect|wrong).{0,60}(?:password|kata sandi|sandi)/i;
+  const polaCaptcha =
+    /(?:captcha|capcha|kode verifikasi).{0,60}(?:salah|keliru|tidak valid|tidak cocok|invalid|incorrect|wrong)|(?:salah|keliru|tidak valid|tidak cocok|invalid|incorrect|wrong).{0,60}(?:captcha|capcha|kode verifikasi)/i;
   const kategori = [polaNip.test(t), polaPassword.test(t), polaCaptcha.test(t)];
   if (kategori.filter(Boolean).length !== 1) return pesan;
   if (kategori[0]) return 'Email / NIP tidak terdaftar.';
@@ -156,7 +179,8 @@ function pesanLoginLebihJelas(pesan: string): string {
 
 function teksErrorLogin(html: string): string {
   const pesan: string[] = [];
-  const elemenError = /<(?:div|span|p)\b(?=[^>]*\bclass\s*=\s*(["'])[^"']*(?:alert-danger|help-block|invalid-feedback|text-danger|error)[^"']*\1)[^>]*>([\s\S]*?)<\/(?:div|span|p)>/gi;
+  const elemenError =
+    /<(?:div|span|p)\b(?=[^>]*\bclass\s*=\s*(["'])[^"']*(?:alert-danger|help-block|invalid-feedback|text-danger|error)[^"']*\1)[^>]*>([\s\S]*?)<\/(?:div|span|p)>/gi;
   for (const cocok of html.matchAll(elemenError)) {
     const tx = cocok[2]
       .replace(/<[^>]*>/g, ' ')
@@ -185,17 +209,35 @@ function pastikanBukanLogin(html: string): void {
 // Captcha + login
 // ---------------------------------------------------------------------------
 
-export interface CaptchaResult { url: string; blob: Blob; }
+export interface CaptchaResult {
+  url: string;
+  blob: Blob;
+}
 
 export async function muatCaptcha(): Promise<CaptchaResult> {
   // Coba beberapa variasi endpoint karena tiap server/portal (Jatim/Madiun/mirror)
   // bisa memakai path captcha berbeda.
   const kandidat: Array<{ init: string; captcha: string }> = [
-    { init: epUrl('/p/'), captcha: epUrl(`/p/captcha?r=${Math.random()}&reload=1`) },
-    { init: epUrl('/'), captcha: epUrl(`/captcha?r=${Math.random()}&reload=1`) },
-    { init: epUrl('/index.php/p/'), captcha: epUrl(`/index.php/p/captcha?r=${Math.random()}&reload=1`) },
-    { init: epUrl('/index.php/'), captcha: epUrl(`/index.php/captcha?r=${Math.random()}&reload=1`) },
-    { init: epUrl('/p/'), captcha: epUrl(`/captcha?r=${Math.random()}&reload=1`) },
+    {
+      init: epUrl('/p/'),
+      captcha: epUrl(`/p/captcha?r=${Math.random()}&reload=1`),
+    },
+    {
+      init: epUrl('/'),
+      captcha: epUrl(`/captcha?r=${Math.random()}&reload=1`),
+    },
+    {
+      init: epUrl('/index.php/p/'),
+      captcha: epUrl(`/index.php/p/captcha?r=${Math.random()}&reload=1`),
+    },
+    {
+      init: epUrl('/index.php/'),
+      captcha: epUrl(`/index.php/captcha?r=${Math.random()}&reload=1`),
+    },
+    {
+      init: epUrl('/p/'),
+      captcha: epUrl(`/captcha?r=${Math.random()}&reload=1`),
+    },
   ];
 
   let lastStatus = 0;
@@ -203,12 +245,20 @@ export async function muatCaptcha(): Promise<CaptchaResult> {
 
   for (const k of kandidat) {
     try {
-      try { await req(k.init); } catch { /* init best-effort untuk set cookie/session */ }
+      try {
+        await req(k.init);
+      } catch {
+        /* init best-effort untuk set cookie/session */
+      }
       const res = await req(k.captcha);
       lastStatus = res.status;
       if (!res.ok) continue;
       const blob = await res.blob();
-      const ct = (res.headers.get('content-type') || blob.type || '').toLowerCase();
+      const ct = (
+        res.headers.get('content-type') ||
+        blob.type ||
+        ''
+      ).toLowerCase();
       // Pastikan benar-benar gambar (bukan HTML error/login)
       if (blob.size < 32) continue;
       if (ct && !ct.includes('image') && !ct.includes('octet-stream')) {
@@ -222,13 +272,20 @@ export async function muatCaptcha(): Promise<CaptchaResult> {
   }
 
   if (lastStatus) throw new Error(`Gagal memuat captcha (HTTP ${lastStatus})`);
-  if (lastErr instanceof Error) throw new Error(`Gagal memuat captcha — ${lastErr.message}`);
+  if (lastErr instanceof Error)
+    throw new Error(`Gagal memuat captcha — ${lastErr.message}`);
   throw new Error('Gagal memuat captcha (tidak ada endpoint yang cocok).');
 }
 
-
-
-export async function login({ nip, password, captcha }: { nip: string; password: string; captcha: string }): Promise<boolean> {
+export async function login({
+  nip,
+  password,
+  captcha,
+}: {
+  nip: string;
+  password: string;
+  captcha: string;
+}): Promise<boolean> {
   const body = new URLSearchParams({
     'm_user[email]': nip.replace(/\s/g, ''),
     'm_user[password]': password.replace(/\s/g, ''),
@@ -241,7 +298,9 @@ export async function login({ nip, password, captcha }: { nip: string; password:
   });
   const html = await res.text();
   if (isHalamanLogin(html)) {
-    const pesan = teksErrorLogin(html) || 'Login gagal (periksa NIP, password, dan captcha).';
+    const pesan =
+      teksErrorLogin(html) ||
+      'Login gagal (periksa NIP, password, dan captcha).';
     const err = new Error(pesanLoginLebihJelas(pesan)) as ApiError;
     err.perluCaptchaBaru = true;
     err.jenis = /captcha/i.test(pesan) ? 'captcha' : 'kredensial';
@@ -253,16 +312,23 @@ export async function login({ nip, password, captcha }: { nip: string; password:
       const data = JSON.parse(html) as { error?: unknown; detail?: unknown };
       if (typeof data.error === 'string') {
         pesan = data.error;
-        if (typeof data.detail === 'string' && data.detail) pesan += `: ${data.detail}`;
+        if (typeof data.detail === 'string' && data.detail)
+          pesan += `: ${data.detail}`;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new Error(pesan);
   }
   return true;
 }
 
 export async function logout(): Promise<void> {
-  try { await fetch(epUrl('/p/default/logout'), { credentials: 'include' }); } catch { /* ignore */ }
+  try {
+    await fetch(epUrl('/p/default/logout'), { credentials: 'include' });
+  } catch {
+    /* ignore */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -270,14 +336,39 @@ export async function logout(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export interface BarisKehadiran {
-  id: string | null; idMap: string | null; nama: string; nip: string; statusPegawai: string;
-  lat: number | null; lng: number | null; alamatPresensi: string; unitKerja: string; alamatRumah: string;
-  jarak: string; checktype: string; imei: string; disetujui: boolean | null; waktuApproval: string;
-  created_at: string; timezone: string; wfh: string; workCode: string;
+  id: string | null;
+  idMap: string | null;
+  nama: string;
+  nip: string;
+  statusPegawai: string;
+  lat: number | null;
+  lng: number | null;
+  alamatPresensi: string;
+  unitKerja: string;
+  alamatRumah: string;
+  jarak: string;
+  checktype: string;
+  imei: string;
+  disetujui: boolean | null;
+  waktuApproval: string;
+  created_at: string;
+  timezone: string;
+  wfh: string;
+  workCode: string;
 }
-export interface ProfilPegawaiWeb { nama: string; nip: string; }
-export interface HasilImei { imei: string | null; profil: ProfilPegawaiWeb | null; }
-export interface HasilKehadiran { baris: BarisKehadiran[]; halaman: number; totalHalaman: number; }
+export interface ProfilPegawaiWeb {
+  nama: string;
+  nip: string;
+}
+export interface HasilImei {
+  imei: string | null;
+  profil: ProfilPegawaiWeb | null;
+}
+export interface HasilKehadiran {
+  baris: BarisKehadiran[];
+  halaman: number;
+  totalHalaman: number;
+}
 
 export function extractImeis(html: string): string[] {
   const norm = html.replace(/\s+/g, ' ');
@@ -308,13 +399,22 @@ export function parseKehadiran(html: string): BarisKehadiran[] {
     const koord = selLatlong.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
     const idMap = (selLatlong.match(/latlong=(\d+)/i) || [])[1] || null;
     const bagianLatlong = bagian(selLatlong);
-    const alamatPresensi = bagianLatlong.slice(1).join(' ').replace(/^[-\d.,\s]+/, '').trim();
+    const alamatPresensi = bagianLatlong
+      .slice(1)
+      .join(' ')
+      .replace(/^[-\d.,\s]+/, '')
+      .trim();
     const selDept = bagian(selAdmin(r, 'departemen'));
     const selApproval = selAdmin(r, 'approval');
     const bagianApproval = bagian(selApproval);
-    const disetujui = /fa-check/i.test(selApproval) ? true : /fa-times/i.test(selApproval) ? false : null;
+    const disetujui = /fa-check/i.test(selApproval)
+      ? true
+      : /fa-times/i.test(selApproval)
+        ? false
+        : null;
     hasil.push({
-      id: (r.match(/name="ids\[\]"\s+value="(\d+)"/i) || [])[1] || idMap || null,
+      id:
+        (r.match(/name="ids\[\]"\s+value="(\d+)"/i) || [])[1] || idMap || null,
       idMap,
       nama: selPegawai[0] || '',
       nip: selPegawai[1] || '',
@@ -348,26 +448,40 @@ export async function ambilImei(): Promise<HasilImei> {
   return { imei: imeis[0] || null, profil };
 }
 
-export async function ambilKehadiran({ halaman = 1 }: { halaman?: number } = {}): Promise<HasilKehadiran> {
+export async function ambilKehadiran({
+  halaman = 1,
+}: { halaman?: number } = {}): Promise<HasilKehadiran> {
   const suffix = halaman > 1 ? `?page=${halaman}` : '';
   const url = epUrl(`/p/checkinout${suffix}`);
   const res = await req(url);
   if (!res.ok) throw new Error(`Gagal memuat kehadiran (HTTP ${res.status})`);
   const html = await res.text();
   pastikanBukanLogin(html);
-  return { baris: parseKehadiran(html), halaman, totalHalaman: hitungTotalHalaman(html) };
+  return {
+    baris: parseKehadiran(html),
+    halaman,
+    totalHalaman: hitungTotalHalaman(html),
+  };
 }
 
-export interface KoordinatPresisi { lat: number | null; lng: number | null; }
+export interface KoordinatPresisi {
+  lat: number | null;
+  lng: number | null;
+}
 
 export function parseLatlong(html: string): KoordinatPresisi {
   const lat = (html.match(/Latitude\s*:\s*(-?\d+(?:\.\d+)?)/i) || [])[1];
   const lng = (html.match(/Longitude\s*:\s*(-?\d+(?:\.\d+)?)/i) || [])[1];
-  return { lat: lat ? parseFloat(lat) : null, lng: lng ? parseFloat(lng) : null };
+  return {
+    lat: lat ? parseFloat(lat) : null,
+    lng: lng ? parseFloat(lng) : null,
+  };
 }
 
 export async function ambilLatlong(idMap: string): Promise<KoordinatPresisi> {
-  const res = await req(epUrl(`/p/checkinout/load/action?latlong=${encodeURIComponent(idMap)}`));
+  const res = await req(
+    epUrl(`/p/checkinout/load/action?latlong=${encodeURIComponent(idMap)}`),
+  );
   if (!res.ok) throw new Error(`Gagal memuat lokasi (HTTP ${res.status})`);
   return parseLatlong(await res.text());
 }
@@ -376,16 +490,28 @@ export async function ambilLatlong(idMap: string): Promise<KoordinatPresisi> {
 // Detail pegawai (tersedia untuk profil Jatim; profil lain menyesuaikan tab)
 // ---------------------------------------------------------------------------
 
-export interface TabelData { header: string[]; baris: string[][]; }
+export interface TabelData {
+  header: string[];
+  baris: string[][];
+}
 export interface DetailPegawai {
-  profil: Record<string, string>; foto: string | null; idPegawai: string | null; urlIjin: string | null;
-  logLogin: TabelData | null; fotoUpload: TabelData | null;
+  profil: Record<string, string>;
+  foto: string | null;
+  idPegawai: string | null;
+  urlIjin: string | null;
+  logLogin: TabelData | null;
+  fotoUpload: TabelData | null;
 }
 
-export function tabelDenganHeader(html: string, pola: RegExp): TabelData | null {
+export function tabelDenganHeader(
+  html: string,
+  pola: RegExp,
+): TabelData | null {
   const tabelSemua = html.match(/<table[\s\S]*?<\/table>/gi) || [];
   for (const t of tabelSemua) {
-    const header = (t.match(/<th[^>]*>[\s\S]*?<\/th>/gi) || []).map((x) => teksSatu(x));
+    const header = (t.match(/<th[^>]*>[\s\S]*?<\/th>/gi) || []).map((x) =>
+      teksSatu(x),
+    );
     if (!header.some((h) => pola.test(h))) continue;
     const baris = (t.match(/<tr[\s\S]*?<\/tr>/gi) || [])
       .filter((r) => /<td/i.test(r))
@@ -397,17 +523,23 @@ export function tabelDenganHeader(html: string, pola: RegExp): TabelData | null 
 
 export function parseDetailPegawai(html: string): DetailPegawai {
   const profil: Record<string, string> = {};
-  const reProfil = /<td[^>]*>\s*([^<>]{1,40}?)\s*<\/td>\s*<td[^>]*>\s*:\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/gi;
+  const reProfil =
+    /<td[^>]*>\s*([^<>]{1,40}?)\s*<\/td>\s*<td[^>]*>\s*:\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/gi;
   let mp: RegExpExecArray | null;
   while ((mp = reProfil.exec(html))) {
     const label = teksSatu(mp[1]);
     if (label) profil[label] = teksSatu(mp[2]);
   }
-  const foto = (html.match(/<img[^>]*width="150px"[^>]*src="([^"]+)"/i) || [])[1] || null;
-  const idPegawai = (html.match(/\/(?:index\.php\/)?pegawai\/(\d+)\/ijins/i) || [])[1] || null;
+  const foto =
+    (html.match(/<img[^>]*width="150px"[^>]*src="([^"]+)"/i) || [])[1] || null;
+  const idPegawai =
+    (html.match(/\/(?:index\.php\/)?pegawai\/(\d+)\/ijins/i) || [])[1] || null;
   const urlIjin = idPegawai ? `/p/pegawai/${idPegawai}/ijins` : null;
   return {
-    profil, foto, idPegawai, urlIjin,
+    profil,
+    foto,
+    idPegawai,
+    urlIjin,
     logLogin: tabelDenganHeader(html, /^imei$/i),
     fotoUpload: tabelDenganHeader(html, /tanggal upload/i),
   };
@@ -415,7 +547,8 @@ export function parseDetailPegawai(html: string): DetailPegawai {
 
 export async function ambilDetailPegawai(): Promise<DetailPegawai> {
   const res = await req(epUrl('/p/pegawai/details/action'));
-  if (!res.ok) throw new Error(`Gagal memuat detail pegawai (HTTP ${res.status})`);
+  if (!res.ok)
+    throw new Error(`Gagal memuat detail pegawai (HTTP ${res.status})`);
   const html = await res.text();
   pastikanBukanLogin(html);
   return parseDetailPegawai(html);
@@ -426,11 +559,25 @@ export async function ambilDetailPegawai(): Promise<DetailPegawai> {
 // ---------------------------------------------------------------------------
 
 export interface BarisIjin {
-  id: string | null; nama: string; nip: string; unitKerja: string; tipeIjin: string; jenisIjin: string;
-  tglIjin: string; alasan: string; catatan: string; berkas: string | null; disetujui: boolean | null;
-  approvalAt: string; createdAt: string;
+  id: string | null;
+  nama: string;
+  nip: string;
+  unitKerja: string;
+  tipeIjin: string;
+  jenisIjin: string;
+  tglIjin: string;
+  alasan: string;
+  catatan: string;
+  berkas: string | null;
+  disetujui: boolean | null;
+  approvalAt: string;
+  createdAt: string;
 }
-export interface HasilPerizinan { baris: BarisIjin[]; halaman: number; totalHalaman: number; }
+export interface HasilPerizinan {
+  baris: BarisIjin[];
+  halaman: number;
+  totalHalaman: number;
+}
 
 function ambilBerkasDari(html: string): string | null {
   const m = String(html).match(/(?:href|src)="([^"]*uploads\/[^"]+)"/i);
@@ -471,22 +618,38 @@ export function parsePerizinan(html: string): BarisIjin[] {
   return hasil;
 }
 
-export async function ambilPerizinan({ halaman = 1 }: { halaman?: number } = {}): Promise<HasilPerizinan> {
+export async function ambilPerizinan({
+  halaman = 1,
+}: { halaman?: number } = {}): Promise<HasilPerizinan> {
   const suffix = halaman > 1 ? `?page=${halaman}` : '';
   const res = await req(epUrl(`/p/perizinan${suffix}`));
   if (!res.ok) throw new Error(`Gagal memuat perizinan (HTTP ${res.status})`);
   const html = await res.text();
   pastikanBukanLogin(html);
-  return { baris: parsePerizinan(html), halaman, totalHalaman: hitungTotalHalaman(html) };
+  return {
+    baris: parsePerizinan(html),
+    halaman,
+    totalHalaman: hitungTotalHalaman(html),
+  };
 }
 
-export async function ambilIjinPegawai(idPegawai: string, { halaman = 1 }: { halaman?: number } = {}): Promise<HasilPerizinan> {
+export async function ambilIjinPegawai(
+  idPegawai: string,
+  { halaman = 1 }: { halaman?: number } = {},
+): Promise<HasilPerizinan> {
   const suffix = halaman > 1 ? `?page=${halaman}` : '';
-  const res = await req(epUrl(`/p/pegawai/${encodeURIComponent(idPegawai)}/ijins${suffix}`));
-  if (!res.ok) throw new Error(`Gagal memuat perizinan pegawai (HTTP ${res.status})`);
+  const res = await req(
+    epUrl(`/p/pegawai/${encodeURIComponent(idPegawai)}/ijins${suffix}`),
+  );
+  if (!res.ok)
+    throw new Error(`Gagal memuat perizinan pegawai (HTTP ${res.status})`);
   const html = await res.text();
   pastikanBukanLogin(html);
-  return { baris: parsePerizinan(html), halaman, totalHalaman: hitungTotalHalaman(html) };
+  return {
+    baris: parsePerizinan(html),
+    halaman,
+    totalHalaman: hitungTotalHalaman(html),
+  };
 }
 
 export function urlBerkas(path: string | null | undefined): string | null {
@@ -498,9 +661,13 @@ export function urlBerkas(path: string | null | undefined): string | null {
     // (webview tidak punya cookie/session ke domain asli dan host tertentu bisa diblokir).
     try {
       const u = new URL(p);
-      const internal = /(presensi|absen|epresensi)/i.test(u.hostname) || u.pathname.includes('/p/');
+      const internal =
+        /(presensi|absen|epresensi)/i.test(u.hostname) ||
+        u.pathname.includes('/p/');
       if (internal) return apiUrl(`${PROXY}${u.pathname}${u.search}`);
-    } catch { /* abaikan */ }
+    } catch {
+      /* abaikan */
+    }
     return p;
   }
   if (p.startsWith('/ep/')) return apiUrl(p);
@@ -508,7 +675,9 @@ export function urlBerkas(path: string | null | undefined): string | null {
   return apiUrl(`${PROXY}/${p.replace(/^\/+/, '')}`);
 }
 
-export async function ambilBerkas(path: string): Promise<{ blob: Blob; contentType: string }> {
+export async function ambilBerkas(
+  path: string,
+): Promise<{ blob: Blob; contentType: string }> {
   const url = urlBerkas(path);
   if (!url) throw new Error('Path berkas tidak valid.');
   const res = await req(url);

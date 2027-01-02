@@ -35,7 +35,12 @@ import type { ServerContext } from '../lib/apiCalls';
 function titikSama(a: TitikAbsen | null, b: TitikAbsen | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.id === b.id && a.latitude === b.latitude && a.longitude === b.longitude && a.dipakai === b.dipakai;
+  return (
+    a.id === b.id &&
+    a.latitude === b.latitude &&
+    a.longitude === b.longitude &&
+    a.dipakai === b.dipakai
+  );
 }
 
 export function useServerContext() {
@@ -46,7 +51,10 @@ export function useServerContext() {
   // Titik absen aktif dibaca ulang tiap 5 detik + tiap halaman difokuskan,
   // supaya perubahan di Lokasi Absen langsung terpakai di panggilan
   // berikutnya tanpa perlu memuat ulang.
-  const [titikState, setTitikState] = useState<{ username: string; titik: TitikAbsen | null }>({
+  const [titikState, setTitikState] = useState<{
+    username: string;
+    titik: TitikAbsen | null;
+  }>({
     username,
     titik: null,
   });
@@ -54,7 +62,7 @@ export function useServerContext() {
   const titik = titikState.username === username ? titikState.titik : null;
 
   /**
-  * Baca ulang titik aktif **sekarang juga**, tanpa menunggu polling.
+   * Baca ulang titik aktif **sekarang juga**, tanpa menunggu polling.
    *
    * ⚠️ Ada polling 5 detik supaya perubahan dari halaman Lokasi Absen
    * terpakai di panggilan berikutnya tanpa perlu memuat ulang. Tapi polling
@@ -68,11 +76,11 @@ export function useServerContext() {
    * Dipanggil juga oleh halaman Presensi setiap kali titik berubah di sana,
    * jadi `context` ikut terbarui pada frame yang sama.
    *
-  * ## Kenapa hasilnya dibandingkan sebelum menyimpan state
+   * ## Kenapa hasilnya dibandingkan sebelum menyimpan state
    *
-  * `bacaTitikAktif()` membaca record IndexedDB dan membentuk objek baru.
-  * Dua pembacaan berturut-turut bisa menghasilkan objek yang identik isinya
-  * tetapi berbeda identitasnya, dan `setState` membandingkan dengan `Object.is`.
+   * `bacaTitikAktif()` membaca record IndexedDB dan membentuk objek baru.
+   * Dua pembacaan berturut-turut bisa menghasilkan objek yang identik isinya
+   * tetapi berbeda identitasnya, dan `setState` membandingkan dengan `Object.is`.
    *
    * Tanpa perbandingan, polling 5 detik membuat state "berubah" terus —
    * komponen merender ulang, `context` dihitung ulang, dan `loadData` yang
@@ -85,9 +93,10 @@ export function useServerContext() {
     try {
       const baru = await bacaTitikAktif(username);
       if (nomor !== nomorBaca.current) return;
-      setTitikState(lama => {
+      setTitikState((lama) => {
         const titikLama = lama.username === username ? lama.titik : null;
-        if (titikSama(titikLama, baru) && lama.username === username) return lama;
+        if (titikSama(titikLama, baru) && lama.username === username)
+          return lama;
         return { username, titik: baru };
       });
     } catch {
@@ -158,20 +167,25 @@ export function useServerContext() {
        */
       imei: config.imei || pegawai?.imei || idPerangkat(username),
     }),
-    [pegawai?.apiKey, pegawai?.imei, config.imei, lastLatLong, username]
+    [pegawai?.apiKey, pegawai?.imei, config.imei, lastLatLong, username],
   );
 
   // Simpan koordinat terakhir supaya request berikutnya tidak kosong.
   useEffect(() => {
     if (!lastLatLong) return;
-    setConfig(prev => (prev.lastLatLong === lastLatLong ? prev : { ...prev, lastLatLong }));
+    setConfig((prev) =>
+      prev.lastLatLong === lastLatLong ? prev : { ...prev, lastLatLong },
+    );
   }, [lastLatLong, setConfig]);
 
   useEffect(() => {
     setReady(Boolean(pegawai?.apiKey));
   }, [pegawai?.apiKey]);
 
-  const refresh = useCallback(() => setReady(Boolean(pegawai?.apiKey)), [pegawai?.apiKey]);
+  const refresh = useCallback(
+    () => setReady(Boolean(pegawai?.apiKey)),
+    [pegawai?.apiKey],
+  );
 
   return { context, ready, refresh, titikAbsen: titik, segarkanTitik };
 }

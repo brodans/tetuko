@@ -77,7 +77,6 @@ pub struct BkdContext {
     pub nip: String,
 }
 
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LocationPoint {
     #[serde(default)]
@@ -123,7 +122,6 @@ pub struct UnifiedPreset {
     #[serde(default)]
     pub aktif: bool,
 }
-
 
 pub struct AutomationManager {
     pub state: RwLock<AutomationStateFile>,
@@ -229,7 +227,12 @@ fn time_in_range_str(chosen: &str, start: &str, end: &str) -> bool {
     in_range(s, e, c)
 }
 
-fn deterministic_time_in_range(preset_id: &str, tanggal: &str, start: &str, end: &str) -> Option<String> {
+fn deterministic_time_in_range(
+    preset_id: &str,
+    tanggal: &str,
+    start: &str,
+    end: &str,
+) -> Option<String> {
     let s = parse_hhmm(start)?;
     let e = parse_hhmm(end)?;
     let sm = s.hour() * 60 + s.minute();
@@ -257,7 +260,8 @@ fn check_type_for(tipe: &str) -> i32 {
 
 fn friendly_reqwest_error(e: &reqwest::Error) -> String {
     if e.is_timeout() {
-        return "Koneksi timeout - server tidak merespons. Periksa internet atau coba lagi.".to_string();
+        return "Koneksi timeout - server tidak merespons. Periksa internet atau coba lagi."
+            .to_string();
     }
     if e.is_connect() {
         return "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.".to_string();
@@ -266,7 +270,11 @@ fn friendly_reqwest_error(e: &reqwest::Error) -> String {
         return "Gagal mengirim permintaan ke server. Periksa koneksi internet.".to_string();
     }
     let s = e.to_string().to_lowercase();
-    if s.contains("dns") || s.contains("resolve") || s.contains("name or service not known") || s.contains("failed to lookup") {
+    if s.contains("dns")
+        || s.contains("resolve")
+        || s.contains("name or service not known")
+        || s.contains("failed to lookup")
+    {
         return "Gagal menemukan server (DNS). Periksa koneksi internet.".to_string();
     }
     if s.contains("ssl") || s.contains("tls") || s.contains("certificate") {
@@ -290,18 +298,32 @@ fn strip_jpeg_exif_bytes(bytes: &[u8]) -> Vec<u8> {
             return out;
         }
         // Lewati filler 0xFF
-        while i < bytes.len() && bytes[i] == 0xFF { i += 1; }
-        if i >= bytes.len() { break; }
+        while i < bytes.len() && bytes[i] == 0xFF {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
         let marker = bytes[i];
         i += 1;
-        if marker == 0xD9 { // EOI
+        if marker == 0xD9 {
+            // EOI
             out.extend_from_slice(&[0xFF, 0xD9]);
             return out;
         }
-        if marker == 0xDA { // SOS: salin header SOS + sisa stream
-            if i + 2 > bytes.len() { out.extend_from_slice(&[0xFF, 0xDA]); out.extend_from_slice(&bytes[i..]); return out; }
+        if marker == 0xDA {
+            // SOS: salin header SOS + sisa stream
+            if i + 2 > bytes.len() {
+                out.extend_from_slice(&[0xFF, 0xDA]);
+                out.extend_from_slice(&bytes[i..]);
+                return out;
+            }
             let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
-            if i + seg_len > bytes.len() { out.extend_from_slice(&[0xFF, 0xDA]); out.extend_from_slice(&bytes[i..]); return out; }
+            if i + seg_len > bytes.len() {
+                out.extend_from_slice(&[0xFF, 0xDA]);
+                out.extend_from_slice(&bytes[i..]);
+                return out;
+            }
             out.extend_from_slice(&[0xFF, 0xDA]);
             out.extend_from_slice(&bytes[i..i + seg_len]);
             i += seg_len;
@@ -313,7 +335,9 @@ fn strip_jpeg_exif_bytes(bytes: &[u8]) -> Vec<u8> {
             out.extend_from_slice(&[0xFF, marker]);
             continue;
         }
-        if i + 2 > bytes.len() { break; }
+        if i + 2 > bytes.len() {
+            break;
+        }
         let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
         if seg_len < 2 || i + seg_len > bytes.len() {
             // panjang tidak valid: salin sisa agar aman
@@ -347,7 +371,9 @@ fn strip_data_url(data_url: &str) -> (String, String) {
             let meta = &data_url[5..idx];
             let mime = meta.split(';').next().unwrap_or("image/jpeg").to_string();
             let b64 = data_url[idx + 1..].to_string();
-            let cleaned = if mime.eq_ignore_ascii_case("image/jpeg") || mime.eq_ignore_ascii_case("image/jpg") {
+            let cleaned = if mime.eq_ignore_ascii_case("image/jpeg")
+                || mime.eq_ignore_ascii_case("image/jpg")
+            {
                 strip_exif_from_base64_jpeg(&b64)
             } else {
                 b64
@@ -356,7 +382,10 @@ fn strip_data_url(data_url: &str) -> (String, String) {
         }
     }
     // raw base64 tanpa prefix data: anggap jpeg dan bersihkan exif
-    (strip_exif_from_base64_jpeg(data_url), "image/jpeg".to_string())
+    (
+        strip_exif_from_base64_jpeg(data_url),
+        "image/jpeg".to_string(),
+    )
 }
 
 fn get_str(map: &serde_json::Map<String, Value>, keys: &[&str]) -> String {
@@ -406,7 +435,11 @@ async fn bkd_checktype_recorded(
         "https://presensi.bkd.jatimprov.go.id/service".to_string()
     };
     let (api_key, last_latlong, imei) = if let Some(ctx) = profile.bkd.as_ref() {
-        (ctx.api_key.clone(), ctx.last_latlong.clone(), ctx.imei.clone())
+        (
+            ctx.api_key.clone(),
+            ctx.last_latlong.clone(),
+            ctx.imei.clone(),
+        )
     } else {
         return false;
     };
@@ -456,21 +489,39 @@ async fn bkd_checktype_recorded(
 
     if let Some(rows) = rows {
         for row in rows {
-            let ct_raw = row.get("checktype")
+            let ct_raw = row
+                .get("checktype")
                 .or_else(|| row.get("check_type"))
                 .or_else(|| row.get("jenis"))
                 .or_else(|| row.get("tipe_absen"))
                 .or_else(|| row.get("type"));
             let ct = ct_raw
-                .and_then(|x| x.as_str().map(|s| s.to_string()).or_else(|| x.as_i64().map(|n| n.to_string())).or_else(|| x.as_u64().map(|n| n.to_string())))
+                .and_then(|x| {
+                    x.as_str()
+                        .map(|s| s.to_string())
+                        .or_else(|| x.as_i64().map(|n| n.to_string()))
+                        .or_else(|| x.as_u64().map(|n| n.to_string()))
+                })
                 .unwrap_or_default()
                 .to_ascii_lowercase();
-            if ct.is_empty() { continue; }
-            if ct.contains(&target) { return true; }
+            if ct.is_empty() {
+                continue;
+            }
+            if ct.contains(&target) {
+                return true;
+            }
             // fallback umum: jika ada teks yang jelas mengindikasikan jenis sudah ada
-            if target == "datang" && (ct.contains("masuk") || ct == "0" || ct == "in") { return true; }
-            if target == "pulang" && (ct == "3" || ct == "1" || ct.contains("keluar") || ct == "out") { return true; }
-            if target == "siang" && (ct == "2" || ct.contains("custom") || ct.contains("siang")) { return true; }
+            if target == "datang" && (ct.contains("masuk") || ct == "0" || ct == "in") {
+                return true;
+            }
+            if target == "pulang"
+                && (ct == "3" || ct == "1" || ct.contains("keluar") || ct == "out")
+            {
+                return true;
+            }
+            if target == "siang" && (ct == "2" || ct.contains("custom") || ct.contains("siang")) {
+                return true;
+            }
         }
     }
     false
@@ -504,9 +555,17 @@ async fn bkd_verify_checked_in(
 
 fn profile_label(profile: &ProfileAutomation) -> String {
     let id = profile.profile_id.to_ascii_lowercase();
-    if id.contains("madiun") { return "Madiun".to_string(); }
-    if id.contains("jatim") { return "Jatim".to_string(); }
-    if profile.profile_id.trim().is_empty() { "Presensi".to_string() } else { profile.profile_id.clone() }
+    if id.contains("madiun") {
+        return "Madiun".to_string();
+    }
+    if id.contains("jatim") {
+        return "Jatim".to_string();
+    }
+    if profile.profile_id.trim().is_empty() {
+        "Presensi".to_string()
+    } else {
+        profile.profile_id.clone()
+    }
 }
 
 fn preset_tipe_label(tipe: &str) -> &'static str {
@@ -595,9 +654,17 @@ async fn submit_bkd(
         let mut need_save = false;
         {
             let mut st = mgr.state.write().await;
-            let expected = deterministic_time_in_range(&preset.id, &tanggal, &preset.jam_mulai, &preset.jam_selesai);
+            let expected = deterministic_time_in_range(
+                &preset.id,
+                &tanggal,
+                &preset.jam_mulai,
+                &preset.jam_selesai,
+            );
             let current = st.runtime.random_times.get(&rand_key).cloned();
-            let valid = current.as_ref().map(|t| time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai)).unwrap_or(false);
+            let valid = current
+                .as_ref()
+                .map(|t| time_in_range_str(t, &preset.jam_mulai, &preset.jam_selesai))
+                .unwrap_or(false);
             if let Some(exp) = expected {
                 if !valid || current.as_deref() != Some(exp.as_str()) {
                     st.runtime.random_times.insert(rand_key.clone(), exp);
@@ -807,7 +874,8 @@ async fn submit_bkd(
             msg = format!("{} (terkirim, verifikasi history tertunda).", msg);
         }
     } else if msg.trim().is_empty() {
-        msg = "Presensi gagal dikirim ke server. Periksa koneksi atau rentang waktu server.".to_string();
+        msg = "Presensi gagal dikirim ke server. Periksa koneksi atau rentang waktu server."
+            .to_string();
     }
 
     // write log
@@ -840,7 +908,12 @@ async fn submit_bkd(
         "⚠️ Presensi Otomatis Gagal"
     };
     if should_notify {
-        send_notification(app, title, &notif_body(profile, &preset.nama, &preset.tipe, &msg)).await;
+        send_notification(
+            app,
+            title,
+            &notif_body(profile, &preset.nama, &preset.tipe, &msg),
+        )
+        .await;
     }
     let _ = app.emit(
         "tetuko://automation-executed",

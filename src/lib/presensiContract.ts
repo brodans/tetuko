@@ -1,8 +1,8 @@
 /**
- * 
+ *
  *  KONTRAK API SERVER PUSAT TETUKO
  *  (hasil reverse engineering APK + verifikasi langsung ke gateway live)
- * 
+ *
  *
  *   Nama "E-Presensi" yang muncul di berkas ini BUKAN nama aplikasi ini.
  *  Aplikasi ini adalah **TETUKO (Teknologi Terpadu Komprehensif)** -
@@ -15,7 +15,7 @@
  *  PKG  : dev.pti.bkdattendance  (kode: dev.nullpointer.bkdattendance)
  *  VER  : 1.11.21 (versionCode 89)
  *
- *   TRANSPORT 
+ *   TRANSPORT
  *  Aplikasi referensi tidak memakai REST path per-fungsi. Semua request
  *  dikirim ke SATU JSON-RPC gateway:
  *
@@ -25,7 +25,7 @@
  *
  *  Dispatch lewat field `object` di body, bukan lewat URL path.
  *
- *   ENVELOPE REQUEST 
+ *   ENVELOPE REQUEST
  *  {
  *    "jsonrpc": 2,
  *    "method": "POST",
@@ -43,7 +43,7 @@
  *   `imei` WAJIB ada di `login` (dicek server sebagai pengikat
  *  perangkat  error 402). `api_key` & `last_latlong` boleh kosong di login.
  *
- *   ENVELOPE RESPONSE 
+ *   ENVELOPE RESPONSE
  *  {
  *    "jsonrpc": 2,
  *    "id_req": "<id>",
@@ -58,11 +58,12 @@
  *
  *  Server MENGABAIKAN key `param` yang tidak dikenal, jadi mengirim
  *  superset key aman.
- * 
+ *
  */
 
 /** Satu-satunya host JSON-RPC. */
-export const PRESENSI_SERVICE_URL = 'https://presensi.bkd.jatimprov.go.id/service';
+export const PRESENSI_SERVICE_URL =
+  'https://presensi.bkd.jatimprov.go.id/service';
 
 /**
  * Path unggah lampiran izin  **satu-satunya path di luar `/service`**.
@@ -154,7 +155,8 @@ export const PRESENSI_VERSION_NAME = '1.11.21';
 export const VERSION_GATE = {
   MIN_VERSION: 81,
   BLOCKED_OBJECTS: ['absen', 'cekabsen', 'add_ijin'] as const,
-  STALE_MESSAGE: 'aplikasi terbaru telah tersedia, harp update untuk melakukan absen',
+  STALE_MESSAGE:
+    'aplikasi terbaru telah tersedia, harp update untuk melakukan absen',
 } as const;
 
 /** Field yang selalu disuntik klien ke dalam `param`. */
@@ -175,11 +177,11 @@ export const INJECTED_PARAM_KEYS = ['api_key', 'last_latlong', 'imei'] as const;
  * muncul di server versi ini.
  */
 export const RPC_OBJECTS = {
-  //  Autentikasi 
+  //  Autentikasi
   LOGIN: 'login',
   LOGOUT: 'logout',
 
-  //  Data referensi (semua butuh api_key valid) 
+  //  Data referensi (semua butuh api_key valid)
   GET_WORK_CODE: 'getworkcode',
   GET_LOKASI_ABSEN: 'getlokasiabsen',
   GET_MASTER_TIPE_IJIN: 'getmastertipeijin',
@@ -187,17 +189,17 @@ export const RPC_OBJECTS = {
   TIPE_IJIN: 'tipe_ijin',
   SYNC_DATA: 'syncdata',
 
-  //  Absensi 
+  //  Absensi
   CEK_ABSEN: 'cekabsen',
   ABSEN: 'absen',
   HISTORY_ABSEN: 'history_absen',
 
-  //  Perizinan 
+  //  Perizinan
   ADD_IJIN: 'add_ijin',
   DELETE_IJIN: 'delete_ijin',
   LIST_IJIN: 'list_ijin',
 
-  //  Profil 
+  //  Profil
   UPDATE_FOTO: 'update_foto',
   UPDATE_PROFIL: 'update_profil',
 } as const;
@@ -231,7 +233,7 @@ export type RpcObject = (typeof RPC_OBJECTS)[keyof typeof RPC_OBJECTS];
 /**
  * Param WAJIB per object  **diturunkan dengan delta-debugging terhadap
  * gateway live**: kirim seluruh 29 394 nama key yang mungkin (string pool
- * `classes4.dex`), lalu chuck-out key yang tidak mengubah `-32602` 
+ * `classes4.dex`), lalu chuck-out key yang tidak mengubah `-32602`
  * `-32604`. Setiap key yang tersisa lalu diuji drop-one untuk memastikan
  * benar-benar wajib.
  *
@@ -326,9 +328,9 @@ export interface RpcResponse<T = unknown> {
   view?: number;
 }
 
-// 
+//
 //  PARAMETER
-// 
+//
 
 /**
  * Param `login`  **terverifikasi terhadap gateway live**.
@@ -474,7 +476,7 @@ export interface DeleteIjinParam extends BaseRpcParam {
  * `update_profil`, termasuk memeriksa kebijakan minimal 8 karakter +
  * huruf besar + angka + karakter spesial.
  *
- * `password_lama` sudah terverifikasi lewat gateway live: salah 
+ * `password_lama` sudah terverifikasi lewat gateway live: salah
  * `{result: false, message: "password lama tidak sesuai"}`.
  */
 export interface UpdateProfilParam extends BaseRpcParam {
@@ -514,9 +516,9 @@ export interface UpdateFotoParam extends BaseRpcParam {
   vektor?: string;
 }
 
-// 
+//
 //  KONSTANTA DOMAIN
-// 
+//
 
 /**
  * `checktype`  jenis absensi. Diverifikasi dengan menguji 0..3 dan
@@ -533,7 +535,8 @@ export const ABSEN_CHECK_TYPE = {
   SIANG: 3,
 } as const;
 
-export type AbsenCheckType = (typeof ABSEN_CHECK_TYPE)[keyof typeof ABSEN_CHECK_TYPE];
+export type AbsenCheckType =
+  (typeof ABSEN_CHECK_TYPE)[keyof typeof ABSEN_CHECK_TYPE];
 
 /** Label `tipe_ijin` sesuai balisan `tipe_ijin`. */
 export const TIPE_IJIN_LABEL: Record<string, string> = {
@@ -542,9 +545,9 @@ export const TIPE_IJIN_LABEL: Record<string, string> = {
   '3': 'Ijin Tidak Absen Pulang',
 };
 
-// 
+//
 //  KODE ERROR GATEWAY
-// 
+//
 
 /** `login` membalas 401 bila `email` bukan NIP atau password salah. */
 export const GATE_NIP_SALAH = 401;
@@ -582,9 +585,9 @@ export const GATE_OBJECT_TIDAK_ADA = -32601;
 /** `-32602`  object ada, bentuk/kelengkapan param salah. */
 export const GATE_PARAM_SALAH = -32602;
 
-// 
+//
 //  MODEL RESPONSE  semua disalin dari balasan gateway live
-// 
+//
 
 /**
  * `login`  result. SELURUH field di bawah ini terverifikasi dari balasan
@@ -594,7 +597,7 @@ export const GATE_PARAM_SALAH = -32602;
 export interface LoginResult {
   message: string;
 
-  //  Identitas sesi 
+  //  Identitas sesi
   /** Token sesi; wajib pada semua panggilan berikutnya. */
   api_key: string;
   pegawai_id: number;
@@ -604,19 +607,19 @@ export interface LoginResult {
   /** "pegawai" / "atasan" / "admin"  penentu modul yang boleh diakses. */
   group_name: string;
 
-  //  Profil pegawai 
+  //  Profil pegawai
   nama: string;
   jabatan: string;
   departemen: string;
   logo_departemen: string;
 
-  //  Verifikasi wajah & WFH 
+  //  Verifikasi wajah & WFH
   /** 1 = server mewajibkan pencocokan wajah saat absen. */
   upload_wajah: number;
   /** 1 = akun boleh absen Work-From-Home. */
   allow_wfh: number;
   /**
-   * URL foto profil.  Hanya valid bila nama berkasnya tidak kosong 
+   * URL foto profil.  Hanya valid bila nama berkasnya tidak kosong
    * pemanggilan `update_foto` tanpa nama file menghasilkan URL yang diakhiri
    * tanda hubung dan file 0 byte.
    */
@@ -626,7 +629,7 @@ export interface LoginResult {
   /** 1 = vektor wajah sudah disetujui atasan. */
   vektor_approved: number;
 
-  //  Modul yang diizinkan server 
+  //  Modul yang diizinkan server
   /** 1 = modul Beranda diizinkan. */
   home: number;
   /** 1 = modul Presensi diizinkan. */
@@ -665,7 +668,9 @@ export const DEFAULT_ABSEN_TIMEOUT_MS = 300_000;
  * `DEFAULT_ABSEN_TIMEOUT_MS`  perilaku yang sama dengan
  * `HomeVM.pendingTimeoutMillis()` di aplikasi referensi.
  */
-export function absenTimeoutMs(login: Pick<LoginResult, 'absen_timeout'> | null | undefined): number {
+export function absenTimeoutMs(
+  login: Pick<LoginResult, 'absen_timeout'> | null | undefined,
+): number {
   const raw = login?.absen_timeout;
   const value = typeof raw === 'string' ? Number(raw.trim()) : Number(raw);
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_ABSEN_TIMEOUT_MS;
@@ -678,12 +683,20 @@ export function absenTimeoutMs(login: Pick<LoginResult, 'absen_timeout'> | null 
  * untuk menyembunyikan modul yang tidak boleh diakses pegawai. Diperlakukan
  * sebagai gating di sisi server, terpisah dari hak akses lokal (Firestore).
  */
-export const LOGIN_MODUL_KEYS = ['home', 'presensi', 'perizinan', 'laporan'] as const;
+export const LOGIN_MODUL_KEYS = [
+  'home',
+  'presensi',
+  'perizinan',
+  'laporan',
+] as const;
 
 export type LoginModulKey = (typeof LOGIN_MODUL_KEYS)[number];
 
 /** Baca flag modul dari hasil `login`; nilai selain 1 dianggap tidak aktif. */
-export function modulAktif(login: Partial<LoginResult> | null | undefined, key: LoginModulKey): boolean {
+export function modulAktif(
+  login: Partial<LoginResult> | null | undefined,
+  key: LoginModulKey,
+): boolean {
   return Number(login?.[key] ?? 0) === 1;
 }
 
@@ -824,7 +837,7 @@ export interface IjinModel {
   created_at: string;
 
   //  Field yang dibaca aplikasi v89 tapi belum terpetakan di versi
-  //    kontrak sebelumnya (ListIjinBawahanFragment.parseIjinLists) 
+  //    kontrak sebelumnya (ListIjinBawahanFragment.parseIjinLists)
 
   /** id pegawai pemohon. */
   pegawai_id?: number;
@@ -843,7 +856,7 @@ export interface IjinModel {
    *
    * Nilai yang terlihat di aplikasi: 1 = disetujui, 2 = menunggu,
    * 3 = ditolak. Dibaca `getInt`, jadi 0 bila tidak dikirim.
-   *  `approval` (boolean) dan `status` (int) belum tentu konsisten 
+   *  `approval` (boolean) dan `status` (int) belum tentu konsisten
    * pakai `status` kalau ada, `!approval` sebagai cadangan.
    */
   status?: number;
@@ -905,14 +918,14 @@ export interface SimpleResult {
  * sini sebagai komentar, bukan sebagai `export` yang tidak dibaca siapa pun.
  */
 
-// 
+//
 //  HELPER
-// 
+//
 
 /** Builder envelope, mencerminkan interceptor Retrofit di aplikasi asli. */
 export function buildRpcEnvelope<P extends BaseRpcParam>(
   object: RpcObject | string,
-  param: P
+  param: P,
 ): RpcEnvelope<P> {
   return {
     jsonrpc: 2,
@@ -936,15 +949,16 @@ export function buildRpcEnvelope<P extends BaseRpcParam>(
  *    `-7.29007` akan jadi `-7,29007` dan `"-7,29007,112,703"` tidak bisa
  *    diurai server.
  *
- * String yang sudah jadi (dari GPS pengguna) diteruskan apa adanya 
+ * String yang sudah jadi (dari GPS pengguna) diteruskan apa adanya
  * untuk kasus itu formatnya sudah benar dari sumbernya.
  */
 export function formatLatLong(
   latitude: number | string | null | undefined,
-  longitude: number | string | null | undefined
+  longitude: number | string | null | undefined,
 ): string {
   if (latitude === null || latitude === undefined || latitude === '') return '';
-  if (longitude === null || longitude === undefined || longitude === '') return String(latitude);
+  if (longitude === null || longitude === undefined || longitude === '')
+    return String(latitude);
   return `${angkaTitik(latitude)},${angkaTitik(longitude)}`;
 }
 
@@ -1017,21 +1031,24 @@ export function bolehUlang(object: string): boolean {
  * dan hanya memperbesar yang bocor.
  */
 export function cuplikanAman(teks: string): string {
-  const barisPertama = teks.split(/\r?\n/).find(baris => baris.trim().length > 0) ?? '';
-  return barisPertama
-    /*
-     * Karakter kendali dibuang **sebelum** tag HTML dibersihkan, dan ini
-     * bukan cleanliness: `\u001b` (ESC) yang lolos sampai ke terminal operator
-     * bisa menulis ulang judul baris log dan menyembunyikan baris sesudahnya.
-     * Karakter tak terlihat lainnya bikin pesan galat terlihat kosong padahal
-     * isinya ada.
-     */
-    // eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kendali berbahaya dari pesan hulu
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 200);
+  const barisPertama =
+    teks.split(/\r?\n/).find((baris) => baris.trim().length > 0) ?? '';
+  return (
+    barisPertama
+      /*
+       * Karakter kendali dibuang **sebelum** tag HTML dibersihkan, dan ini
+       * bukan cleanliness: `\u001b` (ESC) yang lolos sampai ke terminal operator
+       * bisa menulis ulang judul baris log dan menyembunyikan baris sesudahnya.
+       * Karakter tak terlihat lainnya bikin pesan galat terlihat kosong padahal
+       * isinya ada.
+       */
+      // eslint-disable-next-line no-control-regex -- sengaja menyaring karakter kendali berbahaya dari pesan hulu
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200)
+  );
 }
 
 /**
@@ -1060,7 +1077,7 @@ export function cuplikanAman(teks: string): string {
  * sehat.
  *
  * Bentuk di bawah membuat perbedaannya terlihat: `huluStatus` memberi tahu
- * status yang benar-benar diterima, dan `huluKosong` menandai badan nol byte 
+ * status yang benar-benar diterima, dan `huluKosong` menandai badan nol byte
  * satu-satunya tanda yang tidak bisa disamarkan oleh gateway yang sehat.
  */
 export interface GalatHulu {
@@ -1083,7 +1100,7 @@ export interface GalatHulu {
 export function galatHulu(
   status: number,
   rawText: string,
-  cuplikan: (teks: string) => string
+  cuplikan: (teks: string) => string,
 ): GalatHulu {
   const teks = rawText.trim();
   if (teks.length === 0) {

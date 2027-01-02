@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
@@ -23,7 +30,11 @@ interface ToastItem {
 }
 
 interface ToastApi {
-  show: (message: string, kind?: ToastKind, options?: Omit<ToastOptions, 'kind'>) => void;
+  show: (
+    message: string,
+    kind?: ToastKind,
+    options?: Omit<ToastOptions, 'kind'>,
+  ) => void;
   success: (message: string, options?: Omit<ToastOptions, 'kind'>) => void;
   error: (message: string, options?: Omit<ToastOptions, 'kind'>) => void;
   info: (message: string, options?: Omit<ToastOptions, 'kind'>) => void;
@@ -31,10 +42,25 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-const KIND_STYLES: Record<ToastKind, { icon: typeof Info; ring: string; iconColor: string }> = {
-  success: { icon: CheckCircle2, ring: 'border-emerald-200 dark:border-emerald-900/60', iconColor: 'text-emerald-500' },
-  error: { icon: AlertCircle, ring: 'border-rose-200 dark:border-rose-900/60', iconColor: 'text-rose-500' },
-  info: { icon: Info, ring: 'border-blue-200 dark:border-blue-900/60', iconColor: 'text-blue-500' },
+const KIND_STYLES: Record<
+  ToastKind,
+  { icon: typeof Info; ring: string; iconColor: string }
+> = {
+  success: {
+    icon: CheckCircle2,
+    ring: 'border-emerald-200 dark:border-emerald-900/60',
+    iconColor: 'text-emerald-500',
+  },
+  error: {
+    icon: AlertCircle,
+    ring: 'border-rose-200 dark:border-rose-900/60',
+    iconColor: 'text-rose-500',
+  },
+  info: {
+    icon: Info,
+    ring: 'border-blue-200 dark:border-blue-900/60',
+    iconColor: 'text-blue-500',
+  },
 };
 
 let sequence = 0;
@@ -43,18 +69,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const remove = useCallback((id: number) => {
-    setToasts(prev => prev.filter(toast => toast.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   const show = useCallback(
-    (message: string, kind: ToastKind = 'info', options?: Omit<ToastOptions, 'kind'>) => {
+    (
+      message: string,
+      kind: ToastKind = 'info',
+      options?: Omit<ToastOptions, 'kind'>,
+    ) => {
       const id = ++sequence;
       const action = options?.action;
-      setToasts(prev => [...prev.slice(-3), { id, kind, message, action }]);
-      const duration = options?.durationMs ?? (kind === 'error' ? 7000 : action ? 8000 : 3500);
+      setToasts((prev) => [...prev.slice(-3), { id, kind, message, action }]);
+      const duration =
+        options?.durationMs ?? (kind === 'error' ? 7000 : action ? 8000 : 3500);
       if (duration > 0) setTimeout(() => remove(id), duration);
     },
-    [remove]
+    [remove],
   );
 
   const api = useMemo<ToastApi>(
@@ -64,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       error: (message, options) => show(message, 'error', options),
       info: (message, options) => show(message, 'info', options),
     }),
-    [show]
+    [show],
   );
 
   return (
@@ -73,7 +104,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
       <div className="toast-container-safe fixed bottom-4 right-4 left-4 sm:left-auto z-[110] flex flex-col items-end gap-2 pointer-events-none">
         <AnimatePresence>
-          {toasts.map(toast => {
+          {toasts.map((toast) => {
             const { icon: Icon, ring, iconColor } = KIND_STYLES[toast.kind];
             return (
               <motion.div
@@ -94,7 +125,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       onClick={async () => {
-                        try { await toast.action?.onClick(); } finally { remove(toast.id); }
+                        try {
+                          await toast.action?.onClick();
+                        } finally {
+                          remove(toast.id);
+                        }
                       }}
                       className="mt-2 inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white transition-colors"
                     >

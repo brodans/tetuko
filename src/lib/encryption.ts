@@ -4,12 +4,16 @@ const FIXED_SALT = 'presensi.pin.salt.v1';
 
 // APP_SECRET diambil murni dari env variable VITE_APP_SECRET (GitHub Secret / .env).
 const APP_SECRET: string =
-  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_APP_SECRET) || '';
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as any).env?.VITE_APP_SECRET) ||
+  '';
 
 // Kunci enkripsi layered untuk payload login (Vigenere-like).
 // Diambil dari env variable VITE_PAYLOAD_KEY jika tersedia.
 export const PAYLOAD_ENCRYPTION_KEY: string =
-  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_PAYLOAD_KEY) || '';
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as any).env?.VITE_PAYLOAD_KEY) ||
+  '';
 
 export const hashPinLayered = (pin: string): string => {
   // Layered hash tanpa bcrypt (offline/local)
@@ -57,7 +61,8 @@ export function encryptPayload(data: Record<string, any>): string {
   // Layer 1
   let layer1 = '';
   for (let i = 0; i < jsonStr.length; i++) {
-    const shifted = (jsonStr.charCodeAt(i) + key.charCodeAt(i % key.length)) % 65536;
+    const shifted =
+      (jsonStr.charCodeAt(i) + key.charCodeAt(i % key.length)) % 65536;
     layer1 += String.fromCharCode(shifted);
   }
 
@@ -78,22 +83,31 @@ export function encryptPayload(data: Record<string, any>): string {
  * Mengembalikan objek JSON atau {} jika gagal.
  */
 export function decryptPayload(encryptedStr: string): Record<string, any> {
-  if (!encryptedStr || !encryptedStr.startsWith('ENC$') || !encryptedStr.endsWith('$SEC')) {
-    try { return JSON.parse(encryptedStr); } catch { return {}; }
+  if (
+    !encryptedStr ||
+    !encryptedStr.startsWith('ENC$') ||
+    !encryptedStr.endsWith('$SEC')
+  ) {
+    try {
+      return JSON.parse(encryptedStr);
+    } catch {
+      return {};
+    }
   }
 
   try {
     const key = PAYLOAD_ENCRYPTION_KEY;
     const cleaned = encryptedStr.substring(4, encryptedStr.length - 4);
-    const layer2  = cleaned.split('').reverse().join('');
-    const binary  = atob(layer2);
-    const bytes   = new Uint8Array(binary.length);
+    const layer2 = cleaned.split('').reverse().join('');
+    const binary = atob(layer2);
+    const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const layer1  = new TextDecoder().decode(bytes);
+    const layer1 = new TextDecoder().decode(bytes);
 
     let jsonStr = '';
     for (let i = 0; i < layer1.length; i++) {
-      const unshifted = (layer1.charCodeAt(i) - key.charCodeAt(i % key.length) + 65536) % 65536;
+      const unshifted =
+        (layer1.charCodeAt(i) - key.charCodeAt(i % key.length) + 65536) % 65536;
       jsonStr += String.fromCharCode(unshifted);
     }
     return JSON.parse(jsonStr);

@@ -9,43 +9,82 @@ import {
   type PresetOtomatisasi,
 } from './presetOtomatisasi';
 
-import {
-  syncLokasiFromCloud,
-  pushLokasiToCloud,
-} from './lokasiTersimpan';
+import { syncLokasiFromCloud, pushLokasiToCloud } from './lokasiTersimpan';
 
-function nowMs() { return Date.now(); }
+function nowMs() {
+  return Date.now();
+}
 
 export async function syncAllCloudToLocal(): Promise<void> {
   try {
     const appSession = loadAppAuthSession();
-    const accountKey = (appSession?.user?.username || (appSession?.role === 'admin' ? 'admin' : 'user')).toLowerCase();
+    const accountKey = (
+      appSession?.user?.username ||
+      (appSession?.role === 'admin' ? 'admin' : 'user')
+    ).toLowerCase();
 
     for (const sp of SERVER_PROFILES) {
       const profileId = sp.id;
-      const creds = await loadAllServerCreds(profileId as any, accountKey).catch(() => [] as any[]);
+      const creds = await loadAllServerCreds(
+        profileId as any,
+        accountKey,
+      ).catch(() => [] as any[]);
       for (const cred of creds) {
         const username = String((cred as any)?.nip || '').trim();
         if (!username) continue;
 
-        const cloudUnified = await pullCloudData('preset_unified', accountKey, profileId, username);
+        const cloudUnified = await pullCloudData(
+          'preset_unified',
+          accountKey,
+          profileId,
+          username,
+        );
         if (cloudUnified && Array.isArray(cloudUnified.presets)) {
-          const local = await bacaUnifiedPresets(username, profileId).catch(() => [] as PresetOtomatisasi[]);
+          const local = await bacaUnifiedPresets(username, profileId).catch(
+            () => [] as PresetOtomatisasi[],
+          );
           const cloudUpdated = Number(cloudUnified.updatedAt || 0);
-          const localUpdated = Math.max(0, ...local.map(p => Number(p.diperbarui || 0)));
+          const localUpdated = Math.max(
+            0,
+            ...local.map((p) => Number(p.diperbarui || 0)),
+          );
           if (cloudUpdated >= localUpdated) {
-            await simpanUnifiedPresets(username, cloudUnified.presets as PresetOtomatisasi[], profileId).catch(() => {});
+            await simpanUnifiedPresets(
+              username,
+              cloudUnified.presets as PresetOtomatisasi[],
+              profileId,
+            ).catch(() => {});
           } else {
-            await pushCloudData('preset_unified', accountKey, profileId, username, { presets: local, updatedAt: nowMs() }).catch(() => {});
+            await pushCloudData(
+              'preset_unified',
+              accountKey,
+              profileId,
+              username,
+              { presets: local, updatedAt: nowMs() },
+            ).catch(() => {});
           }
         } else {
-          const local = await bacaUnifiedPresets(username, profileId).catch(() => [] as PresetOtomatisasi[]);
-          if (local.length > 0) await pushCloudData('preset_unified', accountKey, profileId, username, { presets: local, updatedAt: nowMs() }).catch(() => {});
+          const local = await bacaUnifiedPresets(username, profileId).catch(
+            () => [] as PresetOtomatisasi[],
+          );
+          if (local.length > 0)
+            await pushCloudData(
+              'preset_unified',
+              accountKey,
+              profileId,
+              username,
+              { presets: local, updatedAt: nowMs() },
+            ).catch(() => {});
         }
 
         try {
-          const rec = await syncLokasiFromCloud(accountKey, profileId, username);
-          if (rec) await pushLokasiToCloud(accountKey, profileId, username, rec);
+          const rec = await syncLokasiFromCloud(
+            accountKey,
+            profileId,
+            username,
+          );
+          if (rec)
+            await pushLokasiToCloud(accountKey, profileId, username, rec);
         } catch {}
       }
     }
@@ -57,16 +96,29 @@ export async function syncAllCloudToLocal(): Promise<void> {
 export async function pushAllLocalToCloud(): Promise<void> {
   try {
     const appSession = loadAppAuthSession();
-    const accountKey = (appSession?.user?.username || (appSession?.role === 'admin' ? 'admin' : 'user')).toLowerCase();
+    const accountKey = (
+      appSession?.user?.username ||
+      (appSession?.role === 'admin' ? 'admin' : 'user')
+    ).toLowerCase();
     for (const sp of SERVER_PROFILES) {
       const profileId = sp.id;
-      const creds = await loadAllServerCreds(profileId as any, accountKey).catch(() => [] as any[]);
+      const creds = await loadAllServerCreds(
+        profileId as any,
+        accountKey,
+      ).catch(() => [] as any[]);
       for (const cred of creds) {
         const username = String((cred as any)?.nip || '').trim();
         if (!username) continue;
-        const unified = await bacaUnifiedPresets(username, profileId).catch(() => [] as PresetOtomatisasi[]);
-        await pushCloudData('preset_unified', accountKey, profileId, username, { presets: unified, updatedAt: nowMs() }).catch(() => {});
-        await pushLokasiToCloud(accountKey, profileId, username).catch(() => {});
+        const unified = await bacaUnifiedPresets(username, profileId).catch(
+          () => [] as PresetOtomatisasi[],
+        );
+        await pushCloudData('preset_unified', accountKey, profileId, username, {
+          presets: unified,
+          updatedAt: nowMs(),
+        }).catch(() => {});
+        await pushLokasiToCloud(accountKey, profileId, username).catch(
+          () => {},
+        );
       }
     }
   } catch (e) {

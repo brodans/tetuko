@@ -13,7 +13,10 @@ tunggu() {
 
 adb install -r "$apk"
 adb logcat -c
-adb shell am start -W -n $paket/.MainActivity
+# Emulator CI lambat; dialog "tidak merespons" milik aplikasi lain jangan menutupi layar.
+adb shell settings put global hide_error_dialogs 1
+buka() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $paket/.MainActivity; }
+buka
 foto 1-splash
 sleep 1; foto 2-splash
 tunggu 'Selamat Datang Kembali'
@@ -23,7 +26,7 @@ adb shell cmd uimode night no; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep -q $paket && gagal 'Back tidak menurunkan aplikasi ke latar'
 [ -n "$(adb shell pidof $paket)" ] || gagal 'Aplikasi mati setelah Back'
-adb shell am start -n $paket/.MainActivity; sleep 2
+buka; sleep 2
 tunggu 'Selamat Datang Kembali'
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell input swipe 500 1500 500 200; sleep 2; foto 5-daftar-aplikasi

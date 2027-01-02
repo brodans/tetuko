@@ -43,7 +43,11 @@ export interface AksiMenuProps {
   className?: string;
 }
 
-export function AksiMenu({ items, ariaLabel = 'Aksi baris', className = '' }: AksiMenuProps) {
+export function AksiMenu({
+  items,
+  ariaLabel = 'Aksi baris',
+  className = '',
+}: AksiMenuProps) {
   const [open, setOpen] = useState(false);
   const tutup = () => setOpen(false);
 
@@ -62,7 +66,7 @@ export function AksiMenu({ items, ariaLabel = 'Aksi baris', className = '' }: Ak
       <button
         ref={pemicuRef}
         type="button"
-        onClick={() => setOpen(v => !v)}
+        onClick={() => setOpen((v) => !v)}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -96,12 +100,15 @@ export function AksiMenu({ items, ariaLabel = 'Aksi baris', className = '' }: Ak
               }}
               className={KELAS_PANEL_MENU}
             >
-              {items.map(item => {
+              {items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.id}>
                     {item.pemisah && (
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-700/70" role="separator" />
+                      <div
+                        className="my-1 border-t border-slate-100 dark:border-slate-700/70"
+                        role="separator"
+                      />
                     )}
                     <button
                       type="button"
@@ -122,7 +129,7 @@ export function AksiMenu({ items, ariaLabel = 'Aksi baris', className = '' }: Ak
               })}
             </div>
           </>,
-          document.body
+          document.body,
         )}
     </>
   );

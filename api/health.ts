@@ -14,17 +14,30 @@
 // src/serverless/_cors.ts
 var HOST_LOKAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 function lengkapiSkema(origin) {
-  if (origin === "tauri://localhost" || origin === "http://tauri.localhost" || origin === "https://tauri.localhost" || origin === "http://localhost") return origin;
-  if (origin.includes("://")) return origin;
-  if (origin === "*") return origin;
+  if (
+    origin === 'tauri://localhost' ||
+    origin === 'http://tauri.localhost' ||
+    origin === 'https://tauri.localhost' ||
+    origin === 'http://localhost'
+  )
+    return origin;
+  if (origin.includes('://')) return origin;
+  if (origin === '*') return origin;
   const denganPort = /^[^/:]+:\d+$/.test(origin);
-  if (HOST_LOKAL.test(origin) || denganPort && HOST_LOKAL.test(origin.split(":")[0])) {
+  if (
+    HOST_LOKAL.test(origin) ||
+    (denganPort && HOST_LOKAL.test(origin.split(':')[0]))
+  ) {
     return `http://${origin}`;
   }
   return `https://${origin}`;
 }
 function daftarOrigin() {
-  return (process.env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean).map(lengkapiSkema);
+  return (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map(lengkapiSkema);
 }
 function originMilikSendiri() {
   return [];
@@ -32,49 +45,71 @@ function originMilikSendiri() {
 function asalDiizinkan(origin) {
   if (!origin) return true;
   const asal = origin.trim().toLowerCase();
-  if (asal === "tauri://localhost" || asal === "http://tauri.localhost" || asal === "https://tauri.localhost" || asal === "http://localhost" || asal === "https://localhost") return true;
+  if (
+    asal === 'tauri://localhost' ||
+    asal === 'http://tauri.localhost' ||
+    asal === 'https://tauri.localhost' ||
+    asal === 'http://localhost' ||
+    asal === 'https://localhost'
+  )
+    return true;
   const cari = lengkapiSkema(origin.trim()).toLowerCase();
-  if (originMilikSendiri().some((item) => item.toLowerCase() === cari)) return true;
+  if (originMilikSendiri().some((item) => item.toLowerCase() === cari))
+    return true;
   const daftar = daftarOrigin();
-  if (daftar.includes("*")) return true;
+  if (daftar.includes('*')) return true;
   return daftar.some((item) => item.toLowerCase() === cari);
 }
 function allowListKosong() {
   return daftarOrigin().length === 0;
 }
-var PETUNUK_KONFIGURASI = "Isi environment variable ALLOWED_ORIGINS di environment server, berisi domain aplikasimu, pisah koma kalau lebih dari satu. Contoh: https://app.example.go.id";
+var PETUNUK_KONFIGURASI =
+  'Isi environment variable ALLOWED_ORIGINS di environment server, berisi domain aplikasimu, pisah koma kalau lebih dari satu. Contoh: https://app.example.go.id';
 function terapkanCors(res, origin) {
-  res.setHeader("Vary", "Origin");
-  res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization");
-  const originLower = origin?.trim().toLowerCase() ?? "";
-  const isTauriOrigin = originLower === "tauri://localhost" || originLower === "http://tauri.localhost" || originLower === "https://tauri.localhost" || originLower === "http://localhost" || originLower === "https://localhost";
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Accept, Authorization',
+  );
+  const originLower = origin?.trim().toLowerCase() ?? '';
+  const isTauriOrigin =
+    originLower === 'tauri://localhost' ||
+    originLower === 'http://tauri.localhost' ||
+    originLower === 'https://tauri.localhost' ||
+    originLower === 'http://localhost' ||
+    originLower === 'https://localhost';
   if (!isTauriOrigin && !asalDiizinkan(origin)) {
     return false;
   }
-  res.setHeader("Access-Control-Allow-Origin", origin || "*");
+  res.setHeader('Access-Control-Allow-Origin', origin || '*');
   return true;
 }
 
 // src/serverless/health.ts
 async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   if (!terapkanCors(res, req.headers?.origin)) {
     return res.status(403).json({ ok: false });
   }
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
   const originKosong = allowListKosong();
   const midtransSiap = Boolean(process.env.MIDTRANS_SERVER_KEY);
   const firebaseSiap = Boolean(
-    process.env.FIREBASE_SERVICE_ACCOUNT || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.FIREBASE_CLOUD_PROJECT || process.env.K_SERVICE
+    process.env.FIREBASE_SERVICE_ACCOUNT ||
+    process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+    process.env.FIREBASE_CLOUD_PROJECT ||
+    process.env.K_SERVICE,
   );
-  const panelSecret = (process.env.PANEL_SESSION_SECRET ?? "").trim();
+  const panelSecret = (process.env.PANEL_SESSION_SECRET ?? '').trim();
   const panelAuthSiap = panelSecret.length >= 32;
   return res.status(200).json({
     ok: true,
-    service: process.env.PRESENSI_BASE_URL || "https://presensi.bkd.jatimprov.go.id/service",
+    service:
+      process.env.PRESENSI_BASE_URL ||
+      'https://presensi.bkd.jatimprov.go.id/service',
     version: Number(process.env.PRESENSI_VERSION || 89),
     midtrans: midtransSiap,
     /*
@@ -89,7 +124,7 @@ async function handler(req, res) {
       origin: !originKosong,
       firebase: firebaseSiap,
       midtrans: midtransSiap,
-      panelAuth: panelAuthSiap
+      panelAuth: panelAuthSiap,
     },
     /*
      * Allow-list **setelah** dilengkapi skema  persis yang dibandingkan
@@ -102,21 +137,33 @@ async function handler(req, res) {
      */
     origin: {
       diterima: req.headers?.origin ?? null,
-      diizinkan: daftarOrigin()
+      diizinkan: daftarOrigin(),
     },
     // Peringatan yang bisa langsung dikerjakan. Kosong bila semuanya beres.
     peringatan: [
-      ...originKosong ? [`ALLOWED_ORIGINS belum diisi  ${PETUNUK_KONFIGURASI}`] : [],
-      ...firebaseSiap ? [] : [
-        "Kredensial Firebase Admin belum diisi  endpoint aktivasi akan menjawab 503 sampai FIREBASE_SERVICE_ACCOUNT (JSON inline) atau GOOGLE_APPLICATION_CREDENTIALS diisi."
-      ],
-      ...midtransSiap ? [] : ["MIDTRANS_SERVER_KEY belum diisi  metode QRIS otomatis disembunyikan dari pengguna."],
-      ...panelAuthSiap ? [] : panelSecret ? [
-        "PANEL_SESSION_SECRET belum diisi atau terlalu pendek (minimal 32 karakter)  seluruh login panel akan ditolak dengan 503 sampai variabel ini diisi."
-      ] : ["PANEL_SESSION_SECRET belum diisi  seluruh login panel akan ditolak dengan 503."]
-    ]
+      ...(originKosong
+        ? [`ALLOWED_ORIGINS belum diisi  ${PETUNUK_KONFIGURASI}`]
+        : []),
+      ...(firebaseSiap
+        ? []
+        : [
+            'Kredensial Firebase Admin belum diisi  endpoint aktivasi akan menjawab 503 sampai FIREBASE_SERVICE_ACCOUNT (JSON inline) atau GOOGLE_APPLICATION_CREDENTIALS diisi.',
+          ]),
+      ...(midtransSiap
+        ? []
+        : [
+            'MIDTRANS_SERVER_KEY belum diisi  metode QRIS otomatis disembunyikan dari pengguna.',
+          ]),
+      ...(panelAuthSiap
+        ? []
+        : panelSecret
+          ? [
+              'PANEL_SESSION_SECRET belum diisi atau terlalu pendek (minimal 32 karakter)  seluruh login panel akan ditolak dengan 503 sampai variabel ini diisi.',
+            ]
+          : [
+              'PANEL_SESSION_SECRET belum diisi  seluruh login panel akan ditolak dengan 503.',
+            ]),
+    ],
   });
 }
-export {
-  handler as default
-};
+export { handler as default };

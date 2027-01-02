@@ -59,9 +59,9 @@ import {
   type SatuanDurasi,
 } from './durasi';
 
-// 
+//
 //  Paket langganan
-// 
+//
 
 /**
  * Paket bawaan.
@@ -74,8 +74,20 @@ import {
  * Tidak ada `keterangan` di sini  lihat catatan pada `PaketLangganan`.
  */
 export const PAKET_BAWAAN: PaketLangganan[] = [
-  { id: 'bulanan', label: '1 Bulan', harga: 25_000, durasi: 1, satuan: 'bulan' },
-  { id: 'tahunan', label: '1 Tahun', harga: 250_000, durasi: 1, satuan: 'tahun' },
+  {
+    id: 'bulanan',
+    label: '1 Bulan',
+    harga: 25_000,
+    durasi: 1,
+    satuan: 'bulan',
+  },
+  {
+    id: 'tahunan',
+    label: '1 Tahun',
+    harga: 250_000,
+    durasi: 1,
+    satuan: 'tahun',
+  },
 ];
 
 /** Label satuan untuk ditampilkan. */
@@ -85,12 +97,9 @@ export const LABEL_SATUAN: Record<SatuanDurasi, string> = {
   tahun: 'Tahun',
 };
 
-
-
-
-// 
+//
 //  Konfirmasi WhatsApp
-// 
+//
 
 /**
  * Template pesan konfirmasi bawaan.
@@ -146,7 +155,7 @@ export function isiPesanWa(
     nominal?: number;
     paket?: string;
     tanggal?: string;
-  }
+  },
 ): string {
   const isi = template && template.trim() ? template : TEMPLATE_WA_DEFAULT;
   /*
@@ -171,24 +180,26 @@ export function isiPesanWa(
     '{nama}': data.nama || '',
     '{username}': data.username || '',
     '{orderId}': data.orderId || '',
-    '{nominal}': typeof data.nominal === 'number' ? formatRupiah(data.nominal) : '',
+    '{nominal}':
+      typeof data.nominal === 'number' ? formatRupiah(data.nominal) : '',
     '{paket}': data.paket || '',
     '{tanggal}': data.tanggal || '',
   };
   let pesan = isi;
-  for (const [kunci, teks] of Object.entries(nilai)) pesan = pesan.split(kunci).join(teks);
+  for (const [kunci, teks] of Object.entries(nilai))
+    pesan = pesan.split(kunci).join(teks);
 
   /*
    * Buang baris "Label :" yang valuenya kosong.
    *
-   * Regex-nya sengaja hanya menangkap baris berbentuk `Label : nilai` 
+   * Regex-nya sengaja hanya menangkap baris berbentuk `Label : nilai`
    * itu satu-satunya bentuk yang dipakai template bawaan. Baris bebas
    * milik admin tidak boleh ikut terhapus hanya karena kebetulan memuat
    * tanda titik dua.
    */
   pesan = pesan
     .split('\n')
-    .filter(baris => {
+    .filter((baris) => {
       const cocok = baris.match(/^\s*[^:\n]{1,24}:\s*(.*)$/);
       return !cocok || cocok[1].trim() !== '';
     })
@@ -196,7 +207,10 @@ export function isiPesanWa(
 
   // Sisa baris kosong hasil pembuangan dirapatkan jadi satu, supaya tidak
   // ada tebakanEMPTY yang membingungkan di awal pesan.
-  pesan = pesan.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').replace(/\n+$/, '');
+  pesan = pesan
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '');
 
   return pesan.length > BATAS_PESAN_WA ? pesan.slice(0, BATAS_PESAN_WA) : pesan;
 }
@@ -215,10 +229,9 @@ export function tautanWa(masuk: string, pesan: string): string | null {
   return `https://wa.me/${nomor}?text=${encodeURIComponent(pesan.slice(0, BATAS_PESAN_WA))}`;
 }
 
-// 
+//
 //  Metode pembayaran
-// 
-
+//
 
 /**
  * Bank yang didukung untuk transfer manual.
@@ -247,17 +260,29 @@ export const DAFTAR_BANK: readonly InfoBank[] = [
   { kode: 'bri', nama: 'BRI', ikon: '/ico/bri.svg', warna: '#004B87' },
   { kode: 'bca', nama: 'BCA', ikon: '/ico/bca.svg', warna: '#005CA9' },
   { kode: 'bni', nama: 'BNI', ikon: '/ico/bni.svg', warna: '#F68F1E' },
-  { kode: 'mandiri', nama: 'Mandiri', ikon: '/ico/mandiri.svg', warna: '#003087' },
-  { kode: 'seabank', nama: 'SeaBank', ikon: '/ico/seabank.svg', warna: '#FF5722' },
+  {
+    kode: 'mandiri',
+    nama: 'Mandiri',
+    ikon: '/ico/mandiri.svg',
+    warna: '#003087',
+  },
+  {
+    kode: 'seabank',
+    nama: 'SeaBank',
+    ikon: '/ico/seabank.svg',
+    warna: '#FF5722',
+  },
 ];
 
 export function infoBank(kode: string | undefined): InfoBank | null {
-  return DAFTAR_BANK.find(item => item.kode === kode) ?? null;
+  return DAFTAR_BANK.find((item) => item.kode === kode) ?? null;
 }
 
 /** Pesan error untuk kode bank yang tidak dikenal. */
 export function validasiKodeBank(kode: string): string | null {
-  return infoBank(kode) ? null : `Pilih salah satu bank: ${DAFTAR_BANK.map(b => b.nama).join(', ')}.`;
+  return infoBank(kode)
+    ? null
+    : `Pilih salah satu bank: ${DAFTAR_BANK.map((b) => b.nama).join(', ')}.`;
 }
 
 /** Satu rekening bank untuk transfer manual. */
@@ -328,13 +353,13 @@ export const BILLING_DEFAULT: PengaturanBilling = {
 export function paketEfektif(pengaturan: PengaturanBilling): PaketLangganan[] {
   const daftar = pengaturan.paket?.length ? pengaturan.paket : PAKET_BAWAAN;
   return daftar.filter(
-    item => item && item.id && item.harga > 0 && item.durasi > 0
+    (item) => item && item.id && item.harga > 0 && item.durasi > 0,
   );
 }
 
-// 
+//
 //  Status langganan
-// 
+//
 
 /**
  * Status langganan sebuah akun.
@@ -400,7 +425,10 @@ export interface RingkasanLangganan {
 }
 
 /** Sisa hari sampai `masaAkhir`; negatif berarti sudah lewat. */
-export function sisaHari(masaAkhir: string | undefined, sekarang: Date = new Date()): number {
+export function sisaHari(
+  masaAkhir: string | undefined,
+  sekarang: Date = new Date(),
+): number {
   if (!masaAkhir) return -1;
   const akhir = new Date(masaAkhir);
   if (Number.isNaN(akhir.getTime())) return -1;
@@ -424,7 +452,7 @@ export function tambahHari(dari: Date, n: number): Date {
  */
 export function statusLangganan(
   doc: DokumenLangganan | null,
-  sekarang: Date = new Date()
+  sekarang: Date = new Date(),
 ): StatusLangganan {
   if (doc?.gratis) return 'gratis';
   if (!doc?.masaAkhir) return 'belum';
@@ -439,7 +467,10 @@ export const STATUS_LABEL: Record<StatusLangganan, string> = {
 };
 
 /** Warna badge untuk tiap status. */
-export const STATUS_TONE: Record<StatusLangganan, 'emerald' | 'amber' | 'rose' | 'slate'> = {
+export const STATUS_TONE: Record<
+  StatusLangganan,
+  'emerald' | 'amber' | 'rose' | 'slate'
+> = {
   aktif: 'emerald',
   kadaluarsa: 'rose',
   belum: 'amber',
@@ -457,7 +488,7 @@ export function ringkasanLangganan(
   doc: DokumenLangganan | null,
   paket: PaketLangganan[],
   role: 'admin' | 'user',
-  sekarang: Date = new Date()
+  sekarang: Date = new Date(),
 ): RingkasanLangganan {
   const dasar = statusLangganan(doc, sekarang);
   const status: StatusLangganan = role === 'admin' ? 'aktif' : dasar;
@@ -476,7 +507,7 @@ export function ringkasanLangganan(
         ? 'Administrator'
         : doc?.gratis
           ? 'Gratis (exempt)'
-          : paketTerpilih?.label ?? (doc?.paketId ? doc.paketId : ''),
+          : (paketTerpilih?.label ?? (doc?.paketId ? doc.paketId : '')),
     masaAkhir: doc?.masaAkhir ?? '',
     sisaHari: doc?.masaAkhir ? sisaHari(doc.masaAkhir, sekarang) : -1,
     gratis: doc?.gratis ?? false,
@@ -493,14 +524,17 @@ export function ringkasanLangganan(
  * di balik pemeriksaan ini, jadi "wajib bayar" ditegakkan di satu tempat
  * dan tidak bisa dilanggar dengan membuka halaman lain.
  */
-export function bolehMasuk(ringkasan: RingkasanLangganan, role: 'admin' | 'user'): boolean {
+export function bolehMasuk(
+  ringkasan: RingkasanLangganan,
+  role: 'admin' | 'user',
+): boolean {
   if (role === 'admin') return true;
   return ringkasan.status === 'aktif' || ringkasan.status === 'gratis';
 }
 
-// 
+//
 //  Format & id
-// 
+//
 
 /** Format rupiah tanpa pembatas ribuan  aman untuk arithmetic & QR. */
 export function formatRuang(num: number): string {
@@ -527,11 +561,13 @@ export { PREFIX_ORDER_ID } from './durasi';
  * sama dari `durasi.ts`, jadi tidak bisa berbeda tanpa satu sisi tidak
  * dijaga.
  */
-export function idTagihan(paketId: string, sekarang: Date = new Date()): string {
+export function idTagihan(
+  paketId: string,
+  sekarang: Date = new Date(),
+): string {
   const stempel = sekarang.toISOString().replace(/[-:T]/g, '').slice(0, 14);
   return `${PREFIX_ORDER_ID}-${paketId.toUpperCase()}-${stempel}`.slice(0, 50);
 }
-
 
 /** Status riwayat pembayaran. */
 export type StatusTagihan = 'menunggu' | 'lunas' | 'batal';

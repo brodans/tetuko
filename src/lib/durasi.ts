@@ -38,9 +38,9 @@
  * setelahnya.
  */
 
-// 
+//
 //  Tipe
-// 
+//
 
 /** Satuan perpanjangan. */
 export type SatuanDurasi = 'hari' | 'bulan' | 'tahun';
@@ -76,9 +76,9 @@ export interface PaketLangganan {
   keterangan?: string;
 }
 
-// 
+//
 //  Perhitungan tanggal
-// 
+//
 
 /** Jumlah hari dalam satu bulan (0 = Januari). */
 function hariDalamBulan(tahun: number, bulan: number): number {
@@ -92,7 +92,11 @@ function hariDalamBulan(tahun: number, bulan: number): number {
  * `setMonth`/`setFullYear` supaya tanggal 31 di bulan 31 hari tidak
  * melompat ke bulan berikutnya.
  */
-export function tambahDurasi(dari: Date, durasi: number, satuan: SatuanDurasi): Date {
+export function tambahDurasi(
+  dari: Date,
+  durasi: number,
+  satuan: SatuanDurasi,
+): Date {
   const hasil = new Date(dari.getTime());
   // Durasi negatif ditolak, bukan dihitung diam-diam. `Math.round(-0.4)`
   // menghasilkan `-0` yang lolos `=== 0`, jadi batasnya `n <= 0`.
@@ -109,7 +113,9 @@ export function tambahDurasi(dari: Date, durasi: number, satuan: SatuanDurasi): 
     hasil.setDate(1); // amankan dulu dari overflow
     hasil.setFullYear(hasil.getFullYear() + n);
     hasil.setMonth(bulanAsal);
-    hasil.setDate(Math.min(hariAsal, hariDalamBulan(hasil.getFullYear(), bulanAsal)));
+    hasil.setDate(
+      Math.min(hariAsal, hariDalamBulan(hasil.getFullYear(), bulanAsal)),
+    );
     return hasil;
   }
 
@@ -141,9 +147,9 @@ export function deskripsiDurasi(durasi: number, satuan: SatuanDurasi): string {
   return `${n} bulan`;
 }
 
-// 
+//
 //  Bentuk paket
-// 
+//
 
 /**
  * Baca paket dari data apa pun, termasuk dokumen lama.
@@ -163,7 +169,10 @@ export function normalisasiPaket(mentah: unknown): PaketLangganan | null {
 
   const satuan = data.satuan;
   const durasi = Number(data.durasi);
-  if ((satuan === 'hari' || satuan === 'bulan' || satuan === 'tahun') && durasi > 0) {
+  if (
+    (satuan === 'hari' || satuan === 'bulan' || satuan === 'tahun') &&
+    durasi > 0
+  ) {
     /*
      *  `keterangan` hanya dipasang kalau memang ada teksnya  jangan
      * menulis `keterangan: data.keterangan`. Paket yang tidak diketik
@@ -184,7 +193,8 @@ export function normalisasiPaket(mentah: unknown): PaketLangganan | null {
       durasi: Math.round(durasi),
       satuan,
     };
-    const keterangan = typeof data.keterangan === 'string' ? data.keterangan.trim() : '';
+    const keterangan =
+      typeof data.keterangan === 'string' ? data.keterangan.trim() : '';
     if (keterangan) hasil.keterangan = keterangan;
     return hasil;
   }
@@ -192,19 +202,26 @@ export function normalisasiPaket(mentah: unknown): PaketLangganan | null {
   // Bentuk lama.
   const hari = Number(data.durasiHari) || 0;
   if (hari <= 0) return null;
-  if (hari % 365 === 0) return { id, label, harga, durasi: hari / 365, satuan: 'tahun' };
-  if (hari % 30 === 0 && hari < 365) return { id, label, harga, durasi: hari / 30, satuan: 'bulan' };
+  if (hari % 365 === 0)
+    return { id, label, harga, durasi: hari / 365, satuan: 'tahun' };
+  if (hari % 30 === 0 && hari < 365)
+    return { id, label, harga, durasi: hari / 30, satuan: 'bulan' };
   return { id, label, harga, durasi: hari, satuan: 'hari' };
 }
 
 /** Normalisasi seluruh daftar paket, membuang yang tidak valid. */
 export function normalisasiDaftarPaket(mentah: unknown): PaketLangganan[] {
   if (!Array.isArray(mentah)) return [];
-  return mentah.map(normalisasiPaket).filter((item): item is PaketLangganan => item !== null);
+  return mentah
+    .map(normalisasiPaket)
+    .filter((item): item is PaketLangganan => item !== null);
 }
 
-export function paketById(paket: PaketLangganan[], id: string): PaketLangganan | null {
-  return paket.find(item => item.id === id) ?? null;
+export function paketById(
+  paket: PaketLangganan[],
+  id: string,
+): PaketLangganan | null {
+  return paket.find((item) => item.id === id) ?? null;
 }
 
 /**

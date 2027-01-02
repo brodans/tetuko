@@ -15,13 +15,18 @@ function HeaderSkeleton({
         <Skeleton className="w-11 h-11 rounded-2xl shrink-0" />
         <div className="min-w-0 flex-1 space-y-2">
           <Skeleton className="h-6 sm:h-7 w-40 sm:w-52 max-w-full" />
-          <Skeleton className={`h-4 ${subtitleWide ? 'w-72' : 'w-56'} max-w-full`} />
+          <Skeleton
+            className={`h-4 ${subtitleWide ? 'w-72' : 'w-56'} max-w-full`}
+          />
         </div>
       </div>
       {withActions && (
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
           {Array.from({ length: actionCount }).map((_, i) => (
-            <Skeleton key={i} className={`${i === 0 ? 'hidden sm:block h-9 w-24' : 'h-9 w-9 sm:w-24'} rounded-xl`} />
+            <Skeleton
+              key={i}
+              className={`${i === 0 ? 'hidden sm:block h-9 w-24' : 'h-9 w-9 sm:w-24'} rounded-xl`}
+            />
           ))}
         </div>
       )}
@@ -31,9 +36,14 @@ function HeaderSkeleton({
 
 function StatGrid({ count = 4 }: { count?: number }) {
   return (
-    <div className={`grid ${count === 4 ? 'grid-cols-2 lg:grid-cols-4' : count === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'} gap-4`}>
+    <div
+      className={`grid ${count === 4 ? 'grid-cols-2 lg:grid-cols-4' : count === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'} gap-4`}
+    >
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-2xl border border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-slate-800/60 p-4 shadow-sm space-y-3">
+        <div
+          key={i}
+          className="rounded-2xl border border-slate-200/70 dark:border-slate-700/60 bg-white dark:bg-slate-800/60 p-4 shadow-sm space-y-3"
+        >
           <div className="flex items-start justify-between gap-2">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-4 w-4 rounded" />
@@ -46,10 +56,18 @@ function StatGrid({ count = 4 }: { count?: number }) {
   );
 }
 
-function FilterBar({ fields = 4, buttons = 2 }: { fields?: number; buttons?: number }) {
+function FilterBar({
+  fields = 4,
+  buttons = 2,
+}: {
+  fields?: number;
+  buttons?: number;
+}) {
   return (
     <div className="space-y-4">
-      <div className={`grid grid-cols-1 ${fields >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : fields === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+      <div
+        className={`grid grid-cols-1 ${fields >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : fields === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}
+      >
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-1.5">
             <Skeleton className="h-3 w-20 ml-1" />
@@ -83,7 +101,10 @@ function BerandaSkeleton() {
         <Card className="space-y-3">
           <Skeleton className="h-4 w-28" />
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50">
+            <div
+              key={i}
+              className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50"
+            >
               <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-3.5 w-28" />
@@ -143,7 +164,13 @@ function PresensiSkeleton() {
 }
 
 /** Tabel/laporan/list dengan filter */
-function TablePageSkeleton({ fields = 4, columns = 6 }: { fields?: number; columns?: number }) {
+function TablePageSkeleton({
+  fields = 4,
+  columns = 6,
+}: {
+  fields?: number;
+  columns?: number;
+}) {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       <HeaderSkeleton withActions actionCount={2} />
@@ -187,7 +214,9 @@ function PresetPageSkeleton() {
               <Skeleton className="h-3.5 w-20 col-span-2" />
             </div>
             <div className="flex flex-wrap gap-1">
-              {Array.from({ length: 7 }).map((__, j) => <Skeleton key={j} className="h-5 w-7 rounded-md" />)}
+              {Array.from({ length: 7 }).map((__, j) => (
+                <Skeleton key={j} className="h-5 w-7 rounded-md" />
+              ))}
             </div>
             <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/50">
               <Skeleton className="h-8 w-28 rounded-xl" />
@@ -211,12 +240,21 @@ function LokasiSkeleton() {
           <Skeleton className="h-4 w-32" />
           <Skeleton className="aspect-square sm:aspect-[4/3] w-full rounded-xl" />
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Skeleton className="h-3 w-20 ml-1" /><Skeleton className="h-10 w-full rounded-xl" /></div>
-            <div className="space-y-1.5"><Skeleton className="h-3 w-20 ml-1" /><Skeleton className="h-10 w-full rounded-xl" /></div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-3 w-20 ml-1" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-3 w-20 ml-1" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
           </div>
         </Card>
         <Card className="space-y-3">
-          <div className="flex items-center justify-between"><Skeleton className="h-4 w-28" /><Skeleton className="h-8 w-24 rounded-xl" /></div>
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-24 rounded-xl" />
+          </div>
           <SkeletonList rows={5} />
         </Card>
       </div>
@@ -231,7 +269,9 @@ function WebPresensiSkeleton() {
       <HeaderSkeleton withActions actionCount={1} />
       <Card className="space-y-4">
         <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9 w-28 rounded-xl" />)}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-9 w-28 rounded-xl" />
+          ))}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-3">
@@ -257,13 +297,21 @@ function ProduktivitasSkeleton() {
           <Skeleton className="h-4 w-40" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className={`space-y-1.5 ${i >= 2 ? 'sm:col-span-2' : ''}`}>
+              <div
+                key={i}
+                className={`space-y-1.5 ${i >= 2 ? 'sm:col-span-2' : ''}`}
+              >
                 <Skeleton className="h-3 w-24 ml-1" />
-                <Skeleton className={`${i >= 2 ? 'h-24' : 'h-10'} w-full rounded-xl`} />
+                <Skeleton
+                  className={`${i >= 2 ? 'h-24' : 'h-10'} w-full rounded-xl`}
+                />
               </div>
             ))}
           </div>
-          <div className="flex gap-2"><Skeleton className="h-10 w-32 rounded-xl" /><Skeleton className="h-10 w-28 rounded-xl" /></div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-32 rounded-xl" />
+            <Skeleton className="h-10 w-28 rounded-xl" />
+          </div>
         </Card>
         <Card className="space-y-3">
           <Skeleton className="h-4 w-32" />
