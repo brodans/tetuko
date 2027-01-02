@@ -12,7 +12,7 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { WifiOff } from 'lucide-react';
+import { Loader2, WifiOff } from 'lucide-react';
 import useTemaGelap from '../../hooks/useTemaGelap';
 import { alamatGaya, sesuaikanGaya } from './gaya';
 import { lingkaran, zoomUntukRadius, type Koordinat } from './geometri';
@@ -104,6 +104,7 @@ export default function PetaAbsen({
   const gelap = useTemaGelap();
   const gayaTampil = useRef(gelap);
   const [gagal, setGagal] = useState(false);
+  const [memuat, setMemuat] = useState(true);
 
   useEffect(() => {
     let peta: Peta;
@@ -124,6 +125,7 @@ export default function PetaAbsen({
       setGagal(true);
       return;
     }
+    peta.once('idle', () => setMemuat(false));
     peta.touchZoomRotate.disableRotation();
     peta.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     peta.addControl(new AttributionControl({ compact: true }), 'bottom-right');
@@ -248,6 +250,11 @@ export default function PetaAbsen({
         aria-label="Peta titik absen"
         className="h-full w-full"
       />
+      {memuat && !gagal && (
+        <p role="status" className="peta-memuat">
+          <Loader2 className="h-4 w-4 animate-spin" /> Memuat peta
+        </p>
+      )}
       {gagal && (
         <div className="absolute inset-0 grid place-items-center bg-white/95 p-6 text-center dark:bg-slate-800/95">
           <p className="text-sm text-slate-600 dark:text-slate-300">

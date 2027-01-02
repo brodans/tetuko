@@ -204,7 +204,6 @@ function BkdLaporan() {
       terlambat,
       tanpaPulang: rekap.filter((item) => item.jamPulang === null).length,
       rataMasuk: averageMinutes(rekap.map((item) => item.jamMasuk)),
-      rataKeluar: averageMinutes(rekap.map((item) => item.jamPulang)),
     };
   }, [filtered, rekap]);
 
@@ -413,14 +412,13 @@ function BkdLaporan() {
           label="Hadir"
           value={stats.hadir}
           tone="emerald"
-          hint={`Rata-rata masuk ${formatMinutes(stats.rataMasuk)}`}
+          hint={
+            stats.hadir
+              ? `Rata-rata masuk ${formatMinutes(stats.rataMasuk)}`
+              : undefined
+          }
         />
-        <StatTile
-          label="Terlambat"
-          value={stats.terlambat}
-          tone="amber"
-          hint={`Rata-rata pulang ${formatMinutes(stats.rataKeluar)}`}
-        />
+        <StatTile label="Terlambat" value={stats.terlambat} tone="amber" />
         <StatTile
           label="Belum Absen Pulang"
           value={stats.tanpaPulang}

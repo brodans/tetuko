@@ -141,7 +141,7 @@ export function StatTile({
         </p>
         {icon}
       </div>
-      <p className="mt-2 text-2xl font-bold tabular-nums text-slate-800 dark:text-slate-100 truncate">
+      <p className="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-800 dark:text-slate-100 truncate">
         {value}
       </p>
       {hint && (

@@ -643,11 +643,6 @@ export default function ServerHub({
                 ? 'Preset Presensi'
                 : 'Pilih Server Presensi'}
             </h1>
-            <p className="mt-1.5 text-sm text-[#53719a] dark:text-slate-400">
-              {hubTab === 'preset'
-                ? 'Atur jadwal presensi otomatis untuk akun Anda.'
-                : 'Pilih server untuk mulai presensi.'}
-            </p>
           </div>
           <div className="rounded-3xl border border-white/90 bg-white/95 p-4 shadow-xl dark:border-slate-700/80 dark:bg-slate-900/95 sm:p-6">
             <div>

@@ -431,13 +431,12 @@ function BkdPresensi() {
       <div className="space-y-6">
         <PageHeader
           title="Presensi"
-          subtitle="Hubungkan akun ke server pusat terlebih dahulu"
           icon={<Fingerprint className="w-5 h-5" />}
         />
         <Card>
           <EmptyState
             message="Belum terhubung ke server pusat."
-            hint="Kembali ke Beranda untuk login menggunakan NIP dan password presensi."
+            hint="Masuk dulu lewat Beranda."
           />
           <div className="flex justify-center">
             <ActionButton
@@ -455,9 +454,12 @@ function BkdPresensi() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Presensi"
-        subtitle={`${pegawai.nama} · ${today}`}
-        icon={<Fingerprint className="w-5 h-5" />}
+        title={new Date(`${today}T12:00:00+07:00`).toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'Asia/Jakarta',
+        })}
         action={
           <ActionButton
             variant="ghost"

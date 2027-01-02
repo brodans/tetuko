@@ -503,7 +503,7 @@ export function ServerCredsTab() {
                       value={f.imei}
                       onChange={(e) => setF(p.id, { imei: e.target.value })}
                       className={inp}
-                      placeholder="IMEI/Device ID (bisa diisi manual atau Ambil IMEI)"
+                      placeholder="IMEI perangkat"
                     />
                   </div>
                 )}
