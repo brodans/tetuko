@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AlertTriangle, Info, X, XCircle } from 'lucide-react';
+import { useBackButton } from '../../hooks/useBackButton';
 import { createPortal } from 'react-dom';
 
 /**
@@ -106,6 +107,8 @@ export function Modal({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useBackButton(open, () => { onCloseRef.current(); return true; });
 
   // Tutup dengan Escape, dan kunci gulir halaman di belakang.
   useEffect(() => {

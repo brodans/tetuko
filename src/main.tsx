@@ -70,4 +70,11 @@ initializeAppStorage().finally(() => {
       <App />
     </React.StrictMode>
   );
+  // Lepas layar pembuka setelah tampilan pertama benar-benar tergambar.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const boot = document.getElementById('boot');
+    if (!boot) return;
+    boot.classList.add('tutup');
+    setTimeout(() => boot.remove(), 300);
+  }));
 });

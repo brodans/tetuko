@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check, CreditCard, Download, ArrowDownToLine } from 'lucide-react';
+import { X, Users, Shield, Server, Save, Plus, Edit3, Trash2, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, KeyRound, ChevronDown, RefreshCw, Smartphone, Check, CreditCard, Download } from 'lucide-react';
 import { SERVER_PROFILES, type ServerProfileId } from '../lib/serverProfiles';
 import { loadAllServerCreds, saveServerCreds, deleteServerCreds, type SavedServerCreds } from '../lib/loginCredsStore';
 import { ambilImei, login as webLogin, muatCaptcha, setWebPresensiEpBase } from '../lib/webPresensi';
@@ -13,7 +13,8 @@ import {
   type AppUserSafe, type AppUserPermissions
 } from '../lib/appUserManager';
 import Langganan from '../pages/Langganan';
-import { checkLatestRelease, formatBytes, getCurrentVersion, type UpdateInfo } from '../lib/updateChecker';
+import TabPembaruan from '../features/update/TabPembaruan';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface Props { onClose: () => void; }
 
@@ -586,132 +587,9 @@ function ServerCredsTab() {
   );
 }
 
-function UpdateTab() {
-  const [loading, setLoading] = useState(false);
-  const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [err, setErr] = useState('');
-  const [checkedAt, setCheckedAt] = useState<number | null>(null);
-
-  const cek = async () => {
-    setLoading(true); setErr('');
-    try {
-      const res = await checkLatestRelease();
-      setInfo(res);
-      setCheckedAt(Date.now());
-    } catch (e: any) {
-      setErr(e?.message || 'Gagal memeriksa pembaruan.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { void cek(); }, []);
-
-  const openLink = async (url: string) => {
-    try {
-      const { openUrl } = await import('@tauri-apps/plugin-opener');
-      await openUrl(url);
-      return;
-    } catch {
-      // fallback web
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const current = getCurrentVersion();
-  const primary = info?.apk || info?.appImage || null;
-  return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-start gap-3">
-            <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${info?.hasUpdate ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400' : 'bg-blue-50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-800/40 text-blue-600 dark:text-blue-400'}`}>
-              <Download className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-100">Pembaruan Aplikasi</div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Cek rilis terbaru dan unduh update langsung (APK/AppImage).</p>
-                </div>
-                <button type="button" onClick={() => void cek()} disabled={loading} className="shrink-0 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60 text-slate-700 dark:text-slate-200 text-xs font-bold">
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} <span className="hidden sm:inline">Cek</span>
-                </button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200">Versi saat ini: v{current}</span>
-                {info && <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ${info.hasUpdate ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/40'}`}>{info.hasUpdate ? `Update tersedia v${info.latestVersion}` : 'Sudah versi terbaru'}</span>}
-              </div>
-            </div>
-          </div>
-
-          {loading && !info && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 p-4 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> Memeriksa pembaruan...
-            </div>
-          )}
-
-          {err && <Banner type="error" text={err} />}
-
-          {info && !err && (
-            <div className={`rounded-2xl border p-4 ${info.hasUpdate ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'}`}>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{info.name}</div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Terbaru: <span className="font-semibold text-slate-700 dark:text-slate-200">{info.latestVersion ? `v${info.latestVersion}` : '-'}</span>
-                    {checkedAt ? <span> · Dicek {new Date(checkedAt).toLocaleTimeString('id-ID')}</span> : null}
-                  </div>
-                </div>
-                {info.hasUpdate && primary && (
-                  <button type="button" onClick={() => void openLink(primary.url)} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
-                    <ArrowDownToLine className="w-4 h-4" /> Download Update
-                  </button>
-                )}
-              </div>
-
-              {(info.apk || info.appImage) ? (
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {info.apk && (
-                    <button type="button" onClick={() => void openLink(info.apk!.url)} className="text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100">Android APK</div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">{formatBytes(info.apk.size)}</span>
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 break-all">{info.apk.name}</div>
-                      <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"><ArrowDownToLine className="w-3.5 h-3.5" /> Unduh APK</div>
-                    </button>
-                  )}
-                  {info.appImage && (
-                    <button type="button" onClick={() => void openLink(info.appImage!.url)} className="text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 hover:border-blue-300 dark:hover:border-blue-700 transition-colors">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100">Linux AppImage</div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{formatBytes(info.appImage.size)}</span>
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 break-all">{info.appImage.name}</div>
-                      <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 dark:text-blue-300"><ArrowDownToLine className="w-3.5 h-3.5" /> Unduh AppImage</div>
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="mt-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3 text-[11px] text-slate-500 dark:text-slate-400">
-                  Aset APK/AppImage belum tersedia di rilis terbaru. Buka halaman rilis untuk cek manual.
-                </div>
-              )}
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => void openLink(info.htmlUrl)} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Buka Halaman Rilis</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function AppAccountManagementModal({ onClose }: Props) {
   const [tab, setTab] = useState<Tab>('users');
+  useBackButton(true, () => { onClose(); return true; });
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'users', label: 'Pengguna & Akses', icon: <Users className="w-4 h-4" /> },
@@ -760,7 +638,7 @@ export default function AppAccountManagementModal({ onClose }: Props) {
           {tab === 'billing' && <Langganan />}
           {tab === 'server-creds' && <ServerCredsTab />}
           {tab === 'admin' && <AdminTab />}
-          {tab === 'update' && <UpdateTab />}
+          {tab === 'update' && <TabPembaruan />}
         </div>
         <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 p-3 sm:p-4 bg-slate-50/60 dark:bg-slate-900/30">
           <button type="button" onClick={onClose} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800">Tutup</button>

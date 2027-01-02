@@ -4,7 +4,8 @@ export type UpdateAsset = {
   name: string;
   url: string;
   size: number;
-  contentType?: string;
+  /** `sha256:...` dari GitHub; wajib cocok sebelum dipasang. */
+  digest?: string;
 };
 
 export type UpdateInfo = {
@@ -18,6 +19,7 @@ export type UpdateInfo = {
   hasUpdate: boolean;
   apk?: UpdateAsset;
   appImage?: UpdateAsset;
+  deb?: UpdateAsset;
 };
 
 const REPO = 'brodans/tetuko';
@@ -26,7 +28,7 @@ function normalizeVersion(v: string): string {
   return String(v || '').trim().replace(/^v/i, '');
 }
 
-function compareVersions(a: string, b: string): number {
+export function compareVersions(a: string, b: string): number {
   const pa = normalizeVersion(a).split('.').map((n) => parseInt(n, 10) || 0);
   const pb = normalizeVersion(b).split('.').map((n) => parseInt(n, 10) || 0);
   const len = Math.max(pa.length, pb.length, 3);
@@ -46,17 +48,15 @@ function pickAsset(assets: any[], ext: string): UpdateAsset | undefined {
     name: String(found.name || ''),
     url: String(found.browser_download_url),
     size: Number(found.size || 0),
-    contentType: found.content_type ? String(found.content_type) : undefined,
+    digest: found.digest ? String(found.digest) : undefined,
   };
-}
-
-export function getCurrentVersion(): string {
-  return APP_VERSION;
 }
 
 export async function checkLatestRelease(): Promise<UpdateInfo> {
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
     headers: { Accept: 'application/vnd.github+json' },
+  }).catch(() => {
+    throw new Error('Tidak bisa terhubung ke GitHub. Periksa koneksi internet.');
   });
   if (!res.ok) {
     if (res.status === 404) {
@@ -70,7 +70,7 @@ export async function checkLatestRelease(): Promise<UpdateInfo> {
         hasUpdate: false,
       };
     }
-    throw new Error(`Gagal cek update (${res.status})`);
+    throw new Error(res.status === 403 ? 'Terlalu sering memeriksa. Coba lagi beberapa menit lagi.' : `Pembaruan tidak bisa diperiksa (${res.status}).`);
   }
   const data = await res.json();
   const tag = String(data?.tag_name || '');
@@ -87,6 +87,7 @@ export async function checkLatestRelease(): Promise<UpdateInfo> {
     hasUpdate: compareVersions(latestVersion, APP_VERSION) > 0,
     apk: pickAsset(assets, '.apk'),
     appImage: pickAsset(assets, '.appimage'),
+    deb: pickAsset(assets, '.deb'),
   };
 }
 

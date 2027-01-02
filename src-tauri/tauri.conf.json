@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TETUKO",
-  "version": "1.0.0",
+  "version": "../package.json",
   "identifier": "id.tetuko.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -16,12 +16,17 @@
       "height": 800,
       "minWidth": 900,
       "minHeight": 600,
-      "resizable": true
+      "resizable": true,
+      "center": true,
+      "backgroundColor": "#f6faff"
     }],
     "security": { "csp": null }
   },
   "bundle": {
     "active": true,
+    "category": "Business",
+    "shortDescription": "Aplikasi presensi terpadu",
+    "longDescription": "TETUKO - Teknologi Terpadu Komprehensif. Presensi, perizinan, dan laporan dalam satu aplikasi.",
     "targets": ["appimage", "deb"],
     "icon": [
       "icons/32x32.png",

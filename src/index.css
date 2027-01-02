@@ -1,12 +1,54 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import '@fontsource-variable/public-sans';
+@import './styles/login.css';
+@import './styles/shell.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-slate-850: #162032;
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Biru merek TETUKO. Semua kelas blue-* dan indigo-* memakai rangkaian yang sama. */
+  --color-blue-50: #f0f5fe;
+  --color-blue-100: #dfe9fc;
+  --color-blue-200: #c0d4f8;
+  --color-blue-300: #93b4fc;
+  --color-blue-400: #6a95f0;
+  --color-blue-500: #3b6fd9;
+  --color-blue-600: #2354b8;
+  --color-blue-700: #1d4699;
+  --color-blue-800: #1a3b7d;
+  --color-blue-900: #17305f;
+  --color-blue-950: #0e1e3e;
+  --color-indigo-50: #f0f5fe;
+  --color-indigo-100: #dfe9fc;
+  --color-indigo-200: #c0d4f8;
+  --color-indigo-300: #93b4fc;
+  --color-indigo-400: #6a95f0;
+  --color-indigo-500: #3b6fd9;
+  --color-indigo-600: #2354b8;
+  --color-indigo-700: #1d4699;
+  --color-indigo-800: #1a3b7d;
+  --color-indigo-900: #17305f;
+  --color-indigo-950: #0e1e3e;
+
+  /* Abu-abu kebiruan supaya kartu, garis, dan teks senada dengan biru merek. */
+  --color-slate-50: #f7f9fc;
+  --color-slate-100: #eef2f7;
+  --color-slate-200: #e0e7f0;
+  --color-slate-300: #c8d3e0;
+  --color-slate-400: #7a8ca5;
+  --color-slate-500: #5b6b82;
+  --color-slate-600: #45546b;
+  --color-slate-700: #2f3d54;
+  --color-slate-800: #1a2740;
+  --color-slate-900: #111c31;
+  --color-slate-950: #0b1424;
+
+  --shadow-sm: 0 1px 2px rgb(15 35 70 / 0.04), 0 6px 20px -12px rgb(15 35 70 / 0.12);
+  --shadow-xl: 0 4px 10px rgb(15 35 70 / 0.06), 0 18px 40px -14px rgb(15 35 70 / 0.28);
+  --shadow-2xl: 0 24px 70px -20px rgb(4 16 40 / 0.5);
 }
 
 @layer base {
@@ -18,8 +60,8 @@
   }
 
   body {
-    background: #ffffff;
-    color: #0f172a;
+    background: #f6faff;
+    color: #111c31;
     font-family: var(--font-sans);
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
@@ -30,8 +72,8 @@
   }
 
   html.dark body {
-    background: #0f172a;
-    color: #e2e8f0;
+    background: #0b1424;
+    color: #e0e7f0;
   }
 
   @media (pointer: coarse) {
@@ -47,7 +89,7 @@
 
   /* Ring Aksesibilitas Terpusat */
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--color-blue-500);
     outline-offset: 2px;
   }
 
@@ -57,7 +99,7 @@
     outline: none;
   }
   input:focus-visible, textarea:focus-visible, select:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--color-blue-500);
     outline-offset: 0;
   }
 
@@ -68,16 +110,24 @@
    * memaksa highlight biru transparan yang jelas di light maupun dark mode.
    */
   ::selection {
-    background: rgb(37 99 235 / 45%);
+    background: rgb(59 111 217 / 35%);
   }
   ::-moz-selection {
-    background: rgb(37 99 235 / 45%);
+    background: rgb(59 111 217 / 35%);
   }
 
   html.dark ::selection,
   html.dark ::-moz-selection {
     background: rgb(59 130 246 / 55%);
   }
+
+  /* Tekan lama pada tombol tidak memunculkan seleksi teks seperti di browser. */
+  button, nav, label, [role='button'], [role='tab'], [role='menuitem'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  button:not(:disabled), [role='button'] { cursor: pointer; }
+  img, a { -webkit-user-drag: none; }
 
   /* Root container full viewport */
   #root {
@@ -176,8 +226,8 @@
   body.is-native .poni-header,
   body.is-native header.poni-header {
     padding-top: var(--poni-atas, var(--sat)) !important;
-    min-height: calc(56px + var(--poni-atas, var(--sat))) !important;
-    height: calc(56px + var(--poni-atas, var(--sat))) !important;
+    min-height: calc(64px + var(--poni-atas, var(--sat))) !important;
+    height: calc(64px + var(--poni-atas, var(--sat))) !important;
     padding-left: max(1rem, var(--poni-kiri)) !important;
     padding-right: max(1rem, var(--poni-kanan)) !important;
     box-sizing: border-box !important;
@@ -190,36 +240,7 @@
       padding-right: max(1.5rem, var(--poni-kanan)) !important;
     }
   }
-
-  .poni-sidebar {
-    padding-left: var(--poni-kiri);
-    padding-bottom: var(--poni-bawah);
-  }
-
-  body.is-native .poni-sidebar,
-  body.is-native aside.poni-sidebar {
-    top: calc(var(--sat) + 0.5rem) !important;
-    height: calc(100dvh - var(--sat) - var(--sab) - 0.5rem) !important;
-    max-height: calc(100dvh - var(--sat) - var(--sab) - 0.5rem) !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    margin-left: 0 !important;
-    border-radius: 0 1.25rem 1.25rem 0 !important;
-    overflow: visible !important;
-  }
-
-  @media (min-width: 1024px) {
-    body.is-native .poni-sidebar,
-    body.is-native aside.poni-sidebar {
-      top: 0 !important;
-      height: 100% !important;
-      max-height: 100% !important;
-      border-radius: 0 !important;
-      margin-left: 0 !important;
-    }
-  }
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -228,11 +249,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-.login-grid-mask {
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 100%);
-  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 100%);
 }
 
 .custom-scrollbar {
@@ -275,22 +291,6 @@
   }
   .dark *::-webkit-scrollbar-thumb:hover {
     background: rgb(100 116 139);
-  }
-
-  /* Sidebar selalu gelap: scrollbar tetap gelap walau mode terang */
-  .poni-sidebar,
-  .poni-sidebar * {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(71 85 105) transparent;
-  }
-  .poni-sidebar::-webkit-scrollbar-thumb,
-  .poni-sidebar *::-webkit-scrollbar-thumb {
-    background: rgb(71 85 105);
-  }
-  .poni-sidebar::-webkit-scrollbar-thumb:hover,
-  .poni-sidebar *::-webkit-scrollbar-thumb:hover {
-    background: rgb(100 116 139);
-    background-clip: content-box;
   }
 }
 

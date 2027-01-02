@@ -13,6 +13,8 @@ interface AndroidTetukoInterface {
   setTheme?: (dark: boolean) => void;
   openReportBase64?: (base64: string, filename: string, mime: string) => void;
   saveReportBase64?: (base64: string, filename: string, mime: string) => boolean;
+  installUpdate?: (path: string) => string;
+  vibrate?: (durationMs: number) => void;
 }
 
 function getAndroidBridge(): AndroidTetukoInterface | undefined {
@@ -171,4 +173,14 @@ export function showAndroidNotification(title: string, message: string): boolean
     console.warn('[AndroidBridge] Gagal mengirim notifikasi Android:', err);
   }
   return false;
+}
+
+/** Buka pemasang APK. Hasil: `ok`, `izin` (menunggu izin pasang aplikasi), atau pesan kesalahan. */
+export function installAndroidUpdate(path: string): string {
+  return getAndroidBridge()?.installUpdate?.(path) ?? 'Pemasang tidak tersedia di perangkat ini.';
+}
+
+/** Getaran singkat sebagai tanda berhasil atau gagal. Di luar Android tidak melakukan apa pun. */
+export function getar(durationMs = 40): void {
+  try { getAndroidBridge()?.vibrate?.(durationMs); } catch {}
 }

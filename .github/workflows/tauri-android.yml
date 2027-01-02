@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'ui-**'
     paths:
       - 'src-tauri/**'
       - 'src/**'
@@ -160,7 +161,7 @@ jobs:
         id: app
         shell: bash
         run: |
-          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build Android APK (release)
@@ -174,6 +175,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release (APK)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app.outputs.version }}

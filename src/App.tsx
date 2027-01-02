@@ -1,7 +1,6 @@
 import React, { Suspense, useMemo, useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import {
-  Camera, Globe, MapPin, FileCheck, FileText, Home, Zap, LogOut, Code2, AlertTriangle, X, KeyRound,
+  Camera, Globe, MapPin, FileCheck, FileText, Home, Zap, LogOut, Code2, KeyRound,
 } from 'lucide-react';
 import { usePresensiServerOnline } from './hooks/usePresensiServerOnline';
 import type { LucideIcon } from 'lucide-react';
@@ -14,6 +13,8 @@ import ServerHub from './components/ServerHub';
 import DeveloperInspector from './components/DeveloperInspector';
 import AppLoginScreen from './components/AppLoginScreen';
 import ProfilServerAkunModal from './components/ProfilServerAkunModal';
+import { ConfirmDialog } from './components/ui/Modal';
+import { useBackButton } from './hooks/useBackButton';
 import PageSkeleton from './components/ui/PageSkeleton';
 import { isTauriRuntime } from './lib/nativeAutomation';
 import { listenTrayNavigate, type TrayNavigateTarget } from './lib/nativeTray';
@@ -89,39 +90,22 @@ const BKD_PAGES: PageDefinition[] = [
   { id: 'tabWeb', icon: Globe, label: 'WEB', component: WebPresensi },
 ];
 
-function ConfirmLogoutModal({ open, onCancel, onConfirm }: { open: boolean; onCancel: () => void; onConfirm: () => void | Promise<void>; }) {
+function ConfirmLogoutModal({ open, onCancel, onConfirm }: { open: boolean; onCancel: () => void; onConfirm: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (!open) setBusy(false); }, [open]);
-  if (!open) return null;
-  const handleConfirm = async () => {
-    if (busy) return;
-    setBusy(true);
-    try { await onConfirm(); } finally { setBusy(false); }
-  };
-  return createPortal(
-    <div className="modal-layer fixed inset-0 z-[2147483600] flex items-center justify-center bg-slate-950/50 p-4" onClick={() => !busy && onCancel()}>
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold text-slate-900 dark:text-white">Keluar / Ganti Server?</div>
-            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Sesi server saat ini akan diakhiri dan Anda akan kembali ke pilihan server.</div>
-          </div>
-          <button type="button" onClick={() => !busy && onCancel()} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onCancel} disabled={busy} className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60">Batal</button>
-          <button type="button" onClick={() => void handleConfirm()} disabled={busy} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-60">
-            <LogOut className="w-4 h-4" /> {busy ? 'Memproses...' : 'Ya, Keluar'}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
+  return (
+    <ConfirmDialog
+      open={open}
+      tone="warning"
+      title="Keluar atau ganti server?"
+      message="Sesi server saat ini berakhir dan Anda kembali ke pilihan server."
+      confirmLabel="Ya, keluar"
+      loading={busy}
+      onCancel={() => { if (!busy) onCancel(); }}
+      onConfirm={async () => {
+        setBusy(true);
+        try { await onConfirm(); } finally { setBusy(false); }
+      }}
+    />
   );
 }
 
@@ -187,6 +171,10 @@ function BkdShell({ isDarkMode, toggleDarkMode, devInspectorOpen, onToggleInspec
   }, [pegawai, activePage, allowedBkdPages, setActivePage]);
 
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+
+  // Back Android: dari halaman lain kembali ke halaman pertama sebelum aplikasi turun ke latar.
+  const halamanUtama = allowedBkdPages[0]?.id;
+  useBackButton(!!halamanUtama && activePage !== halamanUtama, () => { setActivePage(halamanUtama!); return true; });
 
   if (!pegawai) return null;
 

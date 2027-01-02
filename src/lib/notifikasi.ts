@@ -32,13 +32,13 @@ export async function kirimNotifikasiNative(title: string, message: string): Pro
   try {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
-        new Notification(title, { body: message, icon: '/assets/icon-192.png' });
+        new Notification(title, { body: message, icon: '/assets/logo.svg' });
         return;
       }
       if (Notification.permission !== 'denied') {
         const perm = await Notification.requestPermission();
         if (perm === 'granted') {
-          new Notification(title, { body: message, icon: '/assets/icon-192.png' });
+          new Notification(title, { body: message, icon: '/assets/logo.svg' });
           return;
         }
       }

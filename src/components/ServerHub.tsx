@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Server, LogIn, User, Lock, Eye, EyeOff, Moon, Sun, ArrowLeft, ShieldCheck, RefreshCw, Loader2, KeyRound, CheckCircle2, Settings, LogOut, Zap } from 'lucide-react';
+import { Server, LogIn, User, Lock, Eye, EyeOff, ArrowLeft, ChevronRight, ShieldCheck, RefreshCw, Loader2, KeyRound, CheckCircle2, Settings, LogOut, Zap } from 'lucide-react';
 import ServerHubPresetManager from './ServerHubPresetManager';
 import { AUTOMATION_AVAILABLE } from '../lib/deployMode';
 import { isTauriRuntime } from '../lib/nativeAutomation';
@@ -8,15 +8,21 @@ import { useAppContext } from '../context/AppContext';
 import { SERVER_PROFILES, type ServerProfileId } from '../lib/serverProfiles';
 import { loginServerPusat, tandaiAktifServer, imeiStabil, simpanImei } from '../lib/serverAutoLogin';
 import { APP_LOGO } from '../lib/appIdentity';
-import { checkLatestRelease, formatBytes, type UpdateInfo } from '../lib/updateChecker';
+import BannerPembaruan from '../features/update/BannerPembaruan';
+import { usePembaruan } from '../features/update/pembaruan';
 import { ambilImei, login as webLogin, logout as webLogout, muatCaptcha, setWebPresensiEpBase } from '../lib/webPresensi';
 import { loadServerCreds, loadAllServerCreds, saveServerCreds, deleteServerCreds, setActiveServerCred, type SavedServerCreds } from '../lib/loginCredsStore';
 import { loadAppAuthSession } from '../lib/appAuthSession';
 import { isProfileAllowed } from '../lib/appUserManager';
 import { saveNativeSessionContext } from '../lib/nativeSessionContextStore';
+import { useBackButton } from '../hooks/useBackButton';
+import LatarMasuk from './ui/LatarMasuk';
+import TombolTema from './ui/TombolTema';
 import AppAccountManagementModal from './AppAccountManagementModal';
 
 type SavedCreds = SavedServerCreds;
+
+const TOMBOL_BILAH = 'relative inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[#d7e3f1] bg-white/80 px-3 text-sm font-semibold text-[#45618c] hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors';
 
 interface Props {
   isDarkMode: boolean;
@@ -28,6 +34,7 @@ interface Props {
 
 export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: Props) {
   const { loginAs, setServerProfileId } = useAppContext();
+  const pembaruan = usePembaruan();
   const [selected, setSelected] = useState<ServerProfileId | null>(null);
   const [nip, setNip] = useState('');
   const [password, setPassword] = useState('');
@@ -42,8 +49,6 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   const [hubTab, setHubTab] = useState<'server' | 'preset'>('server');
   const [autostartOn, setAutostartOn] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [updateDismissed, setUpdateDismissed] = useState(false);
   const isDesktopTauri = isTauriRuntime() && !/android/i.test(navigator.userAgent);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja refresh sesi saat modal manajemen ditutup
   const appSession = useMemo(() => loadAppAuthSession(), [showManage]);
@@ -61,23 +66,6 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
       setSelected(null);
     }
   }, [selected, visibleProfiles]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const key = 'tetuko_update_dismissed_version';
-    (async () => {
-      try {
-        const info = await checkLatestRelease();
-        if (cancelled) return;
-        setUpdateInfo(info);
-        const dismissed = localStorage.getItem(key) || '';
-        setUpdateDismissed(!!info.latestVersion && dismissed === info.latestVersion);
-      } catch {
-        // silent
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
 
   // Web captcha / IMEI recovery (BKD: Jatim/Madiun)
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -371,116 +359,52 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
   const selectedSaved = selected ? (savedMap[selected] ?? null) : null;
   const selectedSavedAccounts = selected ? (savedAccountsMap[selected] ?? []) : [];
 
-  const openUpdateLink = async (url: string) => {
-    try {
-      const { openUrl } = await import('@tauri-apps/plugin-opener');
-      await openUrl(url);
-      return;
-    } catch {}
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-  const dismissUpdate = () => {
-    if (updateInfo?.latestVersion) {
-      try { localStorage.setItem('tetuko_update_dismissed_version', updateInfo.latestVersion); } catch {}
-    }
-    setUpdateDismissed(true);
-  };
-  const showUpdateBanner = !!(updateInfo?.hasUpdate && !updateDismissed);
+  // Back Android: dari formulir kembali ke daftar server, dari Preset kembali ke Server.
+  useBackButton(!!selected || hubTab === 'preset', () => {
+    if (hubTab === 'preset') setHubTab('server');
+    else { setSelected(null); setError(null); setConnecting(false); setNeedsCreds(false); resetRecovery(); }
+    return true;
+  });
 
   return (
-    <div className="fixed inset-0 overflow-auto bg-slate-200 dark:bg-[#0a0f1c] p-4 sm:p-8" style={isTauriRuntime() ? { paddingTop: 'max(1rem, calc(var(--poni-atas, env(safe-area-inset-top, 0px)) + 1rem))', paddingBottom: 'max(1rem, calc(var(--poni-bawah, env(safe-area-inset-bottom, 0px)) + 1rem))' } : undefined}>
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000014_1px,transparent_1px),linear-gradient(to_bottom,#00000014_1px,transparent_1px)] bg-[size:24px_24px] dark:bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)]" />
-      </div>
-      <button
-        type="button"
-        onClick={toggleDarkMode}
-        className="fixed right-4 z-20 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-        style={isTauriRuntime() ? { top: 'max(1rem, calc(var(--poni-atas, env(safe-area-inset-top, 0px)) + 1rem))' } : undefined}
-        aria-label="Toggle tema"
+    <div className="login-page font-sans">
+      <LatarMasuk />
+      <div
+        className="relative mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 sm:px-8"
+        style={{ paddingTop: 'var(--poni-atas)', paddingBottom: 'var(--poni-bawah)' }}
       >
-        {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-      </button>
-
-      <div className="relative z-10 min-h-full w-full flex items-center justify-center">
-        <div className="w-full max-w-2xl rounded-3xl border border-slate-300 dark:border-slate-700/60 bg-white dark:bg-slate-900 shadow-xl shadow-slate-300/50 dark:shadow-slate-900/30 p-5 sm:p-7 md:p-8">
-          <div className="pb-5 border-b border-slate-200/80 dark:border-slate-800">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
-                <img src={APP_LOGO} alt="Logo" className="w-8 h-8 sm:w-9 sm:h-9 object-contain" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">TETUKO</div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight">Pilih Server Presensi</h1>
-                  </div>
-                  {(isDesktopTauri || isAppAdmin || onAppLogout) && (
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      {isDesktopTauri && (
-                        <button
-                          type="button"
-                          onClick={() => void toggleAutostart()}
-                          disabled={autostartBusy}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors ${autostartOn ? 'border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'} disabled:opacity-60`}
-                          title="Jalankan TETUKO otomatis saat komputer menyala"
-                        >
-                          <span className={`inline-flex h-3.5 w-3.5 sm:h-4 sm:w-4 items-center justify-center rounded border ${autostartOn ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-600 bg-transparent'}`}>
-                            {autostartOn && <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />}
-                          </span>
-                          <span className="hidden sm:inline">Mulai Saat Startup</span>
-                          <span className="sm:hidden">Startup</span>
-                        </button>
-                      )}
-                      {isAppAdmin && (
-                        <button type="button" onClick={() => setShowManage(true)} className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700" title="Manajemen Akun & Konfigurasi">
-                          <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span className="hidden sm:inline">Manajemen</span>
-                          {showUpdateBanner && <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />}
-                        </button>
-                      )}
-                      {onAppLogout && (
-                        <button type="button" onClick={onAppLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/20 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/30" title="Keluar aplikasi">
-                          <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span className="hidden sm:inline">Keluar</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Masuk ke server presensi Anda.</p>
-                {appSession && (
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    <span>Sesi:</span>
-                    <span className="text-blue-600 dark:text-blue-400">@{appSession.user?.username || 'admin'}</span>
-                    <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">{appSession.role}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-5">
-            {showUpdateBanner && updateInfo && (
-              <div className="mb-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50/80 dark:bg-emerald-950/20 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">Update tersedia</span>
-                      <span className="text-sm font-bold text-slate-800 dark:text-slate-100">TETUKO v{updateInfo.latestVersion}</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">Versi baru siap diunduh. {updateInfo.apk ? `APK ${formatBytes(updateInfo.apk.size)}` : ''}{updateInfo.apk && updateInfo.appImage ? ' · ' : ''}{updateInfo.appImage ? `AppImage ${formatBytes(updateInfo.appImage.size)}` : ''}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                    <button type="button" onClick={() => { const u = updateInfo.apk?.url || updateInfo.appImage?.url || updateInfo.htmlUrl; void openUpdateLink(u); }} className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex-1 sm:flex-none">
-                      Download
-                    </button>
-                    <button type="button" onClick={() => { setShowManage(true); }} className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex-1 sm:flex-none">
-                      Detail
-                    </button>
-                    <button type="button" onClick={dismissUpdate} className="px-2.5 py-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-semibold">Nanti</button>
-                  </div>
-                </div>
-              </div>
+        <header className="flex items-center gap-3 py-4">
+          <img src={APP_LOGO} alt="" className="h-11 w-11 shrink-0 object-contain" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-extrabold tracking-wide text-[#102f58] dark:text-white">TETUKO</p>
+            {appSession && (
+              <p className="truncate text-xs text-[#53719a] dark:text-slate-400">
+                {appSession.user?.displayName || appSession.user?.username || 'admin'} · {appSession.role === 'admin' ? 'Admin' : 'Pengguna'}
+              </p>
             )}
+          </div>
+          <TombolTema isDarkMode={isDarkMode} onToggle={toggleDarkMode} />
+          {isAppAdmin && (
+            <button type="button" onClick={() => setShowManage(true)} className={TOMBOL_BILAH} title="Manajemen akun dan pengaturan" aria-label="Manajemen">
+              <Settings className="h-[18px] w-[18px]" /> <span className="hidden sm:inline">Manajemen</span>
+              {pembaruan.info?.hasUpdate && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />}
+            </button>
+          )}
+          {onAppLogout && (
+            <button type="button" onClick={onAppLogout} className={TOMBOL_BILAH} title="Keluar dari aplikasi" aria-label="Keluar">
+              <LogOut className="h-[18px] w-[18px]" /> <span className="hidden sm:inline">Keluar</span>
+            </button>
+          )}
+        </header>
+
+        <div className="my-auto w-full py-4 sm:py-8">
+          <div className="mb-5">
+            <h1 className="text-2xl font-bold tracking-tight text-[#102f58] dark:text-white sm:text-[30px]">{hubTab === 'preset' ? 'Preset Presensi' : 'Pilih Server Presensi'}</h1>
+            <p className="mt-1.5 text-sm text-[#53719a] dark:text-slate-400">{hubTab === 'preset' ? 'Atur jadwal presensi otomatis untuk akun Anda.' : 'Pilih server untuk mulai presensi.'}</p>
+          </div>
+          <div className="rounded-3xl border border-white/90 bg-white/95 p-4 shadow-xl dark:border-slate-700/80 dark:bg-slate-900/95 sm:p-6">
+          <div>
+            <BannerPembaruan />
             {AUTOMATION_AVAILABLE && (
               <div className="mb-4 flex items-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-800/50 p-1">
                 <button
@@ -527,23 +451,19 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
                           }
                           setSelected(p.id as ServerProfileId);
                         }}
-                        className="group text-left rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-blue-400/80 dark:hover:border-blue-500/70 hover:shadow-md hover:shadow-blue-900/5 p-4 transition-all"
+                        className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-blue-300 hover:shadow-xl dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-blue-500/70"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-800/40">
-                            <Server className="w-5 h-5" />
-                          </div>
-                          {saved?.nip ? (
-                            <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 px-2 py-0.5 text-[10px] font-semibold">Tersimpan</span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-semibold">Belum login</span>
-                          )}
-                        </div>
-                        <div className="mt-3">
-                          <div className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">{p.nama}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{p.label}</div>
-                        </div>
-                        {saved?.nip && <div className="mt-2 text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">Akun: {saved.nip}{!canEditServerCreds ? ' • dikunci admin' : ''}</div>}
+                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                          <Server className="h-[22px] w-[22px]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold leading-snug text-slate-900 dark:text-slate-100">{p.nama}</span>
+                          <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{p.label}</span>
+                          {saved?.nip
+                            ? <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{saved.nip}{!canEditServerCreds ? ' (dikunci admin)' : ''}</span></span>
+                            : <span className="mt-1.5 block text-xs text-slate-500 dark:text-slate-400">Belum ada akun tersimpan</span>}
+                        </span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5" />
                       </button>
                     );
                   })}
@@ -797,6 +717,25 @@ export default function ServerHub({ isDarkMode, toggleDarkMode, onAppLogout }: P
               </div>
             ))}
           </div>
+          </div>
+          {isDesktopTauri && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autostartOn}
+              onClick={() => void toggleAutostart()}
+              disabled={autostartBusy}
+              className="mt-4 flex w-full items-center gap-4 rounded-2xl border border-white/90 bg-white/80 px-5 py-4 text-left dark:border-slate-700/80 dark:bg-slate-900/80 disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">Mulai saat komputer menyala</span>
+                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">TETUKO berjalan di tray agar jadwal otomatis tetap aktif.</span>
+              </span>
+              <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${autostartOn ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${autostartOn ? 'translate-x-5' : ''}`} />
+              </span>
+            </button>
+          )}
         </div>
       </div>
       {showManage && isAppAdmin && (

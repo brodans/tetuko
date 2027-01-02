@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'ui-**'
     paths:
       - 'src-tauri/**'
       - 'src/**'
@@ -130,14 +131,12 @@ jobs:
 
           VITE_LOCAL_API_PORT=${VITE_LOCAL_API_PORT}
           EOF
-          echo "Generated .env:"
-          cat .env
 
       - name: Read app version
         id: app
         shell: bash
         run: |
-          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          VERSION=$(node -p "require('./package.json').version")
           NAME=$(node -p "require('./src-tauri/tauri.conf.json').productName")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
@@ -148,6 +147,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: --bundles appimage,deb
+
+      - name: Uji AppImage di layar virtual
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y xvfb xdotool imagemagick dbus-x11
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/TETUKO.AppImage"
+          chmod +x "$RUNNER_TEMP/TETUKO.AppImage"
+          mkdir -p "$RUNNER_TEMP/uji"
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1366x768x24' bash tools/uji-appimage.sh "$RUNNER_TEMP/TETUKO.AppImage" "$RUNNER_TEMP/uji"
+
+      - name: Simpan hasil uji AppImage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-uji-appimage
+          path: ${{ runner.temp }}/uji
 
       - name: Package portable tar.gz
         shell: bash
@@ -197,6 +213,7 @@ jobs:
           path: ${{ env.TAR_PATH }}
 
       - name: Publish GitHub Release (Linux)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app.outputs.version }}

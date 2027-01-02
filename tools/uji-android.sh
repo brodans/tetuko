@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Uji APK di emulator: splash, halaman login, tombol Back, dan kembali ke aplikasi.
+set -euo pipefail
+apk=$1 hasil=$2 paket=id.tetuko.app
+mkdir -p "$hasil"
+foto() { adb exec-out screencap -p > "$hasil/$1.png"; }
+isi() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1 && adb shell cat /sdcard/u.xml; }
+gagal() { echo "GAGAL: $1"; foto gagal; adb logcat -d > "$hasil/logcat.txt"; exit 1; }
+tunggu() {
+  for _ in $(seq 30); do isi | grep -q "$1" && return 0; sleep 2; done
+  gagal "teks \"$1\" tidak muncul"
+}
+
+adb install -r "$apk"
+adb logcat -c
+adb shell am start -W -n $paket/.MainActivity
+foto 1-splash
+sleep 1; foto 2-splash
+tunggu 'Selamat Datang Kembali'
+sleep 1; foto 3-login
+adb shell cmd uimode night yes; sleep 2; foto 4-login-gelap
+adb shell cmd uimode night no; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep -q $paket && gagal 'Back tidak menurunkan aplikasi ke latar'
+[ -n "$(adb shell pidof $paket)" ] || gagal 'Aplikasi mati setelah Back'
+adb shell am start -n $paket/.MainActivity; sleep 2
+tunggu 'Selamat Datang Kembali'
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell input swipe 500 1500 500 200; sleep 2; foto 5-daftar-aplikasi
+adb logcat -d > "$hasil/logcat.txt"
+grep -E 'FATAL EXCEPTION' -A 20 "$hasil/logcat.txt" && gagal 'Aplikasi crash'
+echo 'Uji Android lulus'

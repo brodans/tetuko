@@ -1,0 +1,90 @@
+name: Uji
+
+on:
+  push:
+    branches: [main, 'ui-**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VITE_FIREBASE_API_KEY: uji
+  VITE_FIREBASE_AUTH_DOMAIN: uji.invalid
+  VITE_FIREBASE_PROJECT_ID: uji
+  VITE_FIREBASE_STORAGE_BUCKET: uji
+  VITE_FIREBASE_MESSAGING_SENDER_ID: '0'
+  VITE_FIREBASE_APP_ID: uji
+  VITE_APP_SECRET: uji-uji-uji-uji-uji-uji-uji-uji-1
+  VITE_PAYLOAD_KEY: uji-uji-uji-uji-uji-uji-uji-uji-2
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run knip
+      - run: npm test
+      - run: npx vite build
+
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri -> target }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D clippy::correctness -D clippy::suspicious
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-linux-android }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri -> target, key: android-x86 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - name: Bangun APK debug untuk emulator
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME" ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm run tauri:android:init
+          npx tauri android build --debug --apk --target x86_64
+          cp "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/uji.apk"
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: bash tools/uji-android.sh "$RUNNER_TEMP/uji.apk" "$RUNNER_TEMP/hasil"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-uji-android
+          path: ${{ runner.temp }}/hasil

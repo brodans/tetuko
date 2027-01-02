@@ -22,6 +22,7 @@ use tauri::{
 use tauri_plugin_autostart::ManagerExt;
 mod automation;
 mod firestore_pull;
+mod updater;
 use tower_http::cors::{AllowHeaders, AllowOrigin, CorsLayer};
 
 const PRESENSI_VERSION: u64 = 89;
@@ -831,6 +832,22 @@ fn hide_main_window(app: &tauri::AppHandle) {
     }
 }
 
+/// Sekali per sesi, beri tahu bahwa aplikasi masih berjalan setelah jendelanya ditutup.
+#[cfg(desktop)]
+fn notify_background_once(app: &tauri::AppHandle) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use tauri_plugin_notification::NotificationExt;
+    static SHOWN: AtomicBool = AtomicBool::new(false);
+    if !SHOWN.swap(true, Ordering::Relaxed) {
+        let _ = app
+            .notification()
+            .builder()
+            .title("TETUKO tetap berjalan")
+            .body("Jadwal otomatis tetap aktif. Buka lagi atau keluar lewat ikon tray.")
+            .show();
+    }
+}
+
 #[cfg(desktop)]
 fn emit_tray_navigate(app: &tauri::AppHandle, target: &str) {
     show_main_window(app);
@@ -869,7 +886,7 @@ fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let autostart_i = CheckMenuItem::with_id(
         app,
         "toggle-autostart",
-        "Mulai Saat Startup (Auto-start)",
+        "Mulai Saat Komputer Menyala",
         true,
         autostart_enabled,
         None::<&str>,
@@ -900,7 +917,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip("TETUKO - Presensi & Automasi (aktif di tray)")
+        .tooltip("TETUKO")
         .on_menu_event(|app, event| {
             let id = event.id.as_ref().to_string();
             match id.as_str() {
@@ -1003,7 +1020,20 @@ fn set_autostart_enabled(_enabled: bool) -> Result<bool, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused_mut)]
-    let mut builder = tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+
+    // Harus paling awal: membuka TETUKO dua kali cukup menampilkan jendela yang sudah ada.
+    // Dua proses berarti jadwal presensi otomatis berjalan dua kali.
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !args.iter().any(|a| a == "--minimized") {
+                show_main_window(app);
+            }
+        }));
+    }
+
+    builder = builder
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1016,6 +1046,13 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ));
+        // Ukuran dan letak jendela diingat. Tampil atau tersembunyi diatur sendiri oleh tray.
+        use tauri_plugin_window_state::StateFlags;
+        builder = builder.plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .build(),
+        );
     }
 
     let builder = builder
@@ -1025,8 +1062,12 @@ pub fn run() {
             automation::automation_get_state,
             automation::automation_set_scheduler,
             get_autostart_enabled,
-            set_autostart_enabled
+            set_autostart_enabled,
+            updater::update_target,
+            updater::update_download,
+            updater::update_install
         ])
+        .manage(updater::UpdateState::default())
         .setup(|app| {
             let mgr = Arc::new(automation::AutomationManager::new(app.handle()));
             app.manage(mgr.clone());
@@ -1060,6 +1101,7 @@ pub fn run() {
             let app = window.app_handle();
             hide_main_window(app);
             api.prevent_close();
+            notify_background_once(app);
         }
     });
 

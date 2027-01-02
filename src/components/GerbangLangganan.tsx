@@ -21,10 +21,7 @@ import {
   type PengaturanBilling,
   type RingkasanLangganan,
 } from '../lib/langganan';
-import { APP_NAME } from '../lib/envConfig';
-const APP_FULL_NAME = 'Tetuko - Teknologi Terpadu Komprehensif';
-const APP_LOGO = '/logo.png';
-const APP_VERSION = '1.0.0';
+import { APP_FULL_NAME, APP_LOGO, APP_NAME, APP_VERSION } from '../lib/appIdentity';
 import { formatTanggalLokal } from '../lib/tanggal';
 import BayarLanggananModal from './BayarLanggananModal';
 import IkonWa from './ui/IkonWa';
@@ -647,7 +644,7 @@ export function LayarLanggananHabis({
   }, [muatUlangLokal]);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-100 dark:bg-[#070B14]">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       {/* ─── Kepala ─────────────────────────────────────────────────── */}
       <header className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
         <div className="max-w-3xl mx-auto px-4 py-3.5 flex items-center gap-3">
@@ -1071,7 +1068,7 @@ export function LayarTungguVerifikasi({
   const persen = Math.max(0, Math.min(100, (sisaDetik / TUNGGU_VERIFIKASI_DETIK) * 100));
 
   return (
-    <div className="min-h-[100dvh] bg-slate-100 dark:bg-[#070B14] flex flex-col items-center justify-center px-4 py-10">
+    <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center">
           <div className="relative w-16 h-16 flex items-center justify-center">

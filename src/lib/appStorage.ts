@@ -8,6 +8,14 @@ interface AppStorage {
   removeItem(key: string): void;
 }
 
+/**
+ * Kunci yang memang dibaca lewat `appStorage`. Kunci lain (tema, sesi server, IMEI, dan seterusnya)
+ * dibaca langsung dari `localStorage`, jadi tidak boleh dipindahkan dari sana.
+ */
+const KUNCI_MILIK = /^(tetuko_app_session_|tetuko_remember_app_login_|native_session_ctx__)/;
+/** Terlanjur dipindahkan versi lama; dikembalikan ke `localStorage` satu kali. */
+const KUNCI_DIPULIHKAN = /^(theme$|presensi_imei_)/;
+
 const values = new Map<string, string>();
 let databasePromise: Promise<IDBDatabase> | null = null;
 let initializationPromise: Promise<void> | null = null;
@@ -92,18 +100,22 @@ export const initializeAppStorage = (): Promise<void> => {
 
       keys.forEach((key, index) => values.set(String(key), String(storedValues[index])));
 
-      const legacyValues = readLegacyStorage();
-      const entriesToMigrate = [...legacyValues].filter(([key]) => !values.has(key));
-      if (entriesToMigrate.length > 0) {
+      const lokal = readLegacyStorage();
+      const dipindah = [...lokal].filter(([key]) => KUNCI_MILIK.test(key) && !values.has(key));
+      const salahTempat = [...values].filter(([key]) => !KUNCI_MILIK.test(key));
+      if (dipindah.length > 0 || salahTempat.length > 0) {
         const migration = database.transaction(STORE_NAME, 'readwrite');
         const migrationDone = transactionComplete(migration);
         const store = migration.objectStore(STORE_NAME);
-        entriesToMigrate.forEach(([key, value]) => store.put(value, key));
+        dipindah.forEach(([key, value]) => store.put(value, key));
+        salahTempat.forEach(([key]) => store.delete(key));
         await migrationDone;
-        entriesToMigrate.forEach(([key, value]) => values.set(key, value));
+        dipindah.forEach(([key, value]) => values.set(key, value));
+        salahTempat.forEach(([key, value]) => {
+          values.delete(key);
+          if (KUNCI_DIPULIHKAN.test(key) && !lokal.has(key)) window.localStorage.setItem(key, value);
+        });
       }
-
-      legacyValues.forEach((_, key) => window.localStorage.removeItem(key));
     } catch (error) {
       console.error('[appStorage] IndexedDB initialization failed; using in-memory values:', error);
       persistenceUnavailable = true;
@@ -111,15 +123,15 @@ export const initializeAppStorage = (): Promise<void> => {
     } finally {
       initialized = true;
       if (typeof document !== 'undefined') {
-        const savedTheme = values.get('theme');
+        const savedTheme = window.localStorage.getItem('theme');
         const isDark = savedTheme
           ? savedTheme === 'dark'
           : window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', isDark);
         document.documentElement.classList.toggle('light', !isDark);
-        if (document.body) document.body.style.background = isDark ? '#0B1120' : '#F8FAFC';
+        if (document.body) document.body.style.background = isDark ? '#0b1424' : '#f6faff';
         const themeColor = document.getElementById('theme-color-meta');
-        if (themeColor) themeColor.setAttribute('content', isDark ? '#0B1120' : '#F8FAFC');
+        if (themeColor) themeColor.setAttribute('content', isDark ? '#0b1424' : '#f6faff');
       }
     }
   })();

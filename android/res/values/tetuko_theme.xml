@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Tetuko.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/tetuko_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/tetuko_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Tetuko</item>
+    </style>
+    <style name="Theme.Tetuko" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/tetuko_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,6 +1,6 @@
 [package]
 name = "tetuko"
-version = "1.0.0"
+version = "1.1.0"
 description = "TETUKO (Teknologi Terpadu Komprehensif)"
 authors = ["TETUKO"]
 edition = "2021"
@@ -29,11 +29,14 @@ urlencoding = "2"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["clock"] }
 rand = "0.8"
+sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

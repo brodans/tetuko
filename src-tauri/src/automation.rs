@@ -535,7 +535,11 @@ async fn send_notification(app: &AppHandle, title: &str, body: &str) {
     #[cfg(not(target_os = "ios"))]
     {
         use tauri_plugin_notification::NotificationExt;
-        if let Err(e) = app.notification().builder().title(title).body(body).show() {
+        let builder = app.notification().builder().title(title).body(body);
+        // Ikon siluet; tanpa ini Android memakai ikon info bawaan.
+        #[cfg(target_os = "android")]
+        let builder = builder.icon("ic_tetuko_notif");
+        if let Err(e) = builder.show() {
             eprintln!("[TETUKO] Gagal menampilkan notifikasi native: {}", e);
         }
     }

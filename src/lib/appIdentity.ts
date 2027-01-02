@@ -5,5 +5,6 @@
 
 export const APP_NAME = 'TETUKO';
 export const APP_FULL_NAME = 'TETUKO (Teknologi Terpadu Komprehensif)';
-export const APP_VERSION = '1.0.0';
-export const APP_LOGO = '/assets/icon-192.png';
+/** Versi dari package.json, diisi saat build. Dipakai juga oleh Tauri dan pemeriksa pembaruan. */
+export const APP_VERSION: string = __APP_VERSION__;
+export const APP_LOGO = '/assets/logo.svg';
