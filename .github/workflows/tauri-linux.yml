@@ -36,8 +36,8 @@ jobs:
       VITE_JATIM_ID: ${{ secrets.VITE_JATIM_ID || vars.VITE_JATIM_ID || 'jatim' }}
       VITE_JATIM_NAME: ${{ secrets.VITE_JATIM_NAME || vars.VITE_JATIM_NAME || 'Provinsi Jawa Timur' }}
       VITE_JATIM_LABEL: ${{ secrets.VITE_JATIM_LABEL || vars.VITE_JATIM_LABEL || 'Presensi Jatimprov' }}
-      VITE_JATIM_GATEWAY_URL: ${{ secrets.VITE_JATIM_GATEWAY_URL || vars.VITE_JATIM_GATEWAY_URL || '' }}
-      VITE_JATIM_EP_BASE_URL: ${{ secrets.VITE_JATIM_EP_BASE_URL || vars.VITE_JATIM_EP_BASE_URL || '' }}
+      VITE_JATIM_GATEWAY_URL: ${{ secrets.VITE_JATIM_GATEWAY_URL || vars.VITE_JATIM_GATEWAY_URL || 'https://presensi.bkd.jatimprov.go.id/service' }}
+      VITE_JATIM_EP_BASE_URL: ${{ secrets.VITE_JATIM_EP_BASE_URL || vars.VITE_JATIM_EP_BASE_URL || 'https://presensi.bkd.jatimprov.go.id' }}
       VITE_JATIM_MODE: ${{ secrets.VITE_JATIM_MODE || vars.VITE_JATIM_MODE || 'bkd-rpc' }}
       VITE_JATIM_REQUIRES_PHOTO: ${{ secrets.VITE_JATIM_REQUIRES_PHOTO || vars.VITE_JATIM_REQUIRES_PHOTO || 'false' }}
       VITE_JATIM_REQUIRES_WORKCODE: ${{ secrets.VITE_JATIM_REQUIRES_WORKCODE || vars.VITE_JATIM_REQUIRES_WORKCODE || 'true' }}
@@ -46,8 +46,8 @@ jobs:
       VITE_MADIUN_ID: ${{ secrets.VITE_MADIUN_ID || vars.VITE_MADIUN_ID || 'madiun' }}
       VITE_MADIUN_NAME: ${{ secrets.VITE_MADIUN_NAME || vars.VITE_MADIUN_NAME || 'Kabupaten Madiun' }}
       VITE_MADIUN_LABEL: ${{ secrets.VITE_MADIUN_LABEL || vars.VITE_MADIUN_LABEL || 'Presensi Madiunkab' }}
-      VITE_MADIUN_GATEWAY_URL: ${{ secrets.VITE_MADIUN_GATEWAY_URL || vars.VITE_MADIUN_GATEWAY_URL || '' }}
-      VITE_MADIUN_EP_BASE_URL: ${{ secrets.VITE_MADIUN_EP_BASE_URL || vars.VITE_MADIUN_EP_BASE_URL || '' }}
+      VITE_MADIUN_GATEWAY_URL: ${{ secrets.VITE_MADIUN_GATEWAY_URL || vars.VITE_MADIUN_GATEWAY_URL || 'https://absen.madiunkab.go.id/service' }}
+      VITE_MADIUN_EP_BASE_URL: ${{ secrets.VITE_MADIUN_EP_BASE_URL || vars.VITE_MADIUN_EP_BASE_URL || 'https://presensimadiun.appdev.web.id' }}
       VITE_MADIUN_MODE: ${{ secrets.VITE_MADIUN_MODE || vars.VITE_MADIUN_MODE || 'bkd-rpc' }}
       VITE_MADIUN_REQUIRES_PHOTO: ${{ secrets.VITE_MADIUN_REQUIRES_PHOTO || vars.VITE_MADIUN_REQUIRES_PHOTO || 'false' }}
       VITE_MADIUN_REQUIRES_WORKCODE: ${{ secrets.VITE_MADIUN_REQUIRES_WORKCODE || vars.VITE_MADIUN_REQUIRES_WORKCODE || 'true' }}

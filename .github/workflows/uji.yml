@@ -22,6 +22,10 @@ env:
   VITE_FIREBASE_APP_ID: uji
   VITE_APP_SECRET: uji-uji-uji-uji-uji-uji-uji-uji-1
   VITE_PAYLOAD_KEY: uji-uji-uji-uji-uji-uji-uji-uji-2
+  VITE_JATIM_GATEWAY_URL: https://jatim.invalid/service
+  VITE_JATIM_EP_BASE_URL: https://jatim.invalid
+  VITE_MADIUN_GATEWAY_URL: https://madiun.invalid/service
+  VITE_MADIUN_EP_BASE_URL: https://madiun.invalid
 
 jobs:
   web:
