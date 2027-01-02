@@ -83,9 +83,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          # Layar sedang: GPU emulator di runner hanya perangkat lunak dan mati pada resolusi penuh.
-          profile: Nexus 4
-          ram-size: 3072M
+          # Tanpa profil: GPU emulator di runner hanya perangkat lunak dan mati pada layar besar.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
           script: bash tools/uji-android.sh "$RUNNER_TEMP/uji.apk" "$RUNNER_TEMP/hasil"

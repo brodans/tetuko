@@ -241,7 +241,11 @@ function silhouette(svg: string): string[] {
 export function androidDrawables(svg: string): Record<string, string> {
   const all = shapes(svg);
   // Dua bentuk pertama adalah bingkai dan latar lencana; di ikon adaptif bentuknya ditentukan peluncur.
-  const [, background, ...figure] = all;
+  const [frame, background, ...figure] = all;
+  // Potongan lencana di SVG, supaya latar tulisan tidak keluar dari sudut membulatnya.
+  const badge = /<clipPath id="badgeClip">\s*<rect\b([^>]*)\/>/.exec(svg);
+  if (!badge) throw new Error('clipPath badgeClip tidak ditemukan di logo.');
+  const clip = rectPath(attributes(badge[1]));
   const fullBleed = background.replace(
     /android:pathData="[^"]*"/,
     'android:pathData="M -200 -200 H 800 V 800 H -200 Z"',
@@ -252,6 +256,9 @@ export function androidDrawables(svg: string): Record<string, string> {
     tetuko_icon_monochrome: vector(108, 766, silhouette(svg)),
     ic_tetuko_notif: vector(24, 350, silhouette(svg), [324, 264]),
     // Lencana 132dp di tengah kanvas 288dp: sama persis dengan logo di index.html.
-    tetuko_splash: vector(288, (288 / 132) * 436, all),
+    tetuko_splash: vector(288, (288 / 132) * 436, [
+      frame,
+      `<group><clip-path android:pathData="${clip}" />${[background, ...figure].join('')}</group>`,
+    ]),
   };
 }

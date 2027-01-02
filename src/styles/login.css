@@ -68,7 +68,8 @@
   letter-spacing: 0.06em;
 }
 
-/* Cincin emas dari lambang logo, berputar sangat pelan. */
+/* Cincin emas dari lambang logo. Hanya titik 7px yang bergerak: memutar cincinnya
+   membuat lapisan GPU sebesar layar dan menghabiskan memori WebView di ponsel. */
 .orbit {
   position: absolute;
   z-index: -1;
@@ -82,17 +83,17 @@
   margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   border: 1px solid rgb(147 180 252 / 0.2);
   border-radius: 50%;
-  animation: orbit var(--lama) linear infinite;
 }
 .orbit i::after {
   content: '';
   position: absolute;
-  top: 50%;
-  left: -4px;
+  top: calc(50% - 3.5px);
+  left: calc(50% - 3.5px);
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #f2b632;
+  animation: orbit var(--lama) linear infinite;
 }
 .orbit i:nth-child(1) {
   --d: 300px;
@@ -101,6 +102,8 @@
 .orbit i:nth-child(2) {
   --d: 470px;
   --lama: 70s;
+}
+.orbit i:nth-child(2)::after {
   animation-direction: reverse;
 }
 .orbit i:nth-child(3) {
@@ -303,7 +306,10 @@
   }
 }
 @keyframes orbit {
+  from {
+    transform: rotate(20deg) translateX(calc(var(--d) / 2));
+  }
   to {
-    transform: rotate(360deg);
+    transform: rotate(380deg) translateX(calc(var(--d) / 2));
   }
 }

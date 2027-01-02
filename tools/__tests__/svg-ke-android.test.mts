@@ -21,6 +21,16 @@ it('mengubah logo resmi menjadi XML yang sah', () => {
   }
 });
 
+it('isi lencana di layar pembuka dipotong sesuai sudut membulatnya', () => {
+  const { tetuko_splash: splash } = androidDrawables(
+    readFileSync('public/assets/logo.svg', 'utf8'),
+  );
+  const potong = splash.indexOf('<clip-path');
+  expect(potong).toBeGreaterThan(0);
+  // Hanya bingkai terluar yang digambar sebelum potongan berlaku.
+  expect(splash.slice(0, potong).match(/<path /g)).toHaveLength(1);
+});
+
 it('ikon notifikasi hanya berisi bentuk putih tanpa kotak latar', () => {
   const { ic_tetuko_notif: ikon } = androidDrawables(
     readFileSync('public/assets/logo.svg', 'utf8'),
